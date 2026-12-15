@@ -1,0 +1,10 @@
+{
+  "trips": [
+    {
+      "slug": "tw-9k4m",
+      "title": "대만 타이베이 여행 안내",
+      "subtitle": "시먼딩 4박 연박 · 3인 자유여행",
+      "file": "data/trips/tw-9k4m.json"
+    }
+  ]
+}

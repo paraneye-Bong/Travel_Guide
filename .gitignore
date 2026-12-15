@@ -1,0 +1,25 @@
+# 로컬 전용 규칙 및 설정 문서 (Public GitHub Pages 노출 차단)
+GEMINI.md
+SETUP_GUIDE.md
+*.env
+.env*
+
+# Phase 2 Apps Script 로컬 사본 및 민감 설정
+gas/
+
+# 로컬 버전 스냅샷 (Public 저장소 미업로드)
+versions/
+
+# 개인 원본 참고 자료 (NotebookLM 복사본, 로컬 메모, 엑셀)
+sources/
+대만/
+*.txt
+*.xlsx
+*.xls
+*.csv
+
+# OS / 에디터 임시 파일
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
