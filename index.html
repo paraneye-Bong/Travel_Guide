@@ -3266,7 +3266,7 @@
                     <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(cat)}</span>
                   </span>
                   <span style="flex-shrink:0;white-space:nowrap;display:flex;align-items:center;gap:4px;">
-                    <span style="color:var(--text-muted);font-size:10.5px;">${fmtKrwShort(krw)}</span>
+                    <span style="color:var(--text-muted);font-size:10.5px;">₩${fmtNum(krw)}</span>
                     <b>${st.totalKrw ? Math.round((krw/st.totalKrw)*100) : 0}%</b>
                   </span>
                 </div>
