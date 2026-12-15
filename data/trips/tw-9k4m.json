@@ -24,6 +24,20 @@
       "summary": "입국 → 시먼딩 숙소 → 서문홍루 · 아종면선 · 덴쉐이러우 → 용산사 야경",
       "spots": [
         {
+          "id": "d1-hotel",
+          "time": "16:00",
+          "category": "숙소",
+          "icon": "🏨",
+          "name": "Solaria Nishitetsu Hotel Taipei Ximen (체크인)",
+          "localName": "索拉利亞西鐵飯店 台北西門",
+          "address": "台北市萬華區中華路一段88號6樓",
+          "lat": 25.0452,
+          "lng": 121.5084,
+          "transit": "🚇 공항철도 → MRT 시먼역 도보 4분",
+          "note": "6층 프런트 체크인 · 짐 풀고 시먼딩 도보 일정 시작",
+          "mapUrl": "https://maps.app.goo.gl/nMmb2tJg4AriZ3dp9"
+        },
+        {
           "id": "ximen-redhouse",
           "time": "17:00",
           "category": "관광",
@@ -192,6 +206,24 @@
             ]
           }
         }
+      ],
+      "planB": [
+        {
+          "tag": "🍽️ 덴쉐이러우 대체",
+          "name": "진천미 (시먼딩 사천요리)",
+          "localName": "真川味",
+          "address": "台北市萬華區康定路25巷42-1號",
+          "note": "덴쉐이러우 웨이팅이 길거나 가성비 로컬 식사를 원할 때 · 파볶음·연두부튀김 강추 (도보 4분)",
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E7%9C%9F%E5%B7%9D%E5%91%B3+%E5%8F%B0%E5%8C%97%E5%B8%82%E8%90%AC%E8%8F%AF%E5%8D%80%E5%BA%B7%E5%AE%9A%E8%B7%AF25%E5%B7%B742-1%E8%99%9F"
+        },
+        {
+          "tag": "☔ 우천 · 용산사 야경 대체",
+          "name": "까르푸 구이린점 (24시)",
+          "localName": "家樂福 桂林店",
+          "address": "台北市萬華區桂林路1號",
+          "note": "비가 오거나 저녁 산책이 부담스러울 때 · 기념품·과자·밀크티 실내 쇼핑 대체",
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%AE%B6%E6%A8%82%E7%A6%8F+%E6%A1%82%E6%9E%97%E5%BA%97"
+        }
       ]
     },
     {
@@ -201,6 +233,34 @@
       "title": "카발란·샹산",
       "summary": "이란 카발란 증류소 투어·DIY → (선택: Simple Kaffa) → 샹산 노을·야경 → 아청거위",
       "spots": [
+        {
+          "id": "d2-hotel",
+          "time": "08:20",
+          "category": "숙소",
+          "icon": "🏨",
+          "name": "Solaria Nishitetsu Hotel (출발)",
+          "localName": "索拉利亞西鐵飯店 台北西門",
+          "address": "台北市萬華區中華路一段88號6樓",
+          "lat": 25.0452,
+          "lng": 121.5084,
+          "transit": "🏁 DAY 2 숙소 출발",
+          "note": "카발란 택스리펀용 여권 + 샹산용 운동화·물 챙겨 출발",
+          "mapUrl": "https://maps.app.goo.gl/nMmb2tJg4AriZ3dp9"
+        },
+        {
+          "id": "taipei-bus-station",
+          "time": "08:45",
+          "category": "이동",
+          "icon": "🚌",
+          "name": "타이베이 메인 버스터미널 (이란행 버스)",
+          "localName": "台北轉運站",
+          "address": "台北市大同區市民大道一段209號",
+          "lat": 25.0472,
+          "lng": 121.5181,
+          "transit": "🚕 숙소에서 택시 6분 (또는 MRT 1정거장)",
+          "note": "4층 카말란(Kamalan) 버스 이란(宜蘭)행 탑승 · 15분 간격, 편도 140 TWD(왕복 발권 추천)",
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%8F%B0%E5%8C%97%E8%BD%89%E9%81%8B%E7%AB%99"
+        },
         {
           "id": "kavalan",
           "time": "10:30",
@@ -312,6 +372,24 @@
             ]
           }
         }
+      ],
+      "planB": [
+        {
+          "tag": "☔ 우천 · 샹산 등산 대체",
+          "name": "타이베이 101 쇼핑몰 실내 야경",
+          "localName": "台北101 購物中心",
+          "address": "台北市信義區信義路五段7號",
+          "note": "비 올 때 샹산 돌계단이 매우 미끄러우므로 88층 Simple Kaffa·실내 쇼핑으로 전환",
+          "mapUrl": "https://maps.app.goo.gl/prNh722cj7KFYoTj9"
+        },
+        {
+          "tag": "🍽️ 아청거위 웨이팅 대체",
+          "name": "우라오궈 중산점 (훠궈)",
+          "localName": "無老鍋 中山店",
+          "address": "台北市中山區中山北路二段36-1號",
+          "note": "아청거위 대기가 길거나 따뜻한 국물이 당길 때 · 3인 쉐어 최적 (택시 5분)",
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E7%84%A1%E8%80%81%E9%8D%8B+%E4%B8%AD%E5%B1%B1%E5%BA%97"
+        }
       ]
     },
     {
@@ -321,6 +399,20 @@
       "title": "고궁·단수이",
       "summary": "국립고궁박물원 오픈런 → 단수이 오후 산책 → 닝샤 야시장",
       "spots": [
+        {
+          "id": "d3-hotel",
+          "time": "08:15",
+          "category": "숙소",
+          "icon": "🏨",
+          "name": "Solaria Nishitetsu Hotel (출발)",
+          "localName": "索拉利亞西鐵飯店 台北西門",
+          "address": "台北市萬華區中華路一段88號6樓",
+          "lat": 25.0452,
+          "lng": 121.5084,
+          "transit": "🏁 DAY 3 숙소 출발",
+          "note": "고궁박물원 오픈런(09:00) 맞춰 출발 · 오디오 가이드 보증용 여권/신분증 지참",
+          "mapUrl": "https://maps.app.goo.gl/nMmb2tJg4AriZ3dp9"
+        },
         {
           "id": "npm",
           "time": "09:00",
@@ -421,6 +513,24 @@
           "note": "미슐랭 빕구르망 닭고기덮밥 노점 · 야시장 안에서 한 끼 든든하게",
           "mapUrl": "https://maps.app.goo.gl/HCFFx4HEW8SrqMs6A"
         }
+      ],
+      "planB": [
+        {
+          "tag": "☔ 우천 · 단수이 야외 대체",
+          "name": "화산 1914 문화창의산업원구",
+          "localName": "華山1914文化創意產業園區",
+          "address": "台北市中正區八德路一段1號",
+          "note": "고궁 관람 후 비가 많이 오면 단수이 대신 실내 전시·소품샵·카페 위주로 전환",
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E8%8F%AF%E5%B1%B11914%E6%96%87%E5%8C%96%E5%89%B5%E6%84%8F%E7%94%A2%E6%A5%AD%E5%9C%92%E5%8D%80"
+        },
+        {
+          "tag": "☕ 단수이 여유·휴식 시",
+          "name": "스타벅스 단수이 강변점",
+          "localName": "星巴克 淡水河岸門市",
+          "address": "新北市淡水區中正路205號",
+          "note": "단수이 산책 중 다리 아프거나 시간 남을 때 강변 뷰 보며 실내 휴식",
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E6%98%9F%E5%B7%B4%E5%85%8B+%E6%B7%A1%E6%B0%B4%E6%B2%B3%E5%B2%B8%E9%96%80%E5%B8%82"
+        }
       ]
     },
     {
@@ -430,6 +540,20 @@
       "title": "예스진지",
       "summary": "3인 프라이빗 택시투어: 예류 → 스펀 → 지우펀 야경 → 라오허제 야시장",
       "spots": [
+        {
+          "id": "d4-hotel",
+          "time": "09:30",
+          "category": "숙소",
+          "icon": "🏨",
+          "name": "Solaria Nishitetsu Hotel (택시투어 픽업)",
+          "localName": "索拉利亞西鐵飯店 台北西門",
+          "address": "台北市萬華區中華路一段88號6樓",
+          "lat": 25.0452,
+          "lng": 121.5084,
+          "transit": "🏁 DAY 4 숙소 앞 픽업",
+          "note": "1층 로비 앞 택시투어 기사님 미팅 · 접이식 우산·양산 챙기기",
+          "mapUrl": "https://maps.app.goo.gl/nMmb2tJg4AriZ3dp9"
+        },
         {
           "id": "yehliu",
           "time": "10:30",
@@ -516,6 +640,24 @@
           "note": "입구 쑹산츠유궁 야경 + 화덕만두(후자오빙)·대만 소세지 → 시먼딩 발마사지 추천",
           "mapUrl": "https://maps.app.goo.gl/8eRvRmZJMqELJjJP6"
         }
+      ],
+      "planB": [
+        {
+          "tag": "☔ 우천 · 예류/스펀 축소 시",
+          "name": "지우펀 실내 찻집 (아메이차로/하이위에)",
+          "localName": "九份 阿妹茶樓 · 海悅樓",
+          "address": "新北市瑞芳區市下巷20號",
+          "note": "북부 해안 강풍·폭우 시 예류 관람을 짧게 줄이고 지우펀 실내 찻집 휴식 시간 확대",
+          "mapUrl": "https://maps.app.goo.gl/T4sKjrMawoBwPAW5A"
+        },
+        {
+          "tag": "💆 라오허제 대신 휴식",
+          "name": "시먼딩 발마사지 (숙소 바로 복귀)",
+          "localName": "西門町 足體養生館",
+          "address": "台北市萬華區中華路一段",
+          "note": "지우펀 계단으로 체력 방전 시 라오허제 생략하고 숙소 복귀 후 발마사지 추천",
+          "mapUrl": "https://maps.app.goo.gl/nMmb2tJg4AriZ3dp9"
+        }
       ]
     },
     {
@@ -525,6 +667,20 @@
       "title": "중정구·귀국",
       "summary": "하오지쉐이지아오 오픈런 → 중정기념당 → 국립대만박물관 → 가빈명가 → 공항",
       "spots": [
+        {
+          "id": "d5-hotel",
+          "time": "10:00",
+          "category": "숙소",
+          "icon": "🏨",
+          "name": "Solaria Nishitetsu Hotel (체크아웃·짐 보관)",
+          "localName": "索拉利亞西鐵飯店 台北西門",
+          "address": "台北市萬華區中華路一段88號6樓",
+          "lat": 25.0452,
+          "lng": 121.5084,
+          "transit": "🏁 DAY 5 체크아웃 출발",
+          "note": "6층 프런트 체크아웃 후 캐리어 보관 → 가빈명가 픽업 후 돌아와 짐 찾아 공항 이동",
+          "mapUrl": "https://maps.app.goo.gl/nMmb2tJg4AriZ3dp9"
+        },
         {
           "id": "haoji",
           "time": "10:30",
@@ -651,14 +807,32 @@
             ]
           }
         }
+      ],
+      "planB": [
+        {
+          "tag": "🍽️ 하오지쉐이지아오 대체",
+          "name": "푸항또우장 (대만식 아침)",
+          "localName": "阜杭豆漿",
+          "address": "台北市中正區忠孝東路一段108號2樓",
+          "note": "아침 일찍 움직일 때 또우장·요우티아오로 대체 (월요일 휴무, 오전 웨이팅 있음)",
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E9%98%9C%E6%9D%AD%E8%B1%86%E6%BC%BF"
+        },
+        {
+          "tag": "☔ 우천 · 중정기념당 야외 대체",
+          "name": "Q스퀘어 (경전 백화점) & 타이베이역 지하상가",
+          "localName": "京站時尚廣場",
+          "address": "台北市大同區承德路一段1號",
+          "note": "비 오거나 짐이 많을 때 공항철도 탑승 전 실내 식사·쇼핑 대체",
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E4%BA%AC%E7%AB%99%E6%99%82%E5%B0%9A%E5%BB%A3%E5%A0%B4"
+        }
       ]
     }
   ],
   "logistics": {
     "hotel": {
-      "name": "시먼딩 권역 숙소 (4박 연박)",
-      "localName": "西門町",
-      "address": "台北市萬華區西門町 (확정 숙소 주소 기입)",
+      "name": "Solaria Nishitetsu Hotel Taipei Ximen (4박 연박)",
+      "localName": "索拉利亞西鐵飯店 台北西門",
+      "address": "台北市萬華區中華路一段88號6樓",
       "checkInOut": "체크인 15:00 · 체크아웃 11:00"
     },
     "transits": [
