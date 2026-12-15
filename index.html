@@ -812,15 +812,12 @@
         </div>
       </div>
       <div id="trip-edit-preview" style="font-size:11.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:7px 10px;border-radius:9px;"></div>
-      <div id="trip-edit-cur-wrap" class="grid-2">
-        <div>
-          <label class="field-label">현지 통화 코드</label>
-          <input id="trip-edit-cur" type="text" placeholder="예: PHP, TWD, JPY" maxlength="5" class="field-input" style="text-transform:uppercase;" />
+      <div id="trip-edit-cur-wrap" style="display:flex;flex-direction:column;gap:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <label class="field-label" style="margin:0;">현지 통화 · 기본 환율 (다통화 지원)</label>
+          <button type="button" class="btn-chip accent" style="padding:3px 8px;font-size:11px;" onclick="addTripEditCurrencyRow()">+ 통화 추가</button>
         </div>
-        <div>
-          <label class="field-label">기본 환율 (원)</label>
-          <input id="trip-edit-rate" type="number" inputmode="decimal" placeholder="예: 25" class="field-input" />
-        </div>
+        <div id="trip-edit-cur-list" style="display:flex;flex-direction:column;gap:6px;max-height:150px;overflow-y:auto;"></div>
       </div>
       <div style="display:flex;gap:8px;margin-top:2px;">
         <button id="trip-edit-del-btn" class="btn-danger" style="display:none;" onclick="askDeleteCustomTrip()">삭제</button>
@@ -1157,6 +1154,38 @@
       const sameYear = startDate.slice(0, 4) === endDate.slice(0, 4);
       return `${fmtFull(startDate, true)} ~ ${fmtFull(endDate, !sameYear)} · ${cnt - 1}박 ${cnt}일`;
     }
+    function normalizeMetaCurrencies(meta) {
+      if (!meta) return [];
+      const seen = new Set();
+      const out = [];
+      let raw = meta.currencies;
+      if (!Array.isArray(raw) && typeof meta.currenciesJson === 'string' && meta.currenciesJson.trim()) {
+        try { raw = JSON.parse(meta.currenciesJson); } catch { raw = []; }
+      }
+      if (Array.isArray(raw)) {
+        raw.forEach(c => {
+          if (!c) return;
+          const code = String(c.code || '').trim().toUpperCase();
+          if (!code || code === 'KRW' || seen.has(code)) return;
+          seen.add(code);
+          const rate = Number(c.defaultRate || 1);
+          out.push({
+            code,
+            label: String(c.label || code).trim() || code,
+            defaultRate: (isFinite(rate) && rate > 0) ? rate : 1
+          });
+        });
+      }
+      if (out.length === 0) {
+        const curCode = String(meta.currencyCode || '').trim().toUpperCase();
+        if (curCode && curCode !== 'KRW') {
+          const fr = Number(meta.defaultRate || 1);
+          out.push({ code: curCode, label: curCode, defaultRate: (isFinite(fr) && fr > 0) ? fr : 1 });
+        }
+      }
+      return out;
+    }
+
     function getMergedTrips() {
       const cloudMap = {};
       loadCloudTrips().forEach(t => { if (t && t.slug) cloudMap[t.slug] = t; });
@@ -1166,29 +1195,35 @@
         const ov = cloudMap[r.slug];
         const daysCount = ov?.daysCount || r.daysCount || 1;
         const startDate = ov?.startDate || r.startDate || '';
+        const currencies = normalizeMetaCurrencies(ov);
         return {
           ...r,
           title: ov?.title || r.title,
           startDate,
           daysCount,
-          currencyCode: ov?.currencyCode || '',
-          defaultRate: ov?.defaultRate || 1,
+          currencyCode: currencies[0]?.code || ov?.currencyCode || '',
+          defaultRate: currencies[0]?.defaultRate || ov?.defaultRate || 1,
+          currencies,
           isStatic: true
         };
       });
       loadCloudTrips().forEach(c => {
         if (!c || !c.slug || seen.has(c.slug)) return;
-        merged.push({ ...c, isStatic: false });
+        const currencies = normalizeMetaCurrencies(c);
+        merged.push({
+          ...c,
+          currencyCode: currencies[0]?.code || c.currencyCode || '',
+          defaultRate: currencies[0]?.defaultRate || c.defaultRate || 1,
+          currencies,
+          isStatic: false
+        });
       });
       return merged;
     }
     function buildSkeletonTripData(meta) {
       const cnt = Math.max(1, Math.min(30, Number(meta.daysCount || 4)));
       const start = meta.startDate || todayIso();
-      const curCode = String(meta.currencyCode || '').trim().toUpperCase();
-      const currencies = (curCode && curCode !== 'KRW')
-        ? [{ code: curCode, label: curCode, defaultRate: Number(meta.defaultRate || 1) || 1 }]
-        : [];
+      const currencies = normalizeMetaCurrencies(meta);
       const days = Array.from({ length: cnt }, (_, i) => ({
         id: `d${i + 1}`,
         date: addDaysIso(start, i),
@@ -1246,10 +1281,7 @@
             summary: '',
             spots: []
           }));
-          const curCode = String(cachedMeta.currencyCode || '').trim().toUpperCase();
-          cloned.currencies = (curCode && curCode !== 'KRW')
-            ? [{ code: curCode, label: curCode, defaultRate: Number(cachedMeta.defaultRate || 1) || 1 }]
-            : [];
+          cloned.currencies = normalizeMetaCurrencies(cachedMeta);
         } else if (cachedMeta.startDate && /^\d{4}-\d{2}-\d{2}$/.test(cachedMeta.startDate)) {
           const targetCnt = cachedMeta.daysCount ? Math.max(1, Math.min(30, Number(cachedMeta.daysCount))) : cloned.days.length;
           if (targetCnt > cloned.days.length) {
@@ -1410,6 +1442,10 @@
       }
     }
     function fmtNum(n) { return Math.round(Number(n) || 0).toLocaleString('ko-KR'); }
+    function fmtAmt(n) {
+      const v = Number(n) || 0;
+      return Number.isInteger(v) ? v.toLocaleString('ko-KR') : v.toLocaleString('ko-KR', { maximumFractionDigits: 2 });
+    }
     function esc(s) {
       return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     }
@@ -1744,7 +1780,49 @@
     }
     function closeTripSwitcher() { document.getElementById('trip-overlay').classList.remove('open'); }
 
-    // 여행 생성 / 기간·제목 수정 모달 (관리자 · 출발일 + 귀국일 직접 선택)
+    // 여행 생성 / 기간·제목 수정 모달 (관리자 · 출발일 + 귀국일 직접 선택 · 다통화 지원)
+    function makeTripEditCurrencyRowHtml(code = '', rate = '') {
+      return `
+        <div class="trip-cur-row" style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:center;">
+          <input type="text" class="field-input trip-cur-code" placeholder="통화 (예: HKD)" maxlength="5" value="${esc(code)}" style="text-transform:uppercase;padding:7px 9px;font-size:12.5px;" />
+          <input type="number" step="any" inputmode="decimal" class="field-input trip-cur-rate" placeholder="환율 (예: 185.5)" value="${esc(rate)}" style="padding:7px 9px;font-size:12.5px;" />
+          <button type="button" class="del-btn" onclick="removeTripEditCurrencyRow(this)" title="통화 삭제">×</button>
+        </div>
+      `;
+    }
+    function renderTripEditCurrencies(list) {
+      const box = document.getElementById('trip-edit-cur-list');
+      const rows = (Array.isArray(list) && list.length > 0) ? list : [{ code: '', defaultRate: '' }];
+      box.innerHTML = rows.map(c => makeTripEditCurrencyRowHtml(c.code || '', c.defaultRate || '')).join('');
+    }
+    function addTripEditCurrencyRow() {
+      const box = document.getElementById('trip-edit-cur-list');
+      box.insertAdjacentHTML('beforeend', makeTripEditCurrencyRowHtml('', ''));
+      box.lastElementChild?.querySelector('.trip-cur-code')?.focus();
+    }
+    function removeTripEditCurrencyRow(btn) {
+      const box = document.getElementById('trip-edit-cur-list');
+      const row = btn.closest('.trip-cur-row');
+      if (box.querySelectorAll('.trip-cur-row').length <= 1) {
+        row.querySelector('.trip-cur-code').value = '';
+        row.querySelector('.trip-cur-rate').value = '';
+        return;
+      }
+      row.remove();
+    }
+    function collectTripEditCurrencies() {
+      const seen = new Set();
+      const out = [];
+      document.querySelectorAll('#trip-edit-cur-list .trip-cur-row').forEach(row => {
+        const code = row.querySelector('.trip-cur-code').value.trim().toUpperCase();
+        const rate = Number(row.querySelector('.trip-cur-rate').value || 1);
+        if (!code || code === 'KRW' || seen.has(code)) return;
+        seen.add(code);
+        out.push({ code, label: code, defaultRate: (isFinite(rate) && rate > 0) ? rate : 1 });
+      });
+      return out;
+    }
+
     function openTripEditModal(slug = null) {
       if (!state.isAdmin) return;
       state.editingTripSlug = slug;
@@ -1758,9 +1836,8 @@
       document.getElementById('trip-edit-title').value = existing ? cleanHubTitle(existing.title) : '';
       document.getElementById('trip-edit-start').value = startIso;
       document.getElementById('trip-edit-end').value = addDaysIso(startIso, daysCnt - 1);
-      document.getElementById('trip-edit-cur-wrap').style.display = isStatic ? 'none' : 'grid';
-      document.getElementById('trip-edit-cur').value = existing?.currencyCode || '';
-      document.getElementById('trip-edit-rate').value = existing?.defaultRate || '';
+      document.getElementById('trip-edit-cur-wrap').style.display = isStatic ? 'none' : 'flex';
+      renderTripEditCurrencies(normalizeMetaCurrencies(existing));
       document.getElementById('trip-edit-del-btn').style.display = (existing && !isStatic) ? '' : 'none';
       updateTripEditPreview();
       document.getElementById('trip-edit-overlay').classList.add('open');
@@ -1795,15 +1872,16 @@
       const title = document.getElementById('trip-edit-title').value.trim();
       const startDate = document.getElementById('trip-edit-start').value;
       const endDate = document.getElementById('trip-edit-end').value;
-      const currencyCode = document.getElementById('trip-edit-cur').value.trim().toUpperCase();
-      const defaultRate = Number(document.getElementById('trip-edit-rate').value || 1) || 1;
+      const currencies = collectTripEditCurrencies();
+      const currencyCode = currencies[0]?.code || '';
+      const defaultRate = currencies[0]?.defaultRate || 1;
       if (!title || !startDate || !endDate) { showToast('여행 제목, 출발일, 귀국일을 입력해 주세요'); return; }
       if (endDate < startDate) { showToast('귀국일은 출발일 이후로 선택해 주세요'); return; }
       const daysCount = calcDaysBetween(startDate, endDate);
 
       const isNew = !state.editingTripSlug;
       const slug = state.editingTripSlug || ('tr-' + Math.random().toString(36).slice(2, 6));
-      const tripObj = { slug, title, startDate, daysCount, currencyCode, defaultRate };
+      const tripObj = { slug, title, startDate, daysCount, currencyCode, defaultRate, currencies };
 
       if (isCloudMode()) {
         const btn = document.getElementById('trip-edit-save-btn');
@@ -3062,7 +3140,7 @@
                     </div>
                     <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
                       <div style="text-align:right;">
-                        <div style="font-size:13px;font-weight:700;">${e.currency === 'KRW' ? `₩${fmtNum(e.amount)}` : `${fmtNum(e.amount)} ${esc(e.currency)}`}</div>
+                        <div style="font-size:13px;font-weight:700;">${e.currency === 'KRW' ? `₩${fmtNum(e.amount)}` : `${fmtAmt(e.amount)} ${esc(e.currency)}`}</div>
                         ${e.currency !== 'KRW' ? `<div style="font-size:10px;color:var(--text-muted);">₩${fmtNum(krw)}</div>` : ''}
                       </div>
                       ${state.isAdmin ? `<button class="del-btn" onclick="event.stopPropagation();askDeleteExpense('${esc(e.id)}')" title="삭제">×</button>` : ''}

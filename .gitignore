@@ -13,10 +13,13 @@ versions/
 # 개인 원본 참고 자료 (NotebookLM 복사본, 로컬 메모, 엑셀)
 sources/
 대만/
+과거 여행/
+tools/
 *.txt
 *.xlsx
 *.xls
 *.csv
+*.tsv
 
 # OS / 에디터 임시 파일
 .DS_Store
