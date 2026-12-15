@@ -209,6 +209,7 @@
       ],
       "planB": [
         {
+          "forSpotId": "dianshuilou",
           "tag": "🍽️ 덴쉐이러우 대체",
           "name": "일갑자찬음 (동파육덮밥)",
           "localName": "一甲子餐飲",
@@ -225,6 +226,7 @@
           "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E8%A5%BF%E9%96%80%E9%BA%B5%E5%BA%97+%E5%8F%B0%E5%8C%97"
         },
         {
+          "forSpotId": "xingfutang",
           "tag": "☕ 행복당 대체·추가",
           "name": "85도씨 커피 (소금커피)",
           "localName": "85度C 西門店",
@@ -233,6 +235,7 @@
           "mapUrl": "https://www.google.com/maps/search/?api=1&query=85%E5%BA%A6C+%E8%A5%BF%E9%96%80"
         },
         {
+          "forSpotId": "dianshuilou",
           "tag": "🍽️ 3인 훠궈 대체",
           "name": "황지아 훠궈 (와규 무한리필)",
           "localName": "皇家帝國麻辣火鍋吃到飽",
@@ -241,6 +244,7 @@
           "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E7%9A%87%E5%AE%B6%E5%B8%9D%E5%9C%8B%E9%BA%BB%E8%BE%A3%E7%81%AB%E9%8D%8B"
         },
         {
+          "forSpotId": "longshan",
           "tag": "☔ 우천 · 용산사 야경 대체",
           "name": "까르푸 구이린점 (24시)",
           "localName": "家樂福 桂林店",
@@ -399,6 +403,7 @@
       ],
       "planB": [
         {
+          "forSpotId": "xiangshan",
           "tag": "☔ 우천 · 샹산 등산 대체",
           "name": "타이베이 101 쇼핑몰 실내 야경",
           "localName": "台北101 購物中心",
@@ -423,6 +428,7 @@
           "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E4%B8%AD%E5%B1%B1%E7%AB%99+%E5%BF%83%E4%B8%AD%E5%B1%B1"
         },
         {
+          "forSpotId": "acheng-goose",
           "tag": "🍽️ 깔끔한 저녁 대체",
           "name": "딘타이펑 101점",
           "localName": "鼎泰豐 101店",
@@ -431,6 +437,7 @@
           "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E9%BC%8E%E6%B3%B0%E8%B1%90+101%E5%BA%97"
         },
         {
+          "forSpotId": "acheng-goose",
           "tag": "🍽️ 아청거위 웨이팅 대체",
           "name": "우라오궈 중산점 (훠궈)",
           "localName": "無老鍋 中山店",
@@ -620,6 +627,7 @@
           "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E8%8F%AF%E5%B1%B11914%E6%96%87%E5%8C%96%E5%89%B5%E6%84%8F%E7%94%A2%E6%A5%AD%E5%9C%92%E5%8D%80"
         },
         {
+          "forSpotId": "ningxia",
           "tag": "☔ 우천 · 닝샤 대체",
           "name": "스린 야시장 (지하 푸드코트)",
           "localName": "士林夜市",
@@ -628,6 +636,7 @@
           "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%A3%AB%E6%9E%97%E5%A4%9C%E5%B8%82"
         },
         {
+          "forSpotId": "tamsui-fort",
           "tag": "☕ 단수이 여유·휴식 시",
           "name": "스타벅스 단수이 강변점",
           "localName": "星巴克 淡水河岸門市",
@@ -785,6 +794,7 @@
           "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E7%8C%B4%E7%A1%90%E8%B2%93%E6%9D%91"
         },
         {
+          "forSpotId": "yehliu",
           "tag": "☔ 우천 · 예류 축소 시",
           "name": "지우펀 아메이차로 실내 연장",
           "localName": "九份 阿妹茶樓",
@@ -793,6 +803,7 @@
           "mapUrl": "https://maps.app.goo.gl/T4sKjrMawoBwPAW5A"
         },
         {
+          "forSpotId": "jiufen",
           "tag": "🍡 지우펀 실내 간식",
           "name": "라이아포 위위안 (타로볼)",
           "localName": "賴阿婆芋圓",
@@ -801,6 +812,7 @@
           "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E8%B3%B4%E9%98%BF%E5%A9%86%E8%8A%8B%E5%9C%93"
         },
         {
+          "forSpotId": "raohe",
           "tag": "💆 라오허제 대체·마무리",
           "name": "시먼딩 발마사지 (45분)",
           "localName": "西門町 足體養生館",
@@ -960,6 +972,7 @@
       ],
       "planB": [
         {
+          "forSpotId": "haoji",
           "tag": "🍽️ 하오지 대체 (새벽 오픈런)",
           "name": "푸항또우장 (대만식 아침)",
           "localName": "阜杭豆漿",
@@ -968,6 +981,7 @@
           "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E9%98%9C%E6%9D%AD%E8%B1%86%E6%BC%BF"
         },
         {
+          "forSpotId": "cks",
           "tag": "🍽️ 중정구 연계 점심",
           "name": "융캉우육면",
           "localName": "永康牛肉麵",
@@ -976,6 +990,7 @@
           "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E6%B0%B8%E5%BA%B7%E7%89%9B%E8%82%89%E9%BA%B5"
         },
         {
+          "forSpotId": "cks",
           "tag": "🍧 융캉제 디저트",
           "name": "스무시 하우스 본점 (망고빙수)",
           "localName": "思慕昔本館",
@@ -984,6 +999,7 @@
           "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E6%80%9D%E6%85%95%E6%98%94%E6%9C%AC%E9%A4%A8"
         },
         {
+          "forSpotId": "cks",
           "tag": "🍽️ 딘타이펑 대체",
           "name": "딘타이펑 신생점",
           "localName": "鼎泰豐 新生店",
