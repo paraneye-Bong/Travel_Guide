@@ -1548,8 +1548,8 @@
         .map((p, idx) => ({ p, idx }))
         .filter(({ p }) => p.forSpotId === s.id);
       const inlineAltHtml = inlineAlts.length ? `
-        <details style="margin-top:2px;padding-top:8px;border-top:1px dashed var(--border);">
-          <summary style="list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;color:var(--text-muted);">
+        <details style="margin-top:2px;">
+          <summary style="list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:7px 11px;border-radius:10px;background:var(--warm-bg);border:1px solid #EADBC7;font-size:11.5px;font-weight:800;color:var(--warm-text);">
             <span>💡 대체 · 후보 (${inlineAlts.length}곳)</span>
             <span>▾</span>
           </summary>
@@ -2269,7 +2269,6 @@
             <div>
               <div style="font-size:11px;color:var(--text-muted);display:flex;align-items:center;">총 누적 지출${syncBadgeHtml}</div>
               <div style="font-size:24px;font-weight:800;letter-spacing:-0.02em;margin-top:2px;">₩${fmtNum(totalKrw)}</div>
-              <div style="font-size:11px;color:var(--text-muted);margin-top:3px;">💵 현금 <b style="color:var(--text-sub);">₩${fmtNum(cashTotalKrw)}</b> <span style="opacity:0.45;margin:0 4px;">|</span> 💳 카드 <b style="color:var(--text-sub);">₩${fmtNum(cardTotalKrw)}</b></div>
             </div>
             <div style="display:flex;gap:6px;flex-shrink:0;align-items:center;">
               <button class="btn-chip" onclick="exportExpensesCsv()" title="엑셀 호환 CSV 다운로드">📥 CSV</button>
@@ -2279,6 +2278,8 @@
               ` : `<span style="font-size:10px;font-weight:600;padding:4px 8px;border-radius:8px;background:var(--pill-bg);color:var(--text-muted);">읽기 전용</span>`}
             </div>
           </div>
+
+          <div style="font-size:11.5px;color:var(--text-muted);margin-top:-6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">💵 현금 <b style="color:var(--text-sub);">₩${fmtNum(cashTotalKrw)}</b> <span style="opacity:0.45;margin:0 5px;">|</span> 💳 카드 <b style="color:var(--text-sub);">₩${fmtNum(cardTotalKrw)}</b></div>
 
           <div style="display:flex;flex-direction:column;gap:4px;">
             <div style="display:flex;justify-content:space-between;font-size:11px;">
