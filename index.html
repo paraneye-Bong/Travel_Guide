@@ -391,7 +391,20 @@
       overflow: hidden;
     }
     .progress-fill { height: 100%; border-radius: 999px; transition: width 0.25s; }
-    .cat-bar { height: 10px; border-radius: 999px; overflow: hidden; display: flex; background: var(--pill-bg); }
+    .cat-bar { height: 12px; border-radius: 999px; overflow: hidden; display: flex; gap: 2px; background: var(--card); }
+    @keyframes tgSpin { to { transform: rotate(360deg); } }
+    .btn-spinner {
+      display: inline-block;
+      width: 13px; height: 13px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: tgSpin 0.65s linear infinite;
+      vertical-align: -2px;
+      margin-right: 6px;
+      flex-shrink: 0;
+    }
+    button.is-loading { opacity: 0.78; cursor: wait; pointer-events: none; }
     .exp-row {
       display: flex;
       align-items: center;
@@ -691,8 +704,8 @@
       <strong id="confirm-title" style="font-size:15px;">삭제할까요?</strong>
       <div id="confirm-desc" style="font-size:12px;color:var(--text-sub);background:var(--card-sub);border:1px solid var(--border-soft);padding:10px;border-radius:10px;line-height:1.5;"></div>
       <div class="grid-2">
-        <button class="btn-secondary" onclick="closeConfirm()">취소</button>
-        <button class="btn-danger" onclick="executeConfirm()">삭제</button>
+        <button id="confirm-cancel-btn" class="btn-secondary" onclick="closeConfirm()">취소</button>
+        <button id="confirm-ok-btn" class="btn-danger" onclick="executeConfirm()">삭제</button>
       </div>
     </div>
   </div>
@@ -837,14 +850,23 @@
     const isCloudMode = () => Boolean(GAS_URL && GAS_URL.trim());
     const DEFAULT_LOCAL_PIN = '1234'; // GAS_URL 미설정(로컬 테스트) 시에만 사용
     const DEFAULT_CATEGORIES = [
-      { name: '식비', color: '#C68B3C' },
-      { name: '교통', color: '#5B7B8C' },
-      { name: '투어/입장', color: '#2F5B4C' },
-      { name: '숙박', color: '#7C6A8C' },
-      { name: '쇼핑', color: '#A36B5E' },
-      { name: '기타', color: '#7A828A' }
+      { name: '식비', color: '#E07A2F' },
+      { name: '교통', color: '#2E7BB8' },
+      { name: '투어/입장', color: '#2D8A68' },
+      { name: '숙박', color: '#7E57C2' },
+      { name: '쇼핑', color: '#D64F6B' },
+      { name: '기타', color: '#8C96A0' }
     ];
-    const CAT_PALETTE = ['#C68B3C', '#5B7B8C', '#2F5B4C', '#7C6A8C', '#A36B5E', '#6B8E78', '#8C7A5B', '#5E6B8C'];
+    const LEGACY_CAT_COLORS = {
+      '#C68B3C': '#E07A2F',
+      '#5B7B8C': '#2E7BB8',
+      '#2F5B4C': '#2D8A68',
+      '#7C6A8C': '#7E57C2',
+      '#A36B5E': '#D64F6B',
+      '#7A828A': '#8C96A0'
+    };
+    const resolveCatColor = (hex) => LEGACY_CAT_COLORS[String(hex || '').toUpperCase()] || hex || '#8C96A0';
+    const CAT_PALETTE = ['#E07A2F', '#2E7BB8', '#2D8A68', '#7E57C2', '#D64F6B', '#C9A227', '#00897B', '#A1623D', '#8C96A0'];
     const SPOT_CAT_ICONS = {
       '관광': '🏛️', '식사': '🍽️', '카페': '☕', '간식': '🍜',
       '체험': '🎟️', '쇼핑': '🛍️', '이동': '🚇', '숙소': '🏨'
@@ -1040,6 +1062,26 @@
       }
     }
 
+    function todayIso() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function setBtnLoading(btn, loading, text = '처리 중...') {
+      if (!btn) return;
+      if (loading) {
+        if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.classList.add('is-loading');
+        btn.innerHTML = `<span class="btn-spinner"></span>${esc(text)}`;
+      } else {
+        btn.disabled = false;
+        btn.classList.remove('is-loading');
+        if (btn.dataset.origHtml) {
+          btn.innerHTML = btn.dataset.origHtml;
+          delete btn.dataset.origHtml;
+        }
+      }
+    }
     function fmtNum(n) { return Math.round(Number(n) || 0).toLocaleString('ko-KR'); }
     function esc(s) {
       return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
@@ -1227,8 +1269,7 @@
       }
 
       const btn = document.getElementById('pin-submit-btn');
-      btn.disabled = true;
-      btn.textContent = '확인 중...';
+      setBtnLoading(btn, true, '확인 중...');
       try {
         await callGas({ action: 'verifyPin', pin: val });
         state.isAdmin = true;
@@ -1239,8 +1280,7 @@
       } catch (err) {
         showToast(err.message || 'PIN 인증에 실패했습니다');
       } finally {
-        btn.disabled = false;
-        btn.textContent = '인증하기';
+        setBtnLoading(btn, false);
       }
     }
     function logoutAdmin(silent = false) {
@@ -1284,6 +1324,8 @@
       // 해당 일차의 첫 번째 가이드로 자동 동기화
       state.selectedGuideId = day?.spots.find(s => s.guide)?.id || null;
       render();
+      const activeChip = document.querySelector('#day-chips .day-chip.active');
+      if (activeChip) activeChip.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     }
     function setScheduleView(view) {
       state.scheduleView = view;
@@ -1335,10 +1377,33 @@
       document.getElementById('confirm-title').textContent = title;
       document.getElementById('confirm-desc').innerHTML = htmlDesc;
       confirmCallback = onOk;
+      setBtnLoading(document.getElementById('confirm-ok-btn'), false);
       document.getElementById('confirm-overlay').classList.add('open');
     }
-    function closeConfirm() { confirmCallback = null; document.getElementById('confirm-overlay').classList.remove('open'); }
-    function executeConfirm() { const fn = confirmCallback; closeConfirm(); if (fn) fn(); }
+    function closeConfirm() {
+      if (state.isBusy) return;
+      confirmCallback = null;
+      document.getElementById('confirm-overlay').classList.remove('open');
+    }
+    async function executeConfirm() {
+      if (state.isBusy) return;
+      const fn = confirmCallback;
+      if (!fn) { closeConfirm(); return; }
+      const okBtn = document.getElementById('confirm-ok-btn');
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
+      state.isBusy = true;
+      setBtnLoading(okBtn, true, '삭제 중...');
+      if (cancelBtn) cancelBtn.disabled = true;
+      try {
+        await fn();
+      } finally {
+        state.isBusy = false;
+        setBtnLoading(okBtn, false);
+        if (cancelBtn) cancelBtn.disabled = false;
+        confirmCallback = null;
+        document.getElementById('confirm-overlay').classList.remove('open');
+      }
+    }
 
     // 일정 렌더링 (리스트 / MapLibre OpenFreeMap Positron 지도)
     function resolveSpotMapUrl(s) {
@@ -1396,7 +1461,7 @@
                   <div style="font-size:12px;font-weight:700;color:var(--text-sub);">${esc(s.icon)} ${esc(s.name)}</div>
                   <div style="font-size:11px;color:var(--text-muted);">${esc(s._origDayLabel)} · ${esc(s.time)}</div>
                 </div>
-                <button class="btn-chip accent" onclick="restoreHiddenSpot('${esc(s.id)}')" style="white-space:nowrap;">↩️ 복원</button>
+                <button class="btn-chip accent" onclick="restoreHiddenSpot('${esc(s.id)}', this)" style="white-space:nowrap;">↩️ 복원</button>
               </div>
             `).join('')}
           </div>
@@ -1519,8 +1584,7 @@
       if (isCloudMode()) {
         const btn = document.getElementById('spot-save-btn');
         state.isBusy = true;
-        btn.disabled = true;
-        btn.textContent = '저장 중...';
+        setBtnLoading(btn, true, '저장 중...');
         try {
           const res = await callGas({ action: 'saveSpotOverride', tripId: state.slug, pin: getAdminPin(), override: overrideObj });
           applyCloudPayload(res.data);
@@ -1533,8 +1597,7 @@
           showToast(err.message || '일정 저장에 실패했습니다');
         } finally {
           state.isBusy = false;
-          btn.disabled = false;
-          btn.textContent = isEdit ? '수정 저장' : '일정 추가';
+          setBtnLoading(btn, false);
         }
         return;
       }
@@ -1584,12 +1647,12 @@
       });
     }
 
-    async function restoreHiddenSpot(spotId) {
+    async function restoreHiddenSpot(spotId, btnEl) {
       if (state.isBusy) return;
       if (isCloudMode()) {
         state.isBusy = true;
+        setBtnLoading(btnEl, true, '복원 중...');
         try {
-          showToast('일정 복원 중...');
           const res = await callGas({ action: 'deleteSpotOverride', tripId: state.slug, pin: getAdminPin(), spotId });
           applyCloudPayload(res.data);
           state.syncStatus = 'synced';
@@ -1599,6 +1662,7 @@
           showToast(err.message || '복원에 실패했습니다');
         } finally {
           state.isBusy = false;
+          setBtnLoading(btnEl, false);
         }
         return;
       }
@@ -1911,9 +1975,11 @@
       destroyMap();
       const { budget, expenses } = loadTripState();
       const cats = loadGlobalCategories();
-      const colorOf = name => (cats.find(c => c.name === name) || { color: '#7A828A' }).color;
+      const colorOf = name => resolveCatColor((cats.find(c => c.name === name) || { color: '#8C96A0' }).color);
 
       const totalKrw = expenses.reduce((s, e) => s + toKrw(e.amount, e.currency), 0);
+      const cashTotalKrw = expenses.filter(e => e.pay === '현금').reduce((s, e) => s + toKrw(e.amount, e.currency), 0);
+      const cardTotalKrw = totalKrw - cashTotalKrw;
       const perPerson = totalKrw / state.people;
       const budgetLeft = budget - totalKrw;
       const budgetPct = budget > 0 ? Math.min(100, Math.round((totalKrw / budget) * 100)) : 0;
@@ -1926,7 +1992,7 @@
         return `
           <div style="display:flex;flex-direction:column;gap:4px;">
             <div style="display:flex;justify-content:space-between;font-size:11px;">
-              <span style="color:var(--text-sub);">💵 ${esc(c.code)} 현금 잔액 <span style="color:var(--text-muted);">(평균 ${stats.avgRate.toFixed(1)}원)</span></span>
+              <span style="color:var(--text-sub);">💵 ${esc(c.code)} 잔액 <span style="color:var(--text-muted);">(환율 ${stats.avgRate.toFixed(2)}원)</span></span>
               <span style="font-weight:700;color:var(--accent);">${fmtNum(cashLeft)} ${esc(c.code)} <span style="font-weight:400;color:var(--text-muted);">(≈ ₩${fmtNum(cashLeft * stats.avgRate)})</span></span>
             </div>
             <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:var(--accent);"></div></div>
@@ -1958,6 +2024,7 @@
             <div>
               <div style="font-size:11px;color:var(--text-muted);display:flex;align-items:center;">총 누적 지출${syncBadgeHtml}</div>
               <div style="font-size:24px;font-weight:800;letter-spacing:-0.02em;margin-top:2px;">₩${fmtNum(totalKrw)}</div>
+              <div style="font-size:11px;color:var(--text-muted);margin-top:3px;">💵 현금 <b style="color:var(--text-sub);">₩${fmtNum(cashTotalKrw)}</b> <span style="opacity:0.45;margin:0 4px;">|</span> 💳 카드 <b style="color:var(--text-sub);">₩${fmtNum(cardTotalKrw)}</b></div>
             </div>
             <div style="display:flex;gap:6px;flex-shrink:0;align-items:center;">
               <button class="btn-chip" onclick="exportExpensesCsv()" title="엑셀 호환 CSV 다운로드">📥 CSV</button>
@@ -2035,7 +2102,7 @@
       } else {
         document.getElementById('exp-sheet-title').textContent = '+ 새 지출 기록';
         document.getElementById('exp-save-btn').textContent = '저장';
-        document.getElementById('exp-date').value = tripData.days[0]?.date || new Date().toISOString().slice(0,10);
+        document.getElementById('exp-date').value = todayIso();
         document.getElementById('exp-cat').value = cats[0]?.name || '기타';
         document.getElementById('exp-title').value = '';
         document.getElementById('exp-amount').value = '';
@@ -2079,8 +2146,7 @@
       if (isCloudMode()) {
         const btn = document.getElementById('exp-save-btn');
         state.isBusy = true;
-        btn.disabled = true;
-        btn.textContent = '저장 중...';
+        setBtnLoading(btn, true, '저장 중...');
         try {
           const res = await callGas({ action: 'saveExpense', tripId: state.slug, pin: getAdminPin(), expense: expenseObj });
           applyCloudPayload(res.data);
@@ -2092,8 +2158,7 @@
           showToast(err.message || '저장에 실패했습니다');
         } finally {
           state.isBusy = false;
-          btn.disabled = false;
-          btn.textContent = isEdit ? '수정 저장' : '저장';
+          setBtnLoading(btn, false);
         }
         return;
       }
@@ -2157,7 +2222,7 @@
           <div class="card" style="display:flex;flex-direction:column;gap:10px;">
             <label class="field-label">총 여행 예산 (원화 KRW)</label>
             <input id="cfg-budget" type="number" inputmode="numeric" value="${ts.budget}" class="field-input" />
-            <button class="btn-primary" onclick="saveBudget()">예산 저장</button>
+            <button id="cfg-budget-btn" class="btn-primary" onclick="saveBudget()">예산 저장</button>
           </div>
         `;
         return;
@@ -2184,7 +2249,7 @@
               ${editItem ? `<button class="btn-chip" onclick="cancelEditExchange()">취소</button>` : ''}
             </div>
             <div class="grid-2">
-              <input id="ex-date" type="date" value="${editItem ? editItem.date : (tripData.days[0]?.date || '')}" class="field-input" />
+              <input id="ex-date" type="date" value="${editItem ? editItem.date : todayIso()}" class="field-input" />
               <select id="ex-cur" class="field-input">
                 ${tripData.currencies.map(c => `<option value="${esc(c.code)}" ${editItem?.currency===c.code?'selected':''}>${esc(c.code)}</option>`).join('')}
               </select>
@@ -2194,7 +2259,7 @@
               <input id="ex-foreign" type="number" inputmode="decimal" value="${editItem ? editItem.foreign : ''}" placeholder="받은 현지화폐" class="field-input" />
             </div>
             <input id="ex-memo" type="text" value="${editItem ? esc(editItem.memo || '') : ''}" placeholder="메모 (선택: 은행 환전, ATM)" class="field-input" />
-            <button class="btn-primary" onclick="saveExchange()">${editItem ? '수정 저장' : '환전 추가'}</button>
+            <button id="ex-save-btn" class="btn-primary" onclick="saveExchange()">${editItem ? '수정 저장' : '환전 추가'}</button>
           </div>
           <div style="font-size:11px;font-weight:700;color:var(--text-muted);padding:2px 4px;">등록된 환전 내역 (${ts.exchanges.length}건 · 터치하여 수정)</div>
           ${ts.exchanges.map(x => `
@@ -2216,12 +2281,12 @@
         <div style="font-size:11px;color:var(--text-muted);padding:0 2px;">모든 여행지에 공통 적용되는 카테고리 목록입니다.</div>
         <div class="card" style="display:flex;gap:8px;">
           <input id="new-cat" type="text" placeholder="새 카테고리 (예: 카페/디저트, 위스키/바)" class="field-input" />
-          <button class="btn-chip" style="background:var(--accent);color:#fff;white-space:nowrap;" onclick="addGlobalCategory()">추가</button>
+          <button id="new-cat-btn" class="btn-chip" style="background:var(--accent);color:#fff;white-space:nowrap;" onclick="addGlobalCategory()">추가</button>
         </div>
         ${cats.map((c, idx) => `
           <div class="card" style="padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
             <div style="display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;" onclick="renameGlobalCategory(${idx})">
-              <span style="width:12px;height:12px;border-radius:50%;background:${c.color};"></span>
+              <span style="width:12px;height:12px;border-radius:50%;background:${resolveCatColor(c.color)};"></span>
               <strong style="font-size:13px;">${esc(c.name)}</strong>
               <span style="font-size:10px;color:var(--text-muted);">(터치해 이름 수정)</span>
             </div>
@@ -2235,9 +2300,10 @@
       if (state.isBusy) return;
       const v = Math.max(0, Number(document.getElementById('cfg-budget').value || 0));
       if (isCloudMode()) {
+        const btn = document.getElementById('cfg-budget-btn');
         state.isBusy = true;
+        setBtnLoading(btn, true, '저장 중...');
         try {
-          showToast('예산 저장 중...');
           const res = await callGas({ action: 'saveBudget', tripId: state.slug, pin: getAdminPin(), budget: v });
           applyCloudPayload(res.data);
           state.syncStatus = 'synced';
@@ -2247,6 +2313,7 @@
           showToast(err.message || '예산 저장에 실패했습니다');
         } finally {
           state.isBusy = false;
+          setBtnLoading(btn, false);
         }
         return;
       }
@@ -2269,9 +2336,10 @@
       const exObj = { id: state.editingExchangeId || ('ex' + Date.now()), date, currency, krw, foreign, memo };
 
       if (isCloudMode()) {
+        const btn = document.getElementById('ex-save-btn');
         state.isBusy = true;
+        setBtnLoading(btn, true, '저장 중...');
         try {
-          showToast('환전 저장 중...');
           const res = await callGas({ action: 'saveExchange', tripId: state.slug, pin: getAdminPin(), exchange: exObj });
           applyCloudPayload(res.data);
           state.syncStatus = 'synced';
@@ -2283,6 +2351,7 @@
           showToast(err.message || '환전 저장에 실패했습니다');
         } finally {
           state.isBusy = false;
+          setBtnLoading(btn, false);
         }
         return;
       }
@@ -2334,9 +2403,10 @@
       const color = CAT_PALETTE[cats.length % CAT_PALETTE.length];
 
       if (isCloudMode()) {
+        const btn = document.getElementById('new-cat-btn');
         state.isBusy = true;
+        setBtnLoading(btn, true, '추가 중');
         try {
-          showToast('카테고리 추가 중...');
           const res = await callGas({ action: 'addCategory', tripId: state.slug, pin: getAdminPin(), name, color });
           applyCloudPayload(res.data);
           showToast(`'${name}' 추가됨`);
@@ -2346,6 +2416,7 @@
           showToast(err.message || '카테고리 추가에 실패했습니다');
         } finally {
           state.isBusy = false;
+          setBtnLoading(btn, false);
         }
         return;
       }
@@ -2513,6 +2584,40 @@
       else if (state.tab === 'expenses') renderExpenses(pane);
       renderSecondaryPane();
     }
+
+    // 일정 탭 리스트 모드 좌/우 스와이프 Day 전환 (지도·가장자리 뒤로가기·세로 스크롤 충돌 방지)
+    (function setupDaySwipe() {
+      const pane = document.getElementById('primary-pane');
+      let startX = 0, startY = 0, tracking = false;
+      pane.addEventListener('touchstart', (e) => {
+        if (state.tab !== 'schedule' || state.scheduleView !== 'list' || !tripData || tripData.days.length < 2) {
+          tracking = false;
+          return;
+        }
+        if (e.touches.length !== 1) { tracking = false; return; }
+        const t = e.touches[0];
+        if (t.clientX < 28 || t.clientX > window.innerWidth - 28) { tracking = false; return; }
+        startX = t.clientX;
+        startY = t.clientY;
+        tracking = true;
+      }, { passive: true });
+      pane.addEventListener('touchend', (e) => {
+        if (!tracking) return;
+        tracking = false;
+        const t = e.changedTouches[0];
+        if (!t) return;
+        const dx = t.clientX - startX;
+        const dy = t.clientY - startY;
+        if (Math.abs(dx) < 65 || Math.abs(dx) <= Math.abs(dy) * 2) return;
+        const idx = tripData.days.findIndex(d => d.id === state.dayId);
+        if (idx < 0) return;
+        const nextIdx = dx < 0 ? idx + 1 : idx - 1;
+        if (nextIdx >= 0 && nextIdx < tripData.days.length) {
+          setDay(tripData.days[nextIdx].id);
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+      }, { passive: true });
+    })();
 
     init();
   </script>
