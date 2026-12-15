@@ -442,6 +442,7 @@
     }
     .overlay.center { align-items: center; padding: 18px; }
     .overlay.open { display: flex; }
+    #confirm-overlay { z-index: 75; }
     .sheet {
       width: 100%;
       max-width: 520px;
@@ -472,12 +473,17 @@
       border-bottom: 1px solid var(--border);
     }
     .sheet-body {
+      flex: 1;
+      min-height: 0;
       padding: 14px 16px 24px;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
+    .sheet-body > * { flex-shrink: 0; }
     .close-x {
       width: 30px; height: 30px;
       border: none;
@@ -565,6 +571,7 @@
 
     /* 경비·정산 설정 아코디언 */
     .tg-acc {
+      flex-shrink: 0;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 14px;
@@ -2656,11 +2663,36 @@
       `;
     }
 
+    function buildSettlementSlimSummaryHtml(st) {
+      const poolDiff = st.totalPool - st.totalKrw;
+      return `
+        <section class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:6px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 10px;">
+            <div style="display:flex;align-items:baseline;gap:6px;">
+              <span style="font-size:11.5px;color:var(--text-muted);font-weight:600;">총 지출</span>
+              <strong style="font-size:18px;font-weight:800;letter-spacing:-0.02em;">₩${fmtNum(st.totalKrw)}</strong>
+            </div>
+            ${st.totalPool > 0 ? `
+              <div style="font-size:11.5px;color:var(--text-sub);">
+                💰 공금 <b>₩${fmtNum(st.totalPool)}</b> · <b style="color:${poolDiff < 0 ? 'var(--danger)' : 'var(--accent)'};">${poolDiff < 0 ? `₩${fmtNum(Math.abs(poolDiff))} 초과` : `₩${fmtNum(poolDiff)} 남음`}</b>
+              </div>
+            ` : `<div style="font-size:11.5px;color:var(--text-muted);">공금 없음 · 개인 결제 정산</div>`}
+          </div>
+          ${(st.totalPool > 0 && st.personalSpentKrw > 0) ? `
+            <div style="padding-top:6px;border-top:1px dashed var(--border-soft);display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;font-size:11.5px;color:var(--text-muted);">
+              <span>공금 지출 <b style="color:var(--text-sub);">₩${fmtNum(st.poolSpentKrw)}</b> (잔액 <b style="color:${st.poolBalanceKrw < 0 ? 'var(--danger)' : 'var(--accent)'};">₩${fmtNum(st.poolBalanceKrw)}</b>)</span>
+              <span>개인 선결제 <b style="color:var(--warm-text);">₩${fmtNum(st.personalSpentKrw)}</b></span>
+            </div>
+          ` : ''}
+        </section>
+      `;
+    }
+
     function renderSettlement(pane) {
       destroyMap();
       const st = calcExpenseSummary();
-      const cardHtml = buildSettlementCardHtml(st);
-      pane.innerHTML = window.innerWidth >= 640 ? cardHtml : (cardHtml + buildDepositReadOnlyAccHtml(st, false));
+      const topHtml = buildSettlementSlimSummaryHtml(st) + buildSettlementCardHtml(st);
+      pane.innerHTML = window.innerWidth >= 640 ? topHtml : (topHtml + buildDepositReadOnlyAccHtml(st, false));
     }
 
     // 지출 추가/수정 (결제자 + 날짜 기반 참여 일차 자동 매칭)
