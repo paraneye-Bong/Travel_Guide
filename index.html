@@ -52,11 +52,13 @@
 
     /* 앱 셸 */
     .app-shell {
+      width: 100%;
       max-width: 980px;
       margin: 0 auto;
       min-height: 100dvh;
       display: flex;
       flex-direction: column;
+      overflow-x: clip;
     }
 
     /* 상단 헤더 */
@@ -185,12 +187,14 @@
       grid-template-columns: 1fr;
     }
     .primary-pane {
+      min-width: 0;
       padding: 14px 14px 92px;
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
     .secondary-pane {
+      min-width: 0;
       display: none;
       border-left: 1px solid var(--border);
       background: #FCFBF8;
@@ -212,6 +216,8 @@
 
     /* 공통 카드 */
     .card {
+      min-width: 0;
+      max-width: 100%;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 16px;
@@ -406,6 +412,8 @@
     }
     button.is-loading { opacity: 0.78; cursor: wait; pointer-events: none; }
     .exp-row {
+      min-width: 0;
+      max-width: 100%;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -1445,6 +1453,14 @@
     function fmtAmt(n) {
       const v = Number(n) || 0;
       return Number.isInteger(v) ? v.toLocaleString('ko-KR') : v.toLocaleString('ko-KR', { maximumFractionDigits: 2 });
+    }
+    function fmtKrwShort(n) {
+      const v = Math.round(Number(n) || 0);
+      if (Math.abs(v) >= 10000) {
+        const man = (v / 10000).toFixed(1).replace(/\.0$/, '');
+        return `${man}만`;
+      }
+      return `₩${v.toLocaleString('ko-KR')}`;
     }
     function esc(s) {
       return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
@@ -3242,13 +3258,17 @@
             <div class="cat-bar">
               ${catEntries.map(([cat, krw]) => `<div style="width:${st.totalKrw ? (krw/st.totalKrw)*100 : 0}%;background:${colorOf(cat)};"></div>`).join('')}
             </div>
-            <div class="grid-2" style="gap:6px 14px;">
+            <div class="grid-2" style="gap:6px 12px;">
               ${catEntries.map(([cat, krw]) => `
-                <div style="display:flex;justify-content:space-between;font-size:11px;">
-                  <span style="display:flex;align-items:center;gap:5px;color:var(--text-sub);">
-                    <span style="width:8px;height:8px;border-radius:50%;background:${colorOf(cat)};"></span>${esc(cat)}
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;min-width:0;font-size:11px;">
+                  <span style="display:flex;align-items:center;gap:5px;min-width:0;color:var(--text-sub);">
+                    <span style="width:8px;height:8px;border-radius:50%;flex-shrink:0;background:${colorOf(cat)};"></span>
+                    <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(cat)}</span>
                   </span>
-                  <b>${st.totalKrw ? Math.round((krw/st.totalKrw)*100) : 0}%</b>
+                  <span style="flex-shrink:0;white-space:nowrap;display:flex;align-items:center;gap:4px;">
+                    <span style="color:var(--text-muted);font-size:10.5px;">${fmtKrwShort(krw)}</span>
+                    <b>${st.totalKrw ? Math.round((krw/st.totalKrw)*100) : 0}%</b>
+                  </span>
                 </div>
               `).join('')}
             </div>
