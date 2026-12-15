@@ -144,7 +144,7 @@
     .schedule-bar {
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-end;
       gap: 8px;
       margin-top: 8px;
     }
@@ -602,7 +602,6 @@
             <span id="offline-pill" class="offline-pill">오프라인</span>
             <button id="trip-switch-btn" class="btn-chip accent switch-btn" style="display:none;" onclick="openTripSwitcher()">전환 ▾</button>
           </div>
-          <div id="header-sub" class="header-sub"></div>
         </div>
         <div class="header-actions">
           <button id="admin-btn" class="btn-chip" onclick="onAdminBtnClick()">🔒 관리자</button>
@@ -614,7 +613,6 @@
       <div id="schedule-controls" class="sub-controls" style="display:none;">
         <div id="day-chips" class="day-chips no-scrollbar"></div>
         <div class="schedule-bar">
-          <div id="day-summary" class="day-summary"></div>
           <div class="mini-seg">
             <button id="btn-view-list" class="active" onclick="setScheduleView('list')">📋 리스트</button>
             <button id="btn-view-map" onclick="setScheduleView('map')">🗺️ 지도</button>
@@ -1425,7 +1423,6 @@
             <div class="spot-badges">
               <span class="num-dot">${num}</span>
               <span class="time-badge">${esc(s.time)}</span>
-              <span class="cat-badge">${esc(s.icon)} ${esc(s.category)}</span>
             </div>
             <div style="display:flex;align-items:center;gap:4px;min-width:0;">
               <span class="transit-txt">${esc(s.transit)}</span>
@@ -1439,7 +1436,7 @@
           ${s.note ? `<p class="spot-note">${esc(s.note)}</p>` : ''}
           <div class="spot-actions">
             <a class="act-btn act-map" href="${esc(resolveSpotMapUrl(s))}" target="_blank" rel="noopener">🗺️ 지도</a>
-            <button class="act-btn act-taxi" onclick="openTaxiBySpot('${esc(s.id)}')">🚕 기사님께 보여주기</button>
+            <button class="act-btn act-taxi" onclick="openTaxiBySpot('${esc(s.id)}')">💬 현지어</button>
             ${s.guide ? `<button class="act-btn act-guide" onclick="openGuide('${esc(s.id)}')">📖 가이드</button>` : ''}
           </div>
         </article>
@@ -2545,10 +2542,7 @@
 
     // 헤더 및 전체 렌더링
     function renderHeader() {
-      const c0 = tripData.currencies[0]?.code || 'KRW';
-      const avg = getCurrencyStats(c0).avgRate;
       document.getElementById('header-title').textContent = tripData.title;
-      document.getElementById('header-sub').textContent = `${tripData.subtitle} · 1 ${c0} = ${avg.toFixed(1)}원`;
 
       document.getElementById('trip-switch-btn').style.display = state.isAdmin ? '' : 'none';
       const adminBtn = document.getElementById('admin-btn');
@@ -2560,8 +2554,6 @@
       document.getElementById('info-controls').style.display = (state.tab === 'info' && window.innerWidth < 640) ? '' : 'none';
 
       if (state.tab === 'schedule') {
-        const day = tripData.days.find(d => d.id === state.dayId) || tripData.days[0];
-        document.getElementById('day-summary').textContent = day.summary;
         document.getElementById('btn-view-list').classList.toggle('active', state.scheduleView === 'list');
         document.getElementById('btn-view-map').classList.toggle('active', state.scheduleView === 'map');
         document.getElementById('day-chips').innerHTML = tripData.days.map(d => `
