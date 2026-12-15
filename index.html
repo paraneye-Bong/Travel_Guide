@@ -1040,6 +1040,8 @@
           transit: p.transit || '',
           note: p.note || '',
           mapUrl: p.mapUrl || '',
+          replacedSpotId: p.replacedSpotId || '',
+          replacedPlanBIdx: p.replacedPlanBIdx ?? null,
           _isCustom: true
         });
       });
@@ -1544,16 +1546,37 @@
           <button class="del-btn" onclick="askDeleteSpot('${esc(s.id)}')" title="일정 삭제" style="width:22px;height:22px;font-size:13px;">×</button>
         </span>
       ` : '';
+      const anchorId = s.replacedSpotId || s.id;
+      const origHidden = s.replacedSpotId ? hiddenSpots.find(h => h.id === s.replacedSpotId) : null;
       const inlineAlts = (day?.planB || [])
         .map((p, idx) => ({ p, idx }))
-        .filter(({ p }) => p.forSpotId === s.id);
-      const inlineAltHtml = inlineAlts.length ? `
+        .filter(({ p, idx }) => p.forSpotId === anchorId && idx !== s.replacedPlanBIdx);
+      const totalAltCount = inlineAlts.length + (origHidden ? 1 : 0);
+      const origRevertHtml = origHidden ? `
+        <div style="display:flex;flex-direction:column;gap:6px;padding:9px 10px;border-radius:10px;background:var(--accent-soft);border:1px solid #D4E2DA;">
+          <div>
+            <span style="display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--card);color:var(--accent);">↩️ 원래 일정</span>
+          </div>
+          <div>
+            <div style="font-size:12.5px;font-weight:700;">${esc(origHidden.name)}</div>
+            ${origHidden.localName ? `<div style="font-size:11px;color:var(--text-muted);">${esc(origHidden.localName)}</div>` : ''}
+          </div>
+          ${origHidden.note ? `<div style="font-size:11px;color:var(--text-sub);line-height:1.45;">${esc(origHidden.note)}</div>` : ''}
+          <div class="spot-actions">
+            <a class="act-btn act-map" href="${esc(resolveSpotMapUrl(origHidden))}" target="_blank" rel="noopener">🗺️ 지도</a>
+            <button class="act-btn act-taxi" onclick="openTaxi('${esc(origHidden.localName || origHidden.name)}','${esc(origHidden.address || '')}','${esc(origHidden.name)}')">💬 현지어</button>
+            ${state.isAdmin ? `<button class="act-btn act-guide" onclick="askRevertReplacedSpot('${esc(s.id)}','${esc(origHidden.id)}')">🔄 원래 일정으로</button>` : ''}
+          </div>
+        </div>
+      ` : '';
+      const inlineAltHtml = totalAltCount ? `
         <details style="margin-top:2px;">
           <summary style="list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:7px 11px;border-radius:10px;background:var(--warm-bg);border:1px solid #EADBC7;font-size:11.5px;font-weight:800;color:var(--warm-text);">
-            <span>💡 대체 · 후보 (${inlineAlts.length}곳)</span>
+            <span>💡 대체 · 후보 (${totalAltCount}곳)</span>
             <span>▾</span>
           </summary>
           <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+            ${origRevertHtml}
             ${inlineAlts.map(({ p, idx }) => buildPlanBItemHtml(p, day.id, idx, s.id)).join('')}
           </div>
         </details>
@@ -1609,9 +1632,10 @@
       const orig = day?.spots.find(s => s.id === spotId);
       const alt = day?.planB?.[planBIdx];
       if (!orig || !alt) return;
+      const anchorSpotId = orig.replacedSpotId || orig.id;
       openConfirm(
         '이 일정을 대안으로 교체할까요?',
-        `<b>${esc(orig.name)}</b> → <b style="color:var(--accent);">${esc(alt.name)}</b><br/>기존 일정(${esc(orig.time)})은 숨겨지며 하단 <b>숨긴 일정</b>에서 언제든 복원할 수 있습니다.`,
+        `<b>${esc(orig.name)}</b> → <b style="color:var(--accent);">${esc(alt.name)}</b><br/>교체 후에도 카드 아래 <b>대체·후보</b>에서 원래 일정과 다른 대안을 바로 다시 고를 수 있습니다.`,
         async () => {
           const newOv = {
             spotId: 'custom-' + Date.now(),
@@ -1626,7 +1650,9 @@
               address: alt.address || '',
               transit: orig.transit || '',
               note: alt.note || '',
-              mapUrl: alt.mapUrl || ''
+              mapUrl: alt.mapUrl || '',
+              replacedSpotId: anchorSpotId,
+              replacedPlanBIdx: planBIdx
             }
           };
           if (isCloudMode()) {
@@ -1652,6 +1678,39 @@
           rebuildTripData();
           destroyMap();
           showToast('🔄 일정이 대안으로 교체되었습니다');
+          render();
+        },
+        '교체'
+      );
+    }
+
+    function askRevertReplacedSpot(customSpotId, origSpotId) {
+      if (!state.isAdmin || !tripData) return;
+      const origHidden = hiddenSpots.find(h => h.id === origSpotId);
+      const curFound = findSpotWithDay(customSpotId);
+      if (!origHidden || !curFound) return;
+      openConfirm(
+        '원래 일정으로 되돌릴까요?',
+        `<b>${esc(curFound.spot.name)}</b> → <b style="color:var(--accent);">${esc(origHidden.name)}</b><br/>원래 일정(가이드·좌표 포함)으로 바로 복귀합니다.`,
+        async () => {
+          if (isCloudMode()) {
+            try {
+              await callGas({ action: 'deleteSpotOverride', tripId: state.slug, pin: getAdminPin(), spotId: customSpotId });
+              const res = await callGas({ action: 'deleteSpotOverride', tripId: state.slug, pin: getAdminPin(), spotId: origSpotId });
+              applyCloudPayload(res.data);
+              state.syncStatus = 'synced';
+              showToast('↩️ 원래 일정으로 복귀했습니다');
+              render();
+            } catch (err) {
+              showToast(err.message || '복귀에 실패했습니다');
+            }
+            return;
+          }
+          const list = loadScheduleOverrides().filter(x => x.spotId !== customSpotId && x.spotId !== origSpotId);
+          saveScheduleOverrides(list);
+          rebuildTripData();
+          destroyMap();
+          showToast('↩️ 원래 일정으로 복귀했습니다');
           render();
         },
         '교체'
