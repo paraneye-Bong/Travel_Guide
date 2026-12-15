@@ -1536,24 +1536,36 @@
       }
 
       try {
-        const res = await fetch(`${DATA_BASE}${encodeURIComponent(state.slug)}.json`);
-        if (res.ok) {
-          rawTripData = await res.json();
+        const isKnownStatic = registry.some(r => r.slug === state.slug);
+        const cachedMeta = loadCloudTrips().find(t => t.slug === state.slug) || (() => {
+          try { return JSON.parse(localStorage.getItem(keyTrip('tripMeta')) || 'null'); } catch { return null; }
+        })();
+        let needBgMetaSync = false;
+
+        if (!isKnownStatic && cachedMeta) {
+          // 수기 여행 캐시가 이미 있으면 404 fetch·GAS 대기 없이 즉시 화면 렌더링
+          rawTripData = buildSkeletonTripData(cachedMeta);
+          needBgMetaSync = isCloudMode() && navigator.onLine;
         } else {
-          // 정적 JSON이 없는 수기 생성 여행은 클라우드/로컬 메타로 뼈대 구성
-          let meta = loadCloudTrips().find(t => t.slug === state.slug) || null;
-          if (isCloudMode() && navigator.onLine) {
-            try {
-              const mRes = await callGas({ action: 'getTripMeta', tripId: state.slug });
-              if (mRes && mRes.trip) {
-                meta = mRes.trip;
-                saveTripField('tripMeta', meta);
-                upsertLocalCloudTrip(meta);
-              }
-            } catch {}
+          const res = await fetch(`${DATA_BASE}${encodeURIComponent(state.slug)}.json`);
+          if (res.ok) {
+            rawTripData = await res.json();
+          } else {
+            // 정적 JSON이 없고 캐시도 없는 최초 접속(동행 공유 링크) 시에만 GAS 메타 1회 대기
+            let meta = cachedMeta;
+            if (!meta && isCloudMode() && navigator.onLine) {
+              try {
+                const mRes = await callGas({ action: 'getTripMeta', tripId: state.slug });
+                if (mRes && mRes.trip) {
+                  meta = mRes.trip;
+                  saveTripField('tripMeta', meta);
+                  upsertLocalCloudTrip(meta);
+                }
+              } catch {}
+            }
+            if (!meta) throw new Error('not found');
+            rawTripData = buildSkeletonTripData(meta);
           }
-          if (!meta) throw new Error('not found');
-          rawTripData = buildSkeletonTripData(meta);
         }
         rebuildTripData();
         document.title = tripData.title;
@@ -1567,6 +1579,17 @@
         document.getElementById('main-layout').classList.add('split-ready');
         render();
         if (isCloudMode()) {
+          if (needBgMetaSync) {
+            callGas({ action: 'getTripMeta', tripId: state.slug }).then(mRes => {
+              if (mRes && mRes.trip) {
+                saveTripField('tripMeta', mRes.trip);
+                upsertLocalCloudTrip(mRes.trip);
+                rebuildTripData();
+                if (tripData) document.title = tripData.title;
+                render();
+              }
+            }).catch(() => {});
+          }
           syncTripExpenses({ silent: true });
           if (state.isAdmin) syncCloudTrips();
         }
