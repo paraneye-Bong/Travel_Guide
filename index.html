@@ -687,13 +687,42 @@
   <div id="guide-overlay" class="overlay" onclick="if(event.target===this) closeGuideModal()">
     <div class="sheet">
       <div class="sheet-head">
-        <div>
+        <div style="min-width:0;flex:1;">
           <div id="guide-modal-title" style="font-size:15px;font-weight:700;"></div>
           <div id="guide-modal-sub" style="font-size:11px;color:var(--text-muted);margin-top:2px;"></div>
         </div>
-        <button class="close-x" onclick="closeGuideModal()">✕</button>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <button id="guide-modal-edit-btn" class="btn-chip accent" style="display:none;" onclick="editCurrentModalGuide()">✏️ 편집</button>
+          <button class="close-x" onclick="closeGuideModal()">✕</button>
+        </div>
       </div>
       <div id="guide-modal-body" class="sheet-body"></div>
+    </div>
+  </div>
+
+  <!-- 관리자 가이드 추가 / 수정 바텀시트 (바깥 탭 닫기 방지) -->
+  <div id="guide-edit-overlay" class="overlay">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div style="min-width:0;flex:1;">
+          <strong id="ge-heading" style="font-size:15px;">📖 가이드 편집</strong>
+          <div id="ge-spot-name" style="font-size:11px;color:var(--text-muted);margin-top:2px;"></div>
+        </div>
+        <button class="close-x" onclick="closeGuideEditor()">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div>
+          <label class="field-label">한 줄 부제 (선택)</label>
+          <input id="ge-subtitle" type="text" placeholder="예: 추천 메뉴 · 웨이팅 팁 · 관람 포인트" class="field-input" />
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <label class="field-label" style="margin:0;">가이드 섹션</label>
+          <button type="button" class="btn-chip accent" onclick="addGuideEditorSection()">+ 섹션 추가</button>
+        </div>
+        <div id="ge-sections" style="display:flex;flex-direction:column;gap:10px;"></div>
+        <button id="ge-revert-btn" type="button" class="btn-secondary" style="display:none;width:100%;" onclick="revertGuideToOriginal()">↩️ 원본 가이드로 복원</button>
+        <button id="ge-save-btn" type="button" class="btn-primary" onclick="saveGuideEditor()">가이드 저장</button>
+      </div>
     </div>
   </div>
 
@@ -775,11 +804,11 @@
       <div class="grid-2">
         <div>
           <label class="field-label">출발일 *</label>
-          <input id="trip-edit-start" type="date" class="field-input" oninput="updateTripEditPreview()" />
+          <input id="trip-edit-start" type="date" class="field-input" oninput="onTripStartChange()" />
         </div>
         <div>
-          <label class="field-label">일수 (박+1)</label>
-          <input id="trip-edit-days" type="number" min="1" max="30" value="4" class="field-input" oninput="updateTripEditPreview()" />
+          <label class="field-label">귀국일 *</label>
+          <input id="trip-edit-end" type="date" class="field-input" oninput="updateTripEditPreview()" />
         </div>
       </div>
       <div id="trip-edit-preview" style="font-size:11.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:7px 10px;border-radius:9px;"></div>
@@ -928,6 +957,7 @@
           <label class="field-label">구글지도 링크 (선택 · 비우면 장소명 자동 검색)</label>
           <input id="spot-mapurl" type="url" placeholder="https://maps.app.goo.gl/..." class="field-input" />
         </div>
+        <button id="spot-guide-edit-btn" type="button" class="btn-secondary" style="display:none;width:100%;" onclick="openGuideEditorFromSpotModal()">📖 가이드 추가 / 편집</button>
         <button id="spot-save-btn" class="btn-primary" onclick="saveSpotModal()">저장</button>
       </div>
     </div>
@@ -1008,6 +1038,11 @@
       editingDepositId: null,
       editingSpotId: null,
       editingTripSlug: null,
+      tripEditLastDays: 4,
+      modalGuideSpotId: null,
+      editingGuideSpotId: null,
+      guideEditorSections: [],
+      pendingPlanBGuide: null,
       expCurrency: 'KRW',
       expPayer: '공금',
       expParticipants: [],
@@ -1099,6 +1134,13 @@
       const [y, m, d] = iso.split('-').map(Number);
       const dt = new Date(y, m - 1, d + Number(delta || 0));
       return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+    function calcDaysBetween(startIso, endIso) {
+      if (!startIso || !endIso || !/^\d{4}-\d{2}-\d{2}$/.test(startIso) || !/^\d{4}-\d{2}-\d{2}$/.test(endIso)) return 1;
+      const [sy, sm, sd] = startIso.split('-').map(Number);
+      const [ey, em, ed] = endIso.split('-').map(Number);
+      const diff = Math.round((new Date(ey, em - 1, ed) - new Date(sy, sm - 1, sd)) / 86400000);
+      return Math.max(1, Math.min(30, diff + 1));
     }
     function formatTripRange(startDate, daysCount) {
       if (!startDate || !/^\d{4}-\d{2}-\d{2}$/.test(startDate)) return '일정 미지정';
@@ -1209,6 +1251,21 @@
             ? [{ code: curCode, label: curCode, defaultRate: Number(cachedMeta.defaultRate || 1) || 1 }]
             : [];
         } else if (cachedMeta.startDate && /^\d{4}-\d{2}-\d{2}$/.test(cachedMeta.startDate)) {
+          const targetCnt = cachedMeta.daysCount ? Math.max(1, Math.min(30, Number(cachedMeta.daysCount))) : cloned.days.length;
+          if (targetCnt > cloned.days.length) {
+            for (let i = cloned.days.length; i < targetCnt; i++) {
+              cloned.days.push({
+                id: `d${i + 1}`,
+                date: addDaysIso(cachedMeta.startDate, i),
+                label: `DAY ${i + 1}`,
+                title: `${i + 1}일차`,
+                summary: '',
+                spots: []
+              });
+            }
+          } else if (targetCnt < cloned.days.length) {
+            cloned.days = cloned.days.slice(0, targetCnt);
+          }
           cloned.days.forEach((d, idx) => { d.date = addDaysIso(cachedMeta.startDate, idx); });
         }
       }
@@ -1241,8 +1298,10 @@
               transit: p.transit ?? orig.transit,
               note: p.note ?? orig.note,
               mapUrl: p.mapUrl ?? orig.mapUrl,
+              guide: p.guide !== undefined ? p.guide : orig.guide,
               _isCustom: false,
-              _edited: true
+              _edited: true,
+              _guideEdited: p.guide !== undefined
             });
             return;
           }
@@ -1266,9 +1325,11 @@
           transit: p.transit || '',
           note: p.note || '',
           mapUrl: p.mapUrl || '',
+          guide: p.guide || null,
           replacedSpotId: p.replacedSpotId || '',
           replacedPlanBIdx: p.replacedPlanBIdx ?? null,
-          _isCustom: true
+          _isCustom: true,
+          _guideEdited: Boolean(p.guide)
         });
       });
 
@@ -1683,18 +1744,20 @@
     }
     function closeTripSwitcher() { document.getElementById('trip-overlay').classList.remove('open'); }
 
-    // 여행 생성 / 기간·제목 수정 모달 (관리자)
+    // 여행 생성 / 기간·제목 수정 모달 (관리자 · 출발일 + 귀국일 직접 선택)
     function openTripEditModal(slug = null) {
       if (!state.isAdmin) return;
       state.editingTripSlug = slug;
       const existing = slug ? getMergedTrips().find(t => t.slug === slug) : null;
       const isStatic = Boolean(existing?.isStatic);
+      const startIso = existing?.startDate || todayIso();
+      const daysCnt = Math.max(1, Number(existing?.daysCount || 4));
+      state.tripEditLastDays = daysCnt;
 
       document.getElementById('trip-edit-heading').textContent = existing ? '✏️ 여행 제목 · 일정 수정' : '+ 새 여행 만들기';
       document.getElementById('trip-edit-title').value = existing ? cleanHubTitle(existing.title) : '';
-      document.getElementById('trip-edit-start').value = existing?.startDate || todayIso();
-      document.getElementById('trip-edit-days').value = existing?.daysCount || 4;
-      document.getElementById('trip-edit-days').disabled = isStatic;
+      document.getElementById('trip-edit-start').value = startIso;
+      document.getElementById('trip-edit-end').value = addDaysIso(startIso, daysCnt - 1);
       document.getElementById('trip-edit-cur-wrap').style.display = isStatic ? 'none' : 'grid';
       document.getElementById('trip-edit-cur').value = existing?.currencyCode || '';
       document.getElementById('trip-edit-rate').value = existing?.defaultRate || '';
@@ -1706,19 +1769,37 @@
       state.editingTripSlug = null;
       document.getElementById('trip-edit-overlay').classList.remove('open');
     }
+    function onTripStartChange() {
+      const start = document.getElementById('trip-edit-start').value;
+      const endEl = document.getElementById('trip-edit-end');
+      if (start && (!endEl.value || endEl.value < start)) {
+        endEl.value = addDaysIso(start, Math.max(0, (state.tripEditLastDays || 1) - 1));
+      }
+      updateTripEditPreview();
+    }
     function updateTripEditPreview() {
       const start = document.getElementById('trip-edit-start').value;
-      const days = Math.max(1, Math.min(30, Number(document.getElementById('trip-edit-days').value || 1)));
-      document.getElementById('trip-edit-preview').textContent = `🗓️ ${formatTripRange(start, days)}`;
+      const end = document.getElementById('trip-edit-end').value;
+      if (start && end && end >= start) {
+        const cnt = calcDaysBetween(start, end);
+        state.tripEditLastDays = cnt;
+        document.getElementById('trip-edit-preview').textContent = `🗓️ ${formatTripRange(start, cnt)}`;
+      } else if (start) {
+        document.getElementById('trip-edit-preview').textContent = '⚠️ 귀국일은 출발일과 같거나 이후여야 합니다';
+      } else {
+        document.getElementById('trip-edit-preview').textContent = '출발일과 귀국일을 선택해 주세요';
+      }
     }
     async function saveTripEditModal() {
       if (state.isBusy) return;
       const title = document.getElementById('trip-edit-title').value.trim();
       const startDate = document.getElementById('trip-edit-start').value;
-      const daysCount = Math.max(1, Math.min(30, Number(document.getElementById('trip-edit-days').value || 1)));
+      const endDate = document.getElementById('trip-edit-end').value;
       const currencyCode = document.getElementById('trip-edit-cur').value.trim().toUpperCase();
       const defaultRate = Number(document.getElementById('trip-edit-rate').value || 1) || 1;
-      if (!title || !startDate) { showToast('여행 제목과 출발일을 입력해 주세요'); return; }
+      if (!title || !startDate || !endDate) { showToast('여행 제목, 출발일, 귀국일을 입력해 주세요'); return; }
+      if (endDate < startDate) { showToast('귀국일은 출발일 이후로 선택해 주세요'); return; }
+      const daysCount = calcDaysBetween(startDate, endDate);
 
       const isNew = !state.editingTripSlug;
       const slug = state.editingTripSlug || ('tr-' + Math.random().toString(36).slice(2, 6));
@@ -1828,28 +1909,236 @@
     }
     function closeTaxi() { document.getElementById('taxi-screen').classList.remove('open'); }
 
-    // 가이드 열기
+    // 가이드 열기 (일반 스팟 + 대안 후보 planB)
     function openGuide(spotId) {
       const spot = allSpots().find(s => s.id === spotId && s.guide);
       if (!spot) return;
       state.selectedGuideId = spotId;
+      state.modalGuideSpotId = spotId;
       if (window.innerWidth >= 640) {
         renderSecondaryPane();
       } else {
-        document.getElementById('guide-modal-title').textContent = `${spot.icon} ${spot.name} 가이드`;
-        document.getElementById('guide-modal-sub').textContent = `${spot.localName} · ${spot.guide.subtitle}`;
-        document.getElementById('guide-modal-body').innerHTML = renderGuideSections(spot.guide.sections);
+        document.getElementById('guide-modal-title').textContent = `${spot.icon || '📖'} ${spot.name} 가이드`;
+        document.getElementById('guide-modal-sub').textContent = [spot.localName, spot.guide.subtitle].filter(Boolean).join(' · ');
+        document.getElementById('guide-modal-edit-btn').style.display = state.isAdmin ? '' : 'none';
+        document.getElementById('guide-modal-body').innerHTML = renderGuideSections(spot.guide.sections || []);
         document.getElementById('guide-overlay').classList.add('open');
       }
     }
-    function closeGuideModal() { document.getElementById('guide-overlay').classList.remove('open'); }
+    function openPlanBGuide(dayId, idx) {
+      const day = tripData?.days.find(d => d.id === dayId);
+      const p = day?.planB?.[idx];
+      if (!p || !p.guide) return;
+      state.modalGuideSpotId = null;
+      if (window.innerWidth >= 640) {
+        const sec = document.getElementById('secondary-pane');
+        sec.innerHTML = `
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div style="padding-bottom:10px;border-bottom:1px solid var(--border);">
+              <div style="font-size:11px;font-weight:700;color:var(--warm-text);">💡 대안 후보 가이드</div>
+              <div style="font-size:16px;font-weight:800;margin-top:2px;">${esc(p.name)}</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${esc([p.localName, p.guide.subtitle].filter(Boolean).join(' · '))}</div>
+            </div>
+            ${renderGuideSections(p.guide.sections || [])}
+          </div>
+        `;
+      } else {
+        document.getElementById('guide-modal-title').textContent = `💡 ${p.name} 가이드`;
+        document.getElementById('guide-modal-sub').textContent = [p.localName, p.guide.subtitle].filter(Boolean).join(' · ');
+        document.getElementById('guide-modal-edit-btn').style.display = 'none';
+        document.getElementById('guide-modal-body').innerHTML = renderGuideSections(p.guide.sections || []);
+        document.getElementById('guide-overlay').classList.add('open');
+      }
+    }
+    function closeGuideModal() {
+      state.modalGuideSpotId = null;
+      document.getElementById('guide-overlay').classList.remove('open');
+    }
+    function editCurrentModalGuide() {
+      const sid = state.modalGuideSpotId;
+      if (!sid) return;
+      closeGuideModal();
+      openGuideEditor(sid);
+    }
     function renderGuideSections(sections) {
-      return sections.map((sec, i) => `
+      return (sections || []).map((sec, i) => `
         <details class="guide-acc" ${sec.open ? 'open' : ''}>
           <summary><span>${i + 1}. ${esc(sec.title)}</span><span style="color:var(--text-muted);">▾</span></summary>
           <div class="guide-acc-body">${esc(sec.body)}</div>
         </details>
       `).join('');
+    }
+
+    // 관리자 가이드 추가 / 수정 편집기
+    function findRawSpot(spotId) {
+      for (const d of (rawTripData?.days || [])) {
+        const s = (d.spots || []).find(x => x.id === spotId);
+        if (s) return s;
+      }
+      return null;
+    }
+    function openGuideEditorFromSpotModal() {
+      const sid = state.editingSpotId;
+      if (!sid) return;
+      closeSpotModal();
+      openGuideEditor(sid);
+    }
+    function openGuideEditor(spotId) {
+      if (!state.isAdmin || !tripData) return;
+      const found = findSpotWithDay(spotId);
+      if (!found) return;
+      state.editingGuideSpotId = spotId;
+      const spot = found.spot;
+      const rawOrig = findRawSpot(spotId);
+
+      document.getElementById('ge-heading').textContent = spot.guide ? '✏️ 가이드 수정' : '+ 가이드 추가';
+      document.getElementById('ge-spot-name').textContent = spot.name;
+      document.getElementById('ge-subtitle').value = spot.guide?.subtitle || '';
+      state.guideEditorSections = (spot.guide?.sections && spot.guide.sections.length)
+        ? spot.guide.sections.map(s => ({ title: s.title || '', body: s.body || '', open: Boolean(s.open) }))
+        : [{ title: '', body: '', open: true }];
+
+      const canRevert = Boolean(rawOrig && rawOrig.guide && spot._guideEdited);
+      document.getElementById('ge-revert-btn').style.display = canRevert ? '' : 'none';
+      renderGuideEditorSections();
+      document.getElementById('guide-edit-overlay').classList.add('open');
+    }
+    function closeGuideEditor() {
+      state.editingGuideSpotId = null;
+      document.getElementById('guide-edit-overlay').classList.remove('open');
+    }
+    function syncGuideEditorInputs() {
+      state.guideEditorSections = state.guideEditorSections.map((sec, idx) => ({
+        title: document.getElementById(`ge-sec-t-${idx}`)?.value ?? sec.title,
+        body: document.getElementById(`ge-sec-b-${idx}`)?.value ?? sec.body,
+        open: idx === 0
+      }));
+    }
+    function addGuideEditorSection() {
+      syncGuideEditorInputs();
+      state.guideEditorSections.push({ title: '', body: '', open: false });
+      renderGuideEditorSections();
+    }
+    function removeGuideEditorSection(idx) {
+      syncGuideEditorInputs();
+      state.guideEditorSections.splice(idx, 1);
+      renderGuideEditorSections();
+    }
+    function renderGuideEditorSections() {
+      const wrap = document.getElementById('ge-sections');
+      if (!state.guideEditorSections.length) {
+        wrap.innerHTML = `<div style="font-size:12px;color:var(--text-muted);text-align:center;padding:12px;background:var(--card-sub);border-radius:10px;">섹션이 비어 있습니다. 이대로 저장하면 가이드가 비워집니다.</div>`;
+        return;
+      }
+      wrap.innerHTML = state.guideEditorSections.map((sec, idx) => `
+        <div class="card" style="padding:10px 12px;display:flex;flex-direction:column;gap:7px;background:var(--card-sub);">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span style="font-size:11px;font-weight:700;color:var(--accent);">${idx + 1}.</span>
+            <input id="ge-sec-t-${idx}" type="text" value="${esc(sec.title)}" placeholder="섹션 제목 (예: 추천 메뉴, 핵심 포인트)" class="field-input" style="flex:1;background:#fff;" />
+            <button type="button" class="del-btn" onclick="removeGuideEditorSection(${idx})" title="섹션 삭제">×</button>
+          </div>
+          <textarea id="ge-sec-b-${idx}" rows="4" placeholder="가이드 본문 내용을 입력하세요" class="field-input" style="background:#fff;resize:vertical;line-height:1.55;">${esc(sec.body)}</textarea>
+        </div>
+      `).join('');
+    }
+    async function saveGuideEditor() {
+      if (state.isBusy || !state.editingGuideSpotId) return;
+      syncGuideEditorInputs();
+      const spotId = state.editingGuideSpotId;
+      const found = findSpotWithDay(spotId);
+      if (!found) return;
+      const { spot, dayId } = found;
+
+      const subtitle = document.getElementById('ge-subtitle').value.trim();
+      const cleanedSections = state.guideEditorSections
+        .map((s, i) => ({ title: s.title.trim(), body: s.body.trim(), open: i === 0 }))
+        .filter(s => s.title || s.body)
+        .map((s, i) => ({ title: s.title || `안내 ${i + 1}`, body: s.body, open: i === 0 }));
+      const newGuide = cleanedSections.length ? { subtitle, sections: cleanedSections } : null;
+
+      const prevOv = loadScheduleOverrides().find(x => x.spotId === spotId);
+      const op = spot._isCustom ? 'add' : 'edit';
+      const basePayload = prevOv?.payload ? structuredClone(prevOv.payload) : {
+        time: spot.time,
+        category: spot.category,
+        icon: spot.icon,
+        name: spot.name,
+        localName: spot.localName || '',
+        address: spot.address || '',
+        transit: spot.transit || '',
+        note: spot.note || '',
+        mapUrl: spot.mapUrl || '',
+        ...(spot.replacedSpotId ? { replacedSpotId: spot.replacedSpotId, replacedPlanBIdx: spot.replacedPlanBIdx ?? null } : {})
+      };
+      basePayload.guide = newGuide;
+      const overrideObj = { spotId, op, dayId, payload: basePayload };
+
+      if (isCloudMode()) {
+        const btn = document.getElementById('ge-save-btn');
+        state.isBusy = true;
+        setBtnLoading(btn, true, '저장 중...');
+        try {
+          const res = await callGas({ action: 'saveSpotOverride', tripId: state.slug, pin: getAdminPin(), override: overrideObj });
+          applyCloudPayload(res.data);
+          state.syncStatus = 'synced';
+          if (newGuide) state.selectedGuideId = spotId;
+          showToast(newGuide ? '📖 가이드가 저장되었습니다' : '가이드가 비워졌습니다');
+          closeGuideEditor();
+          render();
+        } catch (err) {
+          showToast(err.message || '가이드 저장에 실패했습니다');
+        } finally {
+          state.isBusy = false;
+          setBtnLoading(btn, false);
+        }
+        return;
+      }
+
+      const list = loadScheduleOverrides().filter(x => x.spotId !== spotId);
+      list.push(overrideObj);
+      saveScheduleOverrides(list);
+      rebuildTripData();
+      if (newGuide) state.selectedGuideId = spotId;
+      showToast(newGuide ? '📖 가이드가 저장되었습니다' : '가이드가 비워졌습니다');
+      closeGuideEditor();
+      render();
+    }
+    async function revertGuideToOriginal() {
+      if (state.isBusy || !state.editingGuideSpotId) return;
+      const spotId = state.editingGuideSpotId;
+      const prevOv = loadScheduleOverrides().find(x => x.spotId === spotId);
+      if (!prevOv) { closeGuideEditor(); return; }
+      const nextPayload = structuredClone(prevOv.payload || {});
+      delete nextPayload.guide;
+      const overrideObj = { spotId, op: prevOv.op, dayId: prevOv.dayId, payload: nextPayload };
+
+      if (isCloudMode()) {
+        const btn = document.getElementById('ge-revert-btn');
+        state.isBusy = true;
+        setBtnLoading(btn, true, '복원 중...');
+        try {
+          const res = await callGas({ action: 'saveSpotOverride', tripId: state.slug, pin: getAdminPin(), override: overrideObj });
+          applyCloudPayload(res.data);
+          state.syncStatus = 'synced';
+          showToast('↩️ 원본 가이드로 복원되었습니다');
+          closeGuideEditor();
+          render();
+        } catch (err) {
+          showToast(err.message || '복원에 실패했습니다');
+        } finally {
+          state.isBusy = false;
+          setBtnLoading(btn, false);
+        }
+        return;
+      }
+
+      const list = loadScheduleOverrides().filter(x => x.spotId !== spotId);
+      list.push(overrideObj);
+      saveScheduleOverrides(list);
+      rebuildTripData();
+      showToast('↩️ 원본 가이드로 복원되었습니다');
+      closeGuideEditor();
+      render();
     }
 
     // 삭제/교체 확인 공용 모달
@@ -1909,7 +2198,8 @@
           <div class="spot-actions">
             <a class="act-btn act-map" href="${esc(resolveSpotMapUrl(p))}" target="_blank" rel="noopener">🗺️ 지도</a>
             <button class="act-btn act-taxi" onclick="openTaxi('${esc(p.localName || p.name)}','${esc(p.address || '')}','${esc(p.name)}')">💬 현지어</button>
-            ${state.isAdmin ? `<button class="act-btn act-guide" onclick="openSpotModalFromPlanB('${esc(dayId)}', ${origIdx})">+ 추가</button>` : ''}
+            ${p.guide ? `<button class="act-btn act-guide" onclick="openPlanBGuide('${esc(dayId)}', ${origIdx})">📖 가이드</button>` : ''}
+            ${state.isAdmin ? `<button class="act-btn ${p.guide ? '' : 'act-guide'}" style="${p.guide ? 'background:var(--accent-soft);color:var(--accent);' : ''}" onclick="openSpotModalFromPlanB('${esc(dayId)}', ${origIdx})">+ 추가</button>` : ''}
             ${(state.isAdmin && forSpotId) ? `<button class="act-btn" style="background:var(--warm-bg);color:var(--warm-text);" onclick="askReplaceSpotWithPlanB('${esc(dayId)}','${esc(forSpotId)}', ${origIdx})">🔄 교체</button>` : ''}
           </div>
         </div>
@@ -2028,6 +2318,7 @@
               transit: orig.transit || '',
               note: alt.note || '',
               mapUrl: alt.mapUrl || '',
+              guide: alt.guide || null,
               replacedSpotId: anchorSpotId,
               replacedPlanBIdx: planBIdx
             }
@@ -2100,6 +2391,7 @@
       const item = day?.planB?.[idx];
       if (!item) return;
       openSpotModal(null);
+      state.pendingPlanBGuide = item.guide || null;
       document.getElementById('spot-day').value = dayId;
       document.getElementById('spot-name').value = item.name || '';
       document.getElementById('spot-local').value = item.localName || '';
@@ -2220,8 +2512,10 @@
     function openSpotModal(editSpotId = null) {
       if (!state.isAdmin || !tripData) return;
       state.editingSpotId = editSpotId;
+      state.pendingPlanBGuide = null;
       const daySel = document.getElementById('spot-day');
       daySel.innerHTML = tripData.days.map(d => `<option value="${esc(d.id)}">${esc(d.label)} · ${esc(d.title)}</option>`).join('');
+      const guideBtn = document.getElementById('spot-guide-edit-btn');
 
       if (editSpotId) {
         const found = findSpotWithDay(editSpotId);
@@ -2229,6 +2523,8 @@
         const { spot, dayId } = found;
         document.getElementById('spot-sheet-title').textContent = '✏️ 일정 수정';
         document.getElementById('spot-save-btn').textContent = '수정 저장';
+        guideBtn.style.display = '';
+        guideBtn.textContent = spot.guide ? '📖 가이드 수정' : '📖 가이드 추가';
         daySel.value = dayId;
         document.getElementById('spot-time').value = /^\d{2}:\d{2}$/.test(spot.time || '') ? spot.time : '12:00';
         const catSel = document.getElementById('spot-cat');
@@ -2242,6 +2538,7 @@
       } else {
         document.getElementById('spot-sheet-title').textContent = '+ 새 일정 추가';
         document.getElementById('spot-save-btn').textContent = '일정 추가';
+        guideBtn.style.display = 'none';
         daySel.value = state.dayId || tripData.days[0]?.id || '';
         document.getElementById('spot-time').value = '12:00';
         document.getElementById('spot-cat').value = '관광';
@@ -2274,10 +2571,18 @@
       const op = isEdit ? (existing._isCustom ? 'add' : 'edit') : 'add';
       const spotId = isEdit ? existing.id : ('custom-' + Date.now());
       const icon = (isEdit && existing.category === category && existing.icon) ? existing.icon : (SPOT_CAT_ICONS[category] || '📍');
-      const overrideObj = {
-        spotId, op, dayId,
-        payload: { time, category, icon, name, localName, address, transit, note, mapUrl }
-      };
+      const prevOv = isEdit ? loadScheduleOverrides().find(x => x.spotId === spotId) : null;
+      const payload = { time, category, icon, name, localName, address, transit, note, mapUrl };
+      if (isEdit && prevOv?.payload?.guide !== undefined) {
+        payload.guide = prevOv.payload.guide;
+      } else if (!isEdit && state.pendingPlanBGuide) {
+        payload.guide = state.pendingPlanBGuide;
+      }
+      if (isEdit && existing.replacedSpotId) {
+        payload.replacedSpotId = existing.replacedSpotId;
+        payload.replacedPlanBIdx = existing.replacedPlanBIdx ?? null;
+      }
+      const overrideObj = { spotId, op, dayId, payload };
 
       if (isCloudMode()) {
         const btn = document.getElementById('spot-save-btn');
@@ -3896,10 +4201,13 @@
       }
       sec.innerHTML = `
         <div style="display:flex;flex-direction:column;gap:10px;">
-          <div style="padding-bottom:10px;border-bottom:1px solid var(--border);">
-            <div style="font-size:11px;font-weight:700;color:var(--accent);">📖 가이드</div>
-            <div style="font-size:16px;font-weight:800;margin-top:2px;">${esc(spot.icon)} ${esc(spot.name)}</div>
-            <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${esc(spot.localName)} · ${esc(spot.guide.subtitle)}</div>
+          <div style="padding-bottom:10px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+            <div style="min-width:0;">
+              <div style="font-size:11px;font-weight:700;color:var(--accent);">📖 가이드</div>
+              <div style="font-size:16px;font-weight:800;margin-top:2px;">${esc(spot.icon || '📖')} ${esc(spot.name)}</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${esc([spot.localName, spot.guide.subtitle].filter(Boolean).join(' · '))}</div>
+            </div>
+            ${state.isAdmin ? `<button class="btn-chip accent" style="flex-shrink:0;" onclick="openGuideEditor('${esc(spot.id)}')">✏️ 편집</button>` : ''}
           </div>
           ${renderGuideSections(spot.guide.sections)}
         </div>
