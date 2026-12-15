@@ -756,7 +756,47 @@
         <strong style="font-size:15px;">🌍 내 여행 전환 (관리자)</strong>
         <button class="close-x" onclick="closeTripSwitcher()">✕</button>
       </div>
-      <div id="trip-switcher-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <div id="trip-switcher-list" style="display:flex;flex-direction:column;gap:8px;max-height:60dvh;overflow-y:auto;"></div>
+      <button class="btn-chip accent" style="width:100%;padding:9px;font-size:12px;" onclick="closeTripSwitcher();openTripEditModal(null)">+ 새 여행 만들기</button>
+    </div>
+  </div>
+
+  <!-- 관리자 여행 생성 / 수정 모달 -->
+  <div id="trip-edit-overlay" class="overlay center" onclick="if(event.target===this) closeTripEditModal()">
+    <div class="dialog" style="max-width:380px;display:flex;flex-direction:column;gap:11px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong id="trip-edit-heading" style="font-size:15px;">+ 새 여행 만들기</strong>
+        <button class="close-x" onclick="closeTripEditModal()">✕</button>
+      </div>
+      <div>
+        <label class="field-label">여행 제목 *</label>
+        <input id="trip-edit-title" type="text" placeholder="예: 필리핀 보홀 여행" class="field-input" />
+      </div>
+      <div class="grid-2">
+        <div>
+          <label class="field-label">출발일 *</label>
+          <input id="trip-edit-start" type="date" class="field-input" oninput="updateTripEditPreview()" />
+        </div>
+        <div>
+          <label class="field-label">일수 (박+1)</label>
+          <input id="trip-edit-days" type="number" min="1" max="30" value="4" class="field-input" oninput="updateTripEditPreview()" />
+        </div>
+      </div>
+      <div id="trip-edit-preview" style="font-size:11.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:7px 10px;border-radius:9px;"></div>
+      <div id="trip-edit-cur-wrap" class="grid-2">
+        <div>
+          <label class="field-label">현지 통화 코드</label>
+          <input id="trip-edit-cur" type="text" placeholder="예: PHP, TWD, JPY" maxlength="5" class="field-input" style="text-transform:uppercase;" />
+        </div>
+        <div>
+          <label class="field-label">기본 환율 (원)</label>
+          <input id="trip-edit-rate" type="number" inputmode="decimal" placeholder="예: 25" class="field-input" />
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:2px;">
+        <button id="trip-edit-del-btn" class="btn-danger" style="display:none;" onclick="askDeleteCustomTrip()">삭제</button>
+        <button id="trip-edit-save-btn" class="btn-primary" style="flex:1;" onclick="saveTripEditModal()">저장</button>
+      </div>
     </div>
   </div>
 
@@ -967,6 +1007,7 @@
       editingExchangeId: null,
       editingDepositId: null,
       editingSpotId: null,
+      editingTripSlug: null,
       expCurrency: 'KRW',
       expPayer: '공금',
       expParticipants: [],
@@ -1037,9 +1078,140 @@
       saveTripField('scheduleOverrides', Array.isArray(list) ? list : []);
     }
 
+    // 여행 메타(허브 기간·제목·수기 여행 생성) 로컬 캐시 & 병합
+    function loadCloudTrips() {
+      try { return JSON.parse(localStorage.getItem('tg_cloud_trips') || '[]'); } catch { return []; }
+    }
+    function saveCloudTrips(list) {
+      localStorage.setItem('tg_cloud_trips', JSON.stringify(Array.isArray(list) ? list : []));
+    }
+    function upsertLocalCloudTrip(meta) {
+      if (!meta || !meta.slug) return;
+      const list = loadCloudTrips().filter(x => x.slug !== meta.slug);
+      list.push(meta);
+      saveCloudTrips(list);
+    }
+    function cleanHubTitle(title) {
+      return String(title || '').trim().replace(/\s*안내$/, '');
+    }
+    function addDaysIso(iso, delta) {
+      if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
+      const [y, m, d] = iso.split('-').map(Number);
+      const dt = new Date(y, m - 1, d + Number(delta || 0));
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+    function formatTripRange(startDate, daysCount) {
+      if (!startDate || !/^\d{4}-\d{2}-\d{2}$/.test(startDate)) return '일정 미지정';
+      const cnt = Math.max(1, Number(daysCount || 1));
+      const endDate = addDaysIso(startDate, cnt - 1);
+      const fmtFull = (iso, withYear) => {
+        const [y, m, d] = iso.split('-').map(Number);
+        const w = ['일','월','화','수','목','금','토'][new Date(y, m - 1, d).getDay()];
+        const mm = String(m).padStart(2, '0');
+        const dd = String(d).padStart(2, '0');
+        return withYear ? `${y}.${mm}.${dd} (${w})` : `${mm}.${dd} (${w})`;
+      };
+      if (cnt === 1) return `${fmtFull(startDate, true)} · 당일치기`;
+      const sameYear = startDate.slice(0, 4) === endDate.slice(0, 4);
+      return `${fmtFull(startDate, true)} ~ ${fmtFull(endDate, !sameYear)} · ${cnt - 1}박 ${cnt}일`;
+    }
+    function getMergedTrips() {
+      const cloudMap = {};
+      loadCloudTrips().forEach(t => { if (t && t.slug) cloudMap[t.slug] = t; });
+      const seen = new Set();
+      const merged = registry.map(r => {
+        seen.add(r.slug);
+        const ov = cloudMap[r.slug];
+        const daysCount = ov?.daysCount || r.daysCount || 1;
+        const startDate = ov?.startDate || r.startDate || '';
+        return {
+          ...r,
+          title: ov?.title || r.title,
+          startDate,
+          daysCount,
+          currencyCode: ov?.currencyCode || '',
+          defaultRate: ov?.defaultRate || 1,
+          isStatic: true
+        };
+      });
+      loadCloudTrips().forEach(c => {
+        if (!c || !c.slug || seen.has(c.slug)) return;
+        merged.push({ ...c, isStatic: false });
+      });
+      return merged;
+    }
+    function buildSkeletonTripData(meta) {
+      const cnt = Math.max(1, Math.min(30, Number(meta.daysCount || 4)));
+      const start = meta.startDate || todayIso();
+      const curCode = String(meta.currencyCode || '').trim().toUpperCase();
+      const currencies = (curCode && curCode !== 'KRW')
+        ? [{ code: curCode, label: curCode, defaultRate: Number(meta.defaultRate || 1) || 1 }]
+        : [];
+      const days = Array.from({ length: cnt }, (_, i) => ({
+        id: `d${i + 1}`,
+        date: addDaysIso(start, i),
+        label: `DAY ${i + 1}`,
+        title: `${i + 1}일차`,
+        summary: '',
+        spots: []
+      }));
+      return {
+        slug: meta.slug,
+        title: meta.title || '새 여행',
+        subtitle: '',
+        defaultPeople: 2,
+        defaultBudgetKrw: 0,
+        currencies,
+        mapConfig: { styleUrl: 'https://tiles.openfreemap.org/styles/positron', region: '' },
+        days,
+        logistics: {
+          hotel: { name: '미등록 (정식 기획 시 반영)', checkInOut: '', localName: '', address: '' },
+          transits: []
+        },
+        checklist: [],
+        tips: [],
+        _isSkeleton: true
+      };
+    }
+    async function syncCloudTrips() {
+      if (!isCloudMode() || !state.isAdmin || !navigator.onLine) return;
+      try {
+        const res = await callGas({ action: 'getTrips', pin: getAdminPin() });
+        if (Array.isArray(res.trips)) {
+          saveCloudTrips(res.trips);
+          if (!state.slug) renderRootGate();
+          else if (document.getElementById('trip-overlay').classList.contains('open')) openTripSwitcher();
+        }
+      } catch {}
+    }
+
     function rebuildTripData() {
       if (!rawTripData) return;
       const cloned = structuredClone(rawTripData);
+      const cachedMeta = (() => {
+        try { return JSON.parse(localStorage.getItem(keyTrip('tripMeta')) || 'null'); } catch { return null; }
+      })() || loadCloudTrips().find(t => t.slug === state.slug) || null;
+      if (cachedMeta) {
+        if (cachedMeta.title) cloned.title = cachedMeta.title;
+        if (cloned._isSkeleton && cachedMeta.daysCount) {
+          const cnt = Math.max(1, Math.min(30, Number(cachedMeta.daysCount || cloned.days.length)));
+          const baseStart = cachedMeta.startDate || cloned.days[0]?.date || todayIso();
+          cloned.days = Array.from({ length: cnt }, (_, i) => ({
+            id: `d${i + 1}`,
+            date: addDaysIso(baseStart, i),
+            label: `DAY ${i + 1}`,
+            title: `${i + 1}일차`,
+            summary: '',
+            spots: []
+          }));
+          const curCode = String(cachedMeta.currencyCode || '').trim().toUpperCase();
+          cloned.currencies = (curCode && curCode !== 'KRW')
+            ? [{ code: curCode, label: curCode, defaultRate: Number(cachedMeta.defaultRate || 1) || 1 }]
+            : [];
+        } else if (cachedMeta.startDate && /^\d{4}-\d{2}-\d{2}$/.test(cachedMeta.startDate)) {
+          cloned.days.forEach((d, idx) => { d.date = addDaysIso(cachedMeta.startDate, idx); });
+        }
+      }
       const overrides = loadScheduleOverrides();
       const ovMap = {};
       overrides.forEach(ov => { if (ov && ov.spotId) ovMap[ov.spotId] = ov; });
@@ -1112,6 +1284,10 @@
         saveGlobalCategories(data.categories);
       }
       if (state.slug) {
+        if (data.tripMeta) {
+          saveTripField('tripMeta', data.tripMeta);
+          upsertLocalCloudTrip(data.tripMeta);
+        }
         if (data.budget !== null && data.budget !== undefined) saveTripField('budget', data.budget);
         if (Array.isArray(data.members)) saveTripField('members', data.members);
         if (typeof data.treasurer === 'string') saveTripField('treasurer', data.treasurer);
@@ -1120,7 +1296,10 @@
         if (Array.isArray(data.expenses)) saveTripField('expenses', data.expenses);
         if (Array.isArray(data.scheduleOverrides)) {
           saveScheduleOverrides(data.scheduleOverrides);
+        }
+        if (data.tripMeta || Array.isArray(data.scheduleOverrides)) {
           rebuildTripData();
+          if (tripData) document.title = tripData.title;
           destroyMap();
         }
       }
@@ -1239,13 +1418,30 @@
 
       if (!state.slug) {
         renderRootGate();
+        if (state.isAdmin && isCloudMode()) syncCloudTrips();
         return;
       }
 
       try {
         const res = await fetch(`${DATA_BASE}${encodeURIComponent(state.slug)}.json`);
-        if (!res.ok) throw new Error('not found');
-        rawTripData = await res.json();
+        if (res.ok) {
+          rawTripData = await res.json();
+        } else {
+          // 정적 JSON이 없는 수기 생성 여행은 클라우드/로컬 메타로 뼈대 구성
+          let meta = loadCloudTrips().find(t => t.slug === state.slug) || null;
+          if (isCloudMode() && navigator.onLine) {
+            try {
+              const mRes = await callGas({ action: 'getTripMeta', tripId: state.slug });
+              if (mRes && mRes.trip) {
+                meta = mRes.trip;
+                saveTripField('tripMeta', meta);
+                upsertLocalCloudTrip(meta);
+              }
+            } catch {}
+          }
+          if (!meta) throw new Error('not found');
+          rawTripData = buildSkeletonTripData(meta);
+        }
         rebuildTripData();
         document.title = tripData.title;
         state.dayId = tripData.days[0]?.id || null;
@@ -1257,7 +1453,10 @@
         document.getElementById('bottom-dock').style.display = '';
         document.getElementById('main-layout').classList.add('split-ready');
         render();
-        if (isCloudMode()) syncTripExpenses({ silent: true });
+        if (isCloudMode()) {
+          syncTripExpenses({ silent: true });
+          if (state.isAdmin) syncCloudTrips();
+        }
       } catch {
         renderNotFound();
       }
@@ -1286,23 +1485,33 @@
         return;
       }
 
+      const trips = getMergedTrips();
       pane.innerHTML = `
         <div class="hub-wrap">
-          <div style="display:flex;align-items:center;justify-content:space-between;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
             <div>
               <div style="font-size:18px;font-weight:800;">내 여행 허브</div>
               <div style="font-size:12px;color:var(--text-muted);">관리자 모드 · 동행에겐 각 여행 전용 링크만 공유</div>
             </div>
-            <button class="btn-chip accent" onclick="logoutAdmin()">🔓 관리자 OFF</button>
+            <div style="display:flex;gap:6px;flex-shrink:0;">
+              <button class="btn-chip" style="background:var(--accent);color:#fff;" onclick="openTripEditModal(null)">+ 새 여행</button>
+              <button class="btn-chip accent" onclick="logoutAdmin()">🔓 OFF</button>
+            </div>
           </div>
-          ${registry.map(t => `
-            <a href="?trip=${encodeURIComponent(t.slug)}" class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
-              <div>
-                <div style="font-size:15px;font-weight:700;">${esc(t.title)}</div>
-                <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${esc(t.subtitle)}</div>
+          ${trips.map(t => `
+            <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px;">
+              <a href="?trip=${encodeURIComponent(t.slug)}" style="min-width:0;flex:1;">
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span style="font-size:15px;font-weight:700;">${esc(cleanHubTitle(t.title))}</span>
+                  ${!t.isStatic ? `<span style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:5px;background:var(--warm-bg);color:var(--warm-text);">수기</span>` : ''}
+                </div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:3px;">🗓️ ${esc(formatTripRange(t.startDate, t.daysCount))}</div>
+              </a>
+              <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                <button class="btn-chip" style="padding:5px 8px;" onclick="openTripEditModal('${esc(t.slug)}')" title="제목·일정 수정">✏️</button>
+                <a href="?trip=${encodeURIComponent(t.slug)}" style="font-size:12px;font-weight:700;color:var(--accent);padding:4px 2px;">열기 →</a>
               </div>
-              <span style="font-size:12px;font-weight:700;color:var(--accent);">열기 →</span>
-            </a>
+            </div>
           `).join('')}
         </div>
       `;
@@ -1437,6 +1646,7 @@
         closePinModal();
         showToast('🔓 관리자 모드 활성화');
         if (!state.slug) renderRootGate(); else render();
+        syncCloudTrips();
       } catch (err) {
         showToast(err.message || 'PIN 인증에 실패했습니다');
       } finally {
@@ -1459,15 +1669,125 @@
 
     function openTripSwitcher() {
       if (!state.isAdmin) return;
-      document.getElementById('trip-switcher-list').innerHTML = registry.map(t => `
-        <a href="?trip=${encodeURIComponent(t.slug)}" class="card" style="padding:11px 12px;border-color:${t.slug===state.slug?'var(--accent)':'var(--border)'};background:${t.slug===state.slug?'var(--accent-soft)':'var(--card-sub)'};">
-          <div style="font-size:13px;font-weight:700;">${esc(t.title)}</div>
-          <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${esc(t.subtitle)} · ?trip=${esc(t.slug)}</div>
-        </a>
+      const trips = getMergedTrips();
+      document.getElementById('trip-switcher-list').innerHTML = trips.map(t => `
+        <div class="card" style="padding:11px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-color:${t.slug===state.slug?'var(--accent)':'var(--border)'};background:${t.slug===state.slug?'var(--accent-soft)':'var(--card-sub)'};">
+          <a href="?trip=${encodeURIComponent(t.slug)}" style="min-width:0;flex:1;">
+            <div style="font-size:13px;font-weight:700;">${esc(cleanHubTitle(t.title))}${!t.isStatic ? ' <span style="font-size:10px;padding:1px 5px;border-radius:4px;background:var(--warm-bg);color:var(--warm-text);">수기</span>' : ''}</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">🗓️ ${esc(formatTripRange(t.startDate, t.daysCount))}</div>
+          </a>
+          <button class="btn-chip" style="padding:4px 7px;" onclick="closeTripSwitcher();openTripEditModal('${esc(t.slug)}')" title="수정">✏️</button>
+        </div>
       `).join('');
       document.getElementById('trip-overlay').classList.add('open');
     }
     function closeTripSwitcher() { document.getElementById('trip-overlay').classList.remove('open'); }
+
+    // 여행 생성 / 기간·제목 수정 모달 (관리자)
+    function openTripEditModal(slug = null) {
+      if (!state.isAdmin) return;
+      state.editingTripSlug = slug;
+      const existing = slug ? getMergedTrips().find(t => t.slug === slug) : null;
+      const isStatic = Boolean(existing?.isStatic);
+
+      document.getElementById('trip-edit-heading').textContent = existing ? '✏️ 여행 제목 · 일정 수정' : '+ 새 여행 만들기';
+      document.getElementById('trip-edit-title').value = existing ? cleanHubTitle(existing.title) : '';
+      document.getElementById('trip-edit-start').value = existing?.startDate || todayIso();
+      document.getElementById('trip-edit-days').value = existing?.daysCount || 4;
+      document.getElementById('trip-edit-days').disabled = isStatic;
+      document.getElementById('trip-edit-cur-wrap').style.display = isStatic ? 'none' : 'grid';
+      document.getElementById('trip-edit-cur').value = existing?.currencyCode || '';
+      document.getElementById('trip-edit-rate').value = existing?.defaultRate || '';
+      document.getElementById('trip-edit-del-btn').style.display = (existing && !isStatic) ? '' : 'none';
+      updateTripEditPreview();
+      document.getElementById('trip-edit-overlay').classList.add('open');
+    }
+    function closeTripEditModal() {
+      state.editingTripSlug = null;
+      document.getElementById('trip-edit-overlay').classList.remove('open');
+    }
+    function updateTripEditPreview() {
+      const start = document.getElementById('trip-edit-start').value;
+      const days = Math.max(1, Math.min(30, Number(document.getElementById('trip-edit-days').value || 1)));
+      document.getElementById('trip-edit-preview').textContent = `🗓️ ${formatTripRange(start, days)}`;
+    }
+    async function saveTripEditModal() {
+      if (state.isBusy) return;
+      const title = document.getElementById('trip-edit-title').value.trim();
+      const startDate = document.getElementById('trip-edit-start').value;
+      const daysCount = Math.max(1, Math.min(30, Number(document.getElementById('trip-edit-days').value || 1)));
+      const currencyCode = document.getElementById('trip-edit-cur').value.trim().toUpperCase();
+      const defaultRate = Number(document.getElementById('trip-edit-rate').value || 1) || 1;
+      if (!title || !startDate) { showToast('여행 제목과 출발일을 입력해 주세요'); return; }
+
+      const isNew = !state.editingTripSlug;
+      const slug = state.editingTripSlug || ('tr-' + Math.random().toString(36).slice(2, 6));
+      const tripObj = { slug, title, startDate, daysCount, currencyCode, defaultRate };
+
+      if (isCloudMode()) {
+        const btn = document.getElementById('trip-edit-save-btn');
+        state.isBusy = true;
+        setBtnLoading(btn, true, '저장 중...');
+        try {
+          const res = await callGas({ action: 'saveTrip', pin: getAdminPin(), trip: tripObj });
+          if (Array.isArray(res.trips)) saveCloudTrips(res.trips);
+          else upsertLocalCloudTrip(tripObj);
+          if (state.slug === slug) {
+            saveTripField('tripMeta', tripObj);
+            rebuildTripData();
+            if (tripData) document.title = tripData.title;
+            render();
+          }
+          showToast(isNew ? `'${title}' 여행이 생성되었습니다` : '여행 정보가 수정되었습니다');
+          closeTripEditModal();
+          if (!state.slug) renderRootGate();
+        } catch (err) {
+          showToast(err.message || '여행 저장에 실패했습니다');
+        } finally {
+          state.isBusy = false;
+          setBtnLoading(btn, false);
+        }
+        return;
+      }
+
+      upsertLocalCloudTrip(tripObj);
+      if (state.slug === slug) {
+        saveTripField('tripMeta', tripObj);
+        rebuildTripData();
+        if (tripData) document.title = tripData.title;
+        render();
+      }
+      showToast(isNew ? `'${title}' 여행이 생성되었습니다` : '여행 정보가 수정되었습니다');
+      closeTripEditModal();
+      if (!state.slug) renderRootGate();
+    }
+    function askDeleteCustomTrip() {
+      const slug = state.editingTripSlug;
+      if (!slug) return;
+      const target = getMergedTrips().find(t => t.slug === slug);
+      if (!target || target.isStatic) return;
+      openConfirm('수기 여행을 삭제할까요?', `<b>${esc(cleanHubTitle(target.title))}</b><br/>허브 목록에서 제거됩니다. (시트의 경비·일정 내역은 유지됩니다)`, async () => {
+        if (isCloudMode()) {
+          try {
+            const res = await callGas({ action: 'deleteTrip', pin: getAdminPin(), slug });
+            if (Array.isArray(res.trips)) saveCloudTrips(res.trips);
+            else saveCloudTrips(loadCloudTrips().filter(x => x.slug !== slug));
+            showToast('수기 여행이 삭제되었습니다');
+            closeTripEditModal();
+            if (state.slug === slug) location.href = location.pathname;
+            else if (!state.slug) renderRootGate();
+          } catch (err) {
+            showToast(err.message || '삭제에 실패했습니다');
+          }
+          return;
+        }
+        saveCloudTrips(loadCloudTrips().filter(x => x.slug !== slug));
+        showToast('수기 여행이 삭제되었습니다');
+        closeTripEditModal();
+        if (state.slug === slug) location.href = location.pathname;
+        else if (!state.slug) renderRootGate();
+      });
+    }
 
     // 탭 & 뷰 제어
     function setTab(tab) {
@@ -1811,6 +2131,42 @@
       `;
     }
 
+    function buildManualExportHtml() {
+      if (!state.isAdmin) return '';
+      const ovs = loadScheduleOverrides().filter(o => o && (o.op === 'add' || o.op === 'edit'));
+      if (!ovs.length) return '';
+      return `
+        <button onclick="copyManualSchedule()" class="card" style="width:100%;padding:10px 14px;background:var(--card-sub);border-style:dashed;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:var(--text-sub);">
+          <span>📋 수기 일정 복사 (${ovs.length}건 · 정식 기획 합치기용)</span>
+          <span style="color:var(--accent);">복사 →</span>
+        </button>
+      `;
+    }
+    function copyManualSchedule() {
+      const ovs = loadScheduleOverrides().filter(o => o && (o.op === 'add' || o.op === 'edit'));
+      if (!ovs.length) { showToast('복사할 수기 일정이 없습니다'); return; }
+      const start = tripData.days[0]?.date || '';
+      const lines = [
+        `# ${cleanHubTitle(tripData.title)} (slug: ${state.slug})`,
+        `- 기간: ${formatTripRange(start, tripData.days.length)}`,
+        `- 수기 추가/수정 일정 (${ovs.length}건):`
+      ];
+      tripData.days.forEach(d => {
+        const items = ovs.filter(o => o.dayId === d.id);
+        if (!items.length) return;
+        lines.push(`\n## ${d.label} (${d.date})`);
+        items.sort((a, b) => String(a.payload?.time || '99:99').localeCompare(String(b.payload?.time || '99:99'))).forEach(o => {
+          const p = o.payload || {};
+          const meta = [p.category, p.transit, p.note, p.mapUrl].filter(Boolean).join(' | ');
+          lines.push(`- ${p.time || ''} ${p.name || ''}${p.localName ? ` (${p.localName})` : ''}${meta ? ` — ${meta}` : ''}`);
+        });
+      });
+      const text = lines.join('\n');
+      navigator.clipboard?.writeText(text)
+        .then(() => showToast('📋 수기 일정이 복사되었습니다 (대화창에 붙여넣어 주세요)'))
+        .catch(() => showToast('클립보드 복사에 실패했습니다'));
+    }
+
     function renderSchedule(pane) {
       const day = tripData.days.find(d => d.id === state.dayId) || tripData.days[0];
       if (state.scheduleView === 'list') {
@@ -1823,7 +2179,7 @@
         const listHtml = day.spots.length
           ? day.spots.map((s, i) => spotCardHtml(s, i + 1, day)).join('')
           : `<div class="card" style="text-align:center;padding:24px 16px;color:var(--text-muted);font-size:12px;">등록된 일정이 없습니다.</div>`;
-        pane.innerHTML = listHtml + addBtnHtml + buildPlanBHtml(day) + buildHiddenSpotsHtml();
+        pane.innerHTML = listHtml + addBtnHtml + buildPlanBHtml(day) + buildHiddenSpotsHtml() + buildManualExportHtml();
         return;
       }
 
