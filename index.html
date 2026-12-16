@@ -1239,6 +1239,7 @@
           isStatic: false
         });
       });
+      merged.sort((a, b) => String(b.startDate || '').localeCompare(String(a.startDate || '')));
       return merged;
     }
     function buildSkeletonTripData(meta) {
