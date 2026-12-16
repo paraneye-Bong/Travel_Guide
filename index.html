@@ -948,7 +948,7 @@
           </div>
           <div>
             <label class="field-label">이동 메모 (선택)</label>
-            <input id="spot-transit" type="text" placeholder="예: 🚶 도보 5분, 🚕 택시 10분" class="field-input" />
+            <input id="spot-transit" type="text" placeholder="예: 도보 5분, 택시 10분" class="field-input" />
           </div>
         </div>
         <div>
@@ -1058,7 +1058,9 @@
       catDetailName: null,
       catDetailSort: 'date',
       modalGuideSpotId: null,
+      modalGuidePlanB: null,
       editingGuideSpotId: null,
+      editingGuidePlanB: null,
       guideEditorSections: [],
       pendingPlanBGuide: null,
       expCurrency: 'KRW',
@@ -1389,8 +1391,25 @@
 
       cloned.days.forEach(d => {
         d.spots = (dayBucket[d.id] || []).sort((a, b) => String(a.time || '99:99').localeCompare(String(b.time || '99:99')));
+        (d.planB || []).forEach((p, idx) => {
+          const pid = makePlanBOverrideId(d.id, idx);
+          const ov = ovMap[pid];
+          if (ov && ov.op === 'edit' && ov.payload && ov.payload.guide !== undefined) {
+            p.guide = ov.payload.guide;
+            p._guideEdited = true;
+          }
+        });
       });
       tripData = cloned;
+    }
+    function makePlanBOverrideId(dayId, idx) {
+      return `planb-${dayId}-${idx}`;
+    }
+    function cleanTransitText(str) {
+      return String(str || '')
+        .replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F\u200D]+/gu, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
     }
 
     function applyCloudPayload(data) {
@@ -2046,6 +2065,7 @@
       if (!spot) return;
       state.selectedGuideId = spotId;
       state.modalGuideSpotId = spotId;
+      state.modalGuidePlanB = null;
       if (window.innerWidth >= 640) {
         renderSecondaryPane();
       } else {
@@ -2061,14 +2081,18 @@
       const p = day?.planB?.[idx];
       if (!p || !p.guide) return;
       state.modalGuideSpotId = null;
+      state.modalGuidePlanB = { dayId, idx };
       if (window.innerWidth >= 640) {
         const sec = document.getElementById('secondary-pane');
         sec.innerHTML = `
           <div style="display:flex;flex-direction:column;gap:10px;">
-            <div style="padding-bottom:10px;border-bottom:1px solid var(--border);">
-              <div style="font-size:11px;font-weight:700;color:var(--warm-text);">💡 대안 후보 가이드</div>
-              <div style="font-size:16px;font-weight:800;margin-top:2px;">${esc(p.name)}</div>
-              <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${esc([p.localName, p.guide.subtitle].filter(Boolean).join(' · '))}</div>
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding-bottom:10px;border-bottom:1px solid var(--border);">
+              <div style="min-width:0;">
+                <div style="font-size:11px;font-weight:700;color:var(--warm-text);">💡 대안 후보 가이드</div>
+                <div style="font-size:16px;font-weight:800;margin-top:2px;">${esc(p.name)}</div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${esc([p.localName, p.guide.subtitle].filter(Boolean).join(' · '))}</div>
+              </div>
+              ${state.isAdmin ? `<button class="btn-chip accent" style="flex-shrink:0;" onclick="openPlanBGuideEditor('${esc(dayId)}', ${idx})">✏️ 편집</button>` : ''}
             </div>
             ${renderGuideSections(p.guide.sections || [])}
           </div>
@@ -2076,20 +2100,22 @@
       } else {
         document.getElementById('guide-modal-title').textContent = `💡 ${p.name} 가이드`;
         document.getElementById('guide-modal-sub').textContent = [p.localName, p.guide.subtitle].filter(Boolean).join(' · ');
-        document.getElementById('guide-modal-edit-btn').style.display = 'none';
+        document.getElementById('guide-modal-edit-btn').style.display = state.isAdmin ? '' : 'none';
         document.getElementById('guide-modal-body').innerHTML = renderGuideSections(p.guide.sections || []);
         document.getElementById('guide-overlay').classList.add('open');
       }
     }
     function closeGuideModal() {
       state.modalGuideSpotId = null;
+      state.modalGuidePlanB = null;
       document.getElementById('guide-overlay').classList.remove('open');
     }
     function editCurrentModalGuide() {
       const sid = state.modalGuideSpotId;
-      if (!sid) return;
+      const pb = state.modalGuidePlanB;
       closeGuideModal();
-      openGuideEditor(sid);
+      if (pb) { openPlanBGuideEditor(pb.dayId, pb.idx); return; }
+      if (sid) openGuideEditor(sid);
     }
     function renderGuideSections(sections) {
       return (sections || []).map((sec, i) => `
@@ -2119,6 +2145,7 @@
       const found = findSpotWithDay(spotId);
       if (!found) return;
       state.editingGuideSpotId = spotId;
+      state.editingGuidePlanB = null;
       const spot = found.spot;
       const rawOrig = findRawSpot(spotId);
 
@@ -2134,8 +2161,31 @@
       renderGuideEditorSections();
       document.getElementById('guide-edit-overlay').classList.add('open');
     }
+    function openPlanBGuideEditor(dayId, idx) {
+      if (!state.isAdmin || !tripData) return;
+      const day = tripData.days.find(d => d.id === dayId);
+      const p = day?.planB?.[idx];
+      if (!p) return;
+      state.editingGuideSpotId = null;
+      state.editingGuidePlanB = { dayId, idx };
+      const rawDay = rawTripData?.days?.find(d => d.id === dayId);
+      const rawOrig = rawDay?.planB?.[idx];
+
+      document.getElementById('ge-heading').textContent = p.guide ? '✏️ 대안 가이드 수정' : '+ 대안 가이드 추가';
+      document.getElementById('ge-spot-name').textContent = `💡 ${p.name}`;
+      document.getElementById('ge-subtitle').value = p.guide?.subtitle || '';
+      state.guideEditorSections = (p.guide?.sections && p.guide.sections.length)
+        ? p.guide.sections.map(s => ({ title: s.title || '', body: s.body || '', open: Boolean(s.open) }))
+        : [{ title: '', body: '', open: true }];
+
+      const canRevert = Boolean(rawOrig && rawOrig.guide && p._guideEdited);
+      document.getElementById('ge-revert-btn').style.display = canRevert ? '' : 'none';
+      renderGuideEditorSections();
+      document.getElementById('guide-edit-overlay').classList.add('open');
+    }
     function closeGuideEditor() {
       state.editingGuideSpotId = null;
+      state.editingGuidePlanB = null;
       document.getElementById('guide-edit-overlay').classList.remove('open');
     }
     function syncGuideEditorInputs() {
@@ -2173,12 +2223,8 @@
       `).join('');
     }
     async function saveGuideEditor() {
-      if (state.isBusy || !state.editingGuideSpotId) return;
+      if (state.isBusy || (!state.editingGuideSpotId && !state.editingGuidePlanB)) return;
       syncGuideEditorInputs();
-      const spotId = state.editingGuideSpotId;
-      const found = findSpotWithDay(spotId);
-      if (!found) return;
-      const { spot, dayId } = found;
 
       const subtitle = document.getElementById('ge-subtitle').value.trim();
       const cleanedSections = state.guideEditorSections
@@ -2187,22 +2233,48 @@
         .map((s, i) => ({ title: s.title || `안내 ${i + 1}`, body: s.body, open: i === 0 }));
       const newGuide = cleanedSections.length ? { subtitle, sections: cleanedSections } : null;
 
-      const prevOv = loadScheduleOverrides().find(x => x.spotId === spotId);
-      const op = spot._isCustom ? 'add' : 'edit';
-      const basePayload = prevOv?.payload ? structuredClone(prevOv.payload) : {
-        time: spot.time,
-        category: spot.category,
-        icon: spot.icon,
-        name: spot.name,
-        localName: spot.localName || '',
-        address: spot.address || '',
-        transit: spot.transit || '',
-        note: spot.note || '',
-        mapUrl: spot.mapUrl || '',
-        ...(spot.replacedSpotId ? { replacedSpotId: spot.replacedSpotId, replacedPlanBIdx: spot.replacedPlanBIdx ?? null } : {})
-      };
-      basePayload.guide = newGuide;
-      const overrideObj = { spotId, op, dayId, payload: basePayload };
+      let spotId = '';
+      let overrideObj = null;
+      const pbRef = state.editingGuidePlanB ? { ...state.editingGuidePlanB } : null;
+
+      if (pbRef) {
+        const day = tripData?.days.find(d => d.id === pbRef.dayId);
+        const p = day?.planB?.[pbRef.idx];
+        if (!p) return;
+        spotId = makePlanBOverrideId(pbRef.dayId, pbRef.idx);
+        overrideObj = {
+          spotId,
+          op: 'edit',
+          dayId: pbRef.dayId,
+          payload: {
+            name: p.name || '',
+            localName: p.localName || '',
+            isPlanB: true,
+            guide: newGuide
+          }
+        };
+      } else {
+        spotId = state.editingGuideSpotId;
+        const found = findSpotWithDay(spotId);
+        if (!found) return;
+        const { spot, dayId } = found;
+        const prevOv = loadScheduleOverrides().find(x => x.spotId === spotId);
+        const op = spot._isCustom ? 'add' : 'edit';
+        const basePayload = prevOv?.payload ? structuredClone(prevOv.payload) : {
+          time: spot.time,
+          category: spot.category,
+          icon: spot.icon,
+          name: spot.name,
+          localName: spot.localName || '',
+          address: spot.address || '',
+          transit: spot.transit || '',
+          note: spot.note || '',
+          mapUrl: spot.mapUrl || '',
+          ...(spot.replacedSpotId ? { replacedSpotId: spot.replacedSpotId, replacedPlanBIdx: spot.replacedPlanBIdx ?? null } : {})
+        };
+        basePayload.guide = newGuide;
+        overrideObj = { spotId, op, dayId, payload: basePayload };
+      }
 
       if (isCloudMode()) {
         const btn = document.getElementById('ge-save-btn');
@@ -2212,10 +2284,11 @@
           const res = await callGas({ action: 'saveSpotOverride', tripId: state.slug, pin: getAdminPin(), override: overrideObj });
           applyCloudPayload(res.data);
           state.syncStatus = 'synced';
-          if (newGuide) state.selectedGuideId = spotId;
+          if (newGuide && !pbRef) state.selectedGuideId = spotId;
           showToast(newGuide ? '📖 가이드가 저장되었습니다' : '가이드가 비워졌습니다');
           closeGuideEditor();
           render();
+          if (pbRef && newGuide && window.innerWidth >= 640) openPlanBGuide(pbRef.dayId, pbRef.idx);
         } catch (err) {
           showToast(err.message || '가이드 저장에 실패했습니다');
         } finally {
@@ -2229,16 +2302,20 @@
       list.push(overrideObj);
       saveScheduleOverrides(list);
       rebuildTripData();
-      if (newGuide) state.selectedGuideId = spotId;
+      if (newGuide && !pbRef) state.selectedGuideId = spotId;
       showToast(newGuide ? '📖 가이드가 저장되었습니다' : '가이드가 비워졌습니다');
       closeGuideEditor();
       render();
+      if (pbRef && newGuide && window.innerWidth >= 640) openPlanBGuide(pbRef.dayId, pbRef.idx);
     }
     async function revertGuideToOriginal() {
-      if (state.isBusy || !state.editingGuideSpotId) return;
-      const spotId = state.editingGuideSpotId;
+      if (state.isBusy || (!state.editingGuideSpotId && !state.editingGuidePlanB)) return;
+      const pbRef = state.editingGuidePlanB ? { ...state.editingGuidePlanB } : null;
+      const spotId = pbRef ? makePlanBOverrideId(pbRef.dayId, pbRef.idx) : state.editingGuideSpotId;
       const prevOv = loadScheduleOverrides().find(x => x.spotId === spotId);
       if (!prevOv) { closeGuideEditor(); return; }
+
+      const isDeleteOp = Boolean(pbRef);
       const nextPayload = structuredClone(prevOv.payload || {});
       delete nextPayload.guide;
       const overrideObj = { spotId, op: prevOv.op, dayId: prevOv.dayId, payload: nextPayload };
@@ -2248,7 +2325,10 @@
         state.isBusy = true;
         setBtnLoading(btn, true, '복원 중...');
         try {
-          const res = await callGas({ action: 'saveSpotOverride', tripId: state.slug, pin: getAdminPin(), override: overrideObj });
+          const req = isDeleteOp
+            ? { action: 'deleteSpotOverride', tripId: state.slug, pin: getAdminPin(), spotId }
+            : { action: 'saveSpotOverride', tripId: state.slug, pin: getAdminPin(), override: overrideObj };
+          const res = await callGas(req);
           applyCloudPayload(res.data);
           state.syncStatus = 'synced';
           showToast('↩️ 원본 가이드로 복원되었습니다');
@@ -2264,7 +2344,7 @@
       }
 
       const list = loadScheduleOverrides().filter(x => x.spotId !== spotId);
-      list.push(overrideObj);
+      if (!isDeleteOp) list.push(overrideObj);
       saveScheduleOverrides(list);
       rebuildTripData();
       showToast('↩️ 원본 가이드로 복원되었습니다');
@@ -2330,6 +2410,7 @@
             <a class="act-btn act-map" href="${esc(resolveSpotMapUrl(p))}" target="_blank" rel="noopener">🗺️ 지도</a>
             <button class="act-btn act-taxi" onclick="openTaxi('${esc(p.localName || p.name)}','${esc(p.address || '')}','${esc(p.name)}')">💬 현지어</button>
             ${p.guide ? `<button class="act-btn act-guide" onclick="openPlanBGuide('${esc(dayId)}', ${origIdx})">📖 가이드</button>` : ''}
+            ${state.isAdmin ? `<button class="act-btn" style="background:var(--pill-bg);color:var(--text-sub);" onclick="openPlanBGuideEditor('${esc(dayId)}', ${origIdx})">${p.guide ? '✏️ 가이드' : '+ 가이드'}</button>` : ''}
             ${state.isAdmin ? `<button class="act-btn ${p.guide ? '' : 'act-guide'}" style="${p.guide ? 'background:var(--accent-soft);color:var(--accent);' : ''}" onclick="openSpotModalFromPlanB('${esc(dayId)}', ${origIdx})">+ 추가</button>` : ''}
             ${(state.isAdmin && forSpotId) ? `<button class="act-btn" style="background:var(--warm-bg);color:var(--warm-text);" onclick="askReplaceSpotWithPlanB('${esc(dayId)}','${esc(forSpotId)}', ${origIdx})">🔄 교체</button>` : ''}
           </div>
@@ -2387,7 +2468,7 @@
               <span class="time-badge">${esc(s.time)}</span>
             </div>
             <div style="display:flex;align-items:center;gap:4px;min-width:0;">
-              <span class="transit-txt">${esc(s.transit)}</span>
+              <span class="transit-txt">${esc(cleanTransitText(s.transit))}</span>
               ${adminBtns}
             </div>
           </div>
@@ -2580,7 +2661,12 @@
         lines.push(`\n## ${d.label} (${d.date})`);
         items.sort((a, b) => String(a.payload?.time || '99:99').localeCompare(String(b.payload?.time || '99:99'))).forEach(o => {
           const p = o.payload || {};
-          const meta = [p.category, p.transit, p.note, p.mapUrl].filter(Boolean).join(' | ');
+          if (p.isPlanB || String(o.spotId || '').startsWith('planb-')) {
+            const secCnt = p.guide?.sections?.length || 0;
+            lines.push(`- [대안 가이드] ${p.name || ''}${p.localName ? ` (${p.localName})` : ''} — ${secCnt ? `섹션 ${secCnt}개` : '가이드 비움'}`);
+            return;
+          }
+          const meta = [p.category, cleanTransitText(p.transit), p.note, p.mapUrl].filter(Boolean).join(' | ');
           lines.push(`- ${p.time || ''} ${p.name || ''}${p.localName ? ` (${p.localName})` : ''}${meta ? ` — ${meta}` : ''}`);
         });
       });

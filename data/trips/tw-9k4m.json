@@ -33,7 +33,7 @@
           "address": "台北市萬華區中華路一段88號6樓",
           "lat": 25.0452,
           "lng": 121.5084,
-          "transit": "🚇 공항철도 → MRT 시먼역 도보 4분",
+          "transit": "공항철도 → MRT 시먼역 도보 4분",
           "note": "6층 프런트 체크인 · 짐 풀고 시먼딩 도보 일정 시작",
           "mapUrl": "https://maps.app.goo.gl/nMmb2tJg4AriZ3dp9"
         },
@@ -47,7 +47,7 @@
           "address": "台北市萬華區成都路10號",
           "lat": 25.0421,
           "lng": 121.5069,
-          "transit": "🚶 숙소 도보 5분",
+          "transit": "숙소 도보 5분",
           "note": "오후 5~8시 야경 점등 추천 · 매주 월요일 실내 휴관",
           "mapUrl": "https://maps.app.goo.gl/2knhqP3Nvm4AoWgE9",
           "guide": {
@@ -86,7 +86,7 @@
           "address": "台北市萬華區峨眉街8-1號",
           "lat": 25.0436,
           "lng": 121.5076,
-          "transit": "🚶 도보 4분",
+          "transit": "도보 4분",
           "note": "소 65 / 대 80 TWD · 마늘·칠리 소스 추가 필수, 현금 결제",
           "mapUrl": "https://maps.app.goo.gl/Esn9uYAznTW13B9z6",
           "guide": {
@@ -110,7 +110,7 @@
           "address": "台北市萬華區漢中街101號",
           "lat": 25.0442,
           "lng": 121.5072,
-          "transit": "🚶 도보 2분",
+          "transit": "도보 2분",
           "note": "즉석에서 볶은 흑당 펄 밀크티 · 저녁 전 가볍게 한 잔",
           "mapUrl": "https://maps.app.goo.gl/rc54i4iQrv9EJDYC7"
         },
@@ -124,7 +124,7 @@
           "address": "台北市中正區懷寧街64號",
           "lat": 25.0439,
           "lng": 121.5142,
-          "transit": "🚶 도보 12분 (또는 택시 5분)",
+          "transit": "도보 12분 (또는 택시 5분)",
           "note": "얇은 피 샤오롱바오 & 동파육 강추 · 3인 쉐어 저녁 최적",
           "mapUrl": "https://maps.app.goo.gl/YE7SVZJxqrMpq5op9",
           "guide": {
@@ -153,7 +153,7 @@
           "address": "台北市萬華區廣州街211號",
           "lat": 25.0372,
           "lng": 121.4999,
-          "transit": "🚇 MRT 용산사역 (시먼역 1정거장)",
+          "transit": "MRT 용산사역 (시먼역 1정거장)",
           "note": "저녁 붉은 등불·황금빛 조명 야경 추천 · 주변 공원 외곽 골목 주의",
           "mapUrl": "https://maps.app.goo.gl/vA8TDfEZfgrugRxg7",
           "guide": {
@@ -187,7 +187,7 @@
           "address": "台北市萬華區康定路173巷",
           "lat": 25.0368,
           "lng": 121.5021,
-          "transit": "🚶 용산사 도보 3분",
+          "transit": "용산사 도보 3분",
           "note": "밤에는 홍등 켜지고 한적해 야간 산책·사진 최적 · 실내 전시 18시 마감(월 휴관)",
           "mapUrl": "https://maps.app.goo.gl/j6L6SJ6eBmosxhp59",
           "guide": {
@@ -271,7 +271,7 @@
           "address": "台北市萬華區中華路一段88號6樓",
           "lat": 25.0452,
           "lng": 121.5084,
-          "transit": "🏁 DAY 2 숙소 출발",
+          "transit": "DAY 2 숙소 출발",
           "note": "카발란 택스리펀용 여권 + 샹산용 운동화·물 챙겨 출발",
           "mapUrl": "https://maps.app.goo.gl/nMmb2tJg4AriZ3dp9"
         },
@@ -285,7 +285,7 @@
           "address": "台北市大同區市民大道一段209號",
           "lat": 25.0472,
           "lng": 121.5181,
-          "transit": "🚕 숙소에서 택시 6분 (또는 MRT 1정거장)",
+          "transit": "숙소에서 택시 6분 (또는 MRT 1정거장)",
           "note": "4층 카말란(Kamalan) 버스 이란(宜蘭)행 탑승 · 15분 간격, 편도 140 TWD(왕복 발권 추천)",
           "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%8F%B0%E5%8C%97%E8%BD%89%E9%81%8B%E7%AB%99"
         },
@@ -299,7 +299,7 @@
           "address": "宜蘭縣員山鄉員山路二段326號",
           "lat": 24.7145,
           "lng": 121.6915,
-          "transit": "🚌 타이베이역 버스 1.5h + 🚕 택시 20m",
+          "transit": "타이베이역 버스 1.5h + 택시 20m",
           "note": "셀프 투어 + DIY 블렌딩(1,800 TWD) · 구매 시 여권 지참 택스리펀",
           "mapUrl": "https://maps.app.goo.gl/7wsxVPVZVjYrPL567",
           "guide": {
@@ -333,7 +333,7 @@
           "address": "台北市信義區信義路五段7號88樓",
           "lat": 25.0339,
           "lng": 121.5645,
-          "transit": "🚌 시내 복귀 → MRT 타이베이101역",
+          "transit": "시내 복귀 → MRT 타이베이101역",
           "note": "타이베이101 전망대 대용 88층 뷰 커피 · 시간 빠듯하면 바로 샹산 이동",
           "mapUrl": "https://maps.app.goo.gl/prNh722cj7KFYoTj9",
           "guide": {
@@ -357,7 +357,7 @@
           "address": "台北市信義區信義路五段150巷22弄",
           "lat": 25.0273,
           "lng": 121.5762,
-          "transit": "🚇 MRT 샹산역 2번 출구 → 도보 등산 25분",
+          "transit": "MRT 샹산역 2번 출구 → 도보 등산 25분",
           "note": "노을~타이베이101 야경 점등 골든타임 · 운동화, 물, 하산용 휴대폰 손전등 필수",
           "mapUrl": "https://maps.app.goo.gl/gospi5xpNN527hRW7",
           "guide": {
@@ -381,7 +381,7 @@
           "address": "台北市中山區吉林路105號",
           "lat": 25.0566,
           "lng": 121.5305,
-          "transit": "🚕 샹산역에서 택시 약 15분 (3인 추천)",
+          "transit": "샹산역에서 택시 약 15분 (3인 추천)",
           "note": "훈제 거위(뒷다리) + 새송이버섯 소시지 강추 · 3인 쉐어 최적",
           "mapUrl": "https://maps.app.goo.gl/RDt3doBXVKv9yo1FA",
           "guide": {
@@ -464,7 +464,7 @@
           "address": "台北市萬華區中華路一段88號6樓",
           "lat": 25.0452,
           "lng": 121.5084,
-          "transit": "🏁 DAY 3 숙소 출발",
+          "transit": "DAY 3 숙소 출발",
           "note": "고궁박물원 오픈런(09:00) 맞춰 출발 · 오디오 가이드 보증용 여권/신분증 지참",
           "mapUrl": "https://maps.app.goo.gl/nMmb2tJg4AriZ3dp9"
         },
@@ -478,7 +478,7 @@
           "address": "台北市士林區至善路二段221號",
           "lat": 25.1024,
           "lng": 121.5485,
-          "transit": "🚇 MRT 스린역 → 🚌 버스 환승 (또는 3인 택시)",
+          "transit": "MRT 스린역 → 버스 환승 (또는 3인 택시)",
           "note": "오전 9시 오픈런 추천 · 실내 냉방 강함(겉옷), 월요일 휴관 주의",
           "mapUrl": "https://maps.app.goo.gl/r1bbHeyVDZMCrkMA6",
           "guide": {
@@ -512,7 +512,7 @@
           "address": "新北市淡水區中正路28巷1號",
           "lat": 25.1755,
           "lng": 121.4329,
-          "transit": "🚇 MRT 레드라인 단수이역 → 버스/택시 10분",
+          "transit": "MRT 레드라인 단수이역 → 버스/택시 10분",
           "note": "홍마오청 → 진리대학교 → 소백궁 도보 연계 · 오후 여유 산책 코스",
           "mapUrl": "https://maps.app.goo.gl/QEY6xWeJko9sP7mk8",
           "guide": {
@@ -551,7 +551,7 @@
           "address": "新北市淡水區觀海路199號",
           "lat": 25.1829,
           "lng": 121.4106,
-          "transit": "🚕 홍마오청에서 택시 10분 (또는 페리/버스)",
+          "transit": "홍마오청에서 택시 10분 (또는 페리/버스)",
           "note": "단수이 강변 산책 · 일몰까지 안 기다려도 되고 여유 되면 석양 감상",
           "mapUrl": "https://maps.app.goo.gl/M13CotxykzzPPqch8",
           "guide": {
@@ -575,7 +575,7 @@
           "address": "台北市大同區寧夏路",
           "lat": 25.0558,
           "lng": 121.5153,
-          "transit": "🚇 MRT 레드라인 솽롄역 도보 8분",
+          "transit": "MRT 레드라인 솽롄역 도보 8분",
           "note": "먹거리 밀도 1위 야시장 · 굴전(위안환볜)·갈비무탕·고구마볼 추천, 현금 필수",
           "mapUrl": "https://maps.app.goo.gl/4KCG1nbQKAChjNY5A",
           "guide": {
@@ -604,7 +604,7 @@
           "address": "台北市大同區寧夏路060攤位",
           "lat": 25.0561,
           "lng": 121.5153,
-          "transit": "🚶 닝샤 야시장 내 도보 1분",
+          "transit": "닝샤 야시장 내 도보 1분",
           "note": "미슐랭 빕구르망 닭고기덮밥 노점 · 야시장 안에서 한 끼 든든하게",
           "mapUrl": "https://maps.app.goo.gl/HCFFx4HEW8SrqMs6A"
         }
@@ -663,7 +663,7 @@
           "address": "台北市萬華區中華路一段88號6樓",
           "lat": 25.0452,
           "lng": 121.5084,
-          "transit": "🏁 DAY 4 숙소 앞 픽업",
+          "transit": "DAY 4 숙소 앞 픽업",
           "note": "1층 로비 앞 택시투어 기사님 미팅 · 접이식 우산·양산 챙기기",
           "mapUrl": "https://maps.app.goo.gl/nMmb2tJg4AriZ3dp9"
         },
@@ -677,7 +677,7 @@
           "address": "新北市萬里區港東路167-1號",
           "lat": 25.2061,
           "lng": 121.6904,
-          "transit": "🚕 프라이빗 택시투어 1시간",
+          "transit": "프라이빗 택시투어 1시간",
           "note": "여왕머리 바위 기암괴석 · 그늘 없으므로 양산·선글라스 필수",
           "mapUrl": "https://maps.app.goo.gl/NA57evqtz6Vd6Acb6",
           "guide": {
@@ -706,7 +706,7 @@
           "address": "新北市平溪區十分街81號",
           "lat": 25.0426,
           "lng": 121.7763,
-          "transit": "🚕 택시투어 약 50분",
+          "transit": "택시투어 약 50분",
           "note": "철길 천등 날리기 + 닭날개볶음밥·멧돼지소세지 · 스펀 폭포 연계 가능",
           "mapUrl": "https://maps.app.goo.gl/4N82xhSmyikHDbhu5",
           "guide": {
@@ -735,7 +735,7 @@
           "address": "新北市瑞芳區市下巷20號",
           "lat": 25.1088,
           "lng": 121.8434,
-          "transit": "🚕 택시투어 약 40분",
+          "transit": "택시투어 약 40분",
           "note": "해 질 녘 빨간 등불 야경 · 비 잦고 계단 미끄러움 주의(우산·미끄럼방지 신발)",
           "mapUrl": "https://maps.app.goo.gl/T4sKjrMawoBwPAW5A",
           "guide": {
@@ -764,7 +764,7 @@
           "address": "台北市松山區饒河街",
           "lat": 25.0509,
           "lng": 121.5776,
-          "transit": "🚕 택시투어 복귀 하차",
+          "transit": "택시투어 복귀 하차",
           "note": "입구 쑹산츠유궁 야경 + 화덕만두(후자오빙)·대만 소세지 → 시먼딩 발마사지 추천",
           "mapUrl": "https://maps.app.goo.gl/8eRvRmZJMqELJjJP6",
           "guide": {
@@ -839,7 +839,7 @@
           "address": "台北市萬華區中華路一段88號6樓",
           "lat": 25.0452,
           "lng": 121.5084,
-          "transit": "🏁 DAY 5 체크아웃 출발",
+          "transit": "DAY 5 체크아웃 출발",
           "note": "6층 프런트 체크아웃 후 캐리어 보관 → 가빈명가 픽업 후 돌아와 짐 찾아 공항 이동",
           "mapUrl": "https://maps.app.goo.gl/nMmb2tJg4AriZ3dp9"
         },
@@ -853,7 +853,7 @@
           "address": "台北市中正區忠孝西路一段29巷1號",
           "lat": 25.0462,
           "lng": 121.5152,
-          "transit": "🚶 시먼딩 도보 12분 (또는 MRT 1정거장)",
+          "transit": "시먼딩 도보 12분 (또는 MRT 1정거장)",
           "note": "새우만두 강추 · 10:30 오픈런 시 웨이팅 없음 · 현금 선결제",
           "mapUrl": "https://maps.app.goo.gl/BtHtv4DhvuvNj71n6",
           "guide": {
@@ -882,7 +882,7 @@
           "address": "台北市中正區中山南路21號",
           "lat": 25.0346,
           "lng": 121.5218,
-          "transit": "🚇 MRT 중정기념당역 (2정거장)",
+          "transit": "MRT 중정기념당역 (2정거장)",
           "note": "매시 정각 근위병 교대식 · 양옆 국가음악청/국가희극원 지붕 비교 포인트",
           "mapUrl": "https://maps.app.goo.gl/g1d48zLWWP7U16u9A",
           "guide": {
@@ -920,8 +920,8 @@
           "localName": "國立臺灣博物館 · 二二八和平公園",
           "address": "台北市中正區襄陽路2號",
           "lat": 25.0428,
-          "lng": 121.5150,
-          "transit": "🚇 MRT 타이베이병원역 4번 출구",
+          "lng": 121.515,
+          "transit": "MRT 타이베이병원역 4번 출구",
           "note": "입장료 30 TWD (이지카드 결제, 맞은편 토지은행 공룡 전시관 통합권) · 월 휴관",
           "mapUrl": "https://maps.app.goo.gl/JFbSnpNgSaeVzniBA",
           "guide": {
@@ -955,7 +955,7 @@
           "address": "台北市中正區開封街一段46號",
           "lat": 25.0471,
           "lng": 121.5144,
-          "transit": "🚶 박물관에서 도보 6분",
+          "transit": "박물관에서 도보 6분",
           "note": "커피·크랜베리 누가크래커 기념품 픽업 → 숙소 짐 찾아 공항 이동",
           "mapUrl": "https://maps.app.goo.gl/yfpokKPkqVp5yNVx7",
           "guide": {
