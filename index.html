@@ -846,6 +846,17 @@
     </div>
   </div>
 
+  <!-- 카테고리 세부 내역 바텀시트 -->
+  <div id="cat-detail-overlay" class="overlay" onclick="if(event.target===this) closeCatDetailModal()">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div id="cat-detail-head" style="display:flex;align-items:center;gap:7px;min-width:0;"></div>
+        <button class="close-x" onclick="closeCatDetailModal()">✕</button>
+      </div>
+      <div id="cat-detail-body" class="sheet-body"></div>
+    </div>
+  </div>
+
   <!-- 지출 입력 / 수정 바텀시트 -->
   <div id="exp-overlay" class="overlay" onclick="if(event.target===this) closeExpenseModal()">
     <div class="sheet">
@@ -1044,6 +1055,8 @@
       editingSpotId: null,
       editingTripSlug: null,
       tripEditLastDays: 4,
+      catDetailName: null,
+      catDetailSort: 'date',
       modalGuideSpotId: null,
       editingGuideSpotId: null,
       guideEditorSections: [],
@@ -3283,7 +3296,7 @@
             </div>
             <div class="grid-2" style="gap:6px 12px;">
               ${catEntries.map(([cat, krw]) => `
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;min-width:0;font-size:11px;">
+                <div onclick="openCatDetailModal('${esc(cat)}')" style="display:flex;justify-content:space-between;align-items:center;gap:4px;min-width:0;font-size:11px;cursor:pointer;padding:3px 4px;margin:-3px -4px;border-radius:7px;">
                   <span style="display:flex;align-items:center;gap:5px;min-width:0;color:var(--text-sub);">
                     <span style="width:8px;height:8px;border-radius:50%;flex-shrink:0;background:${colorOf(cat)};"></span>
                     <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(cat)}</span>
@@ -3301,6 +3314,77 @@
 
       // 폴드7 펼친화면/PC: 좌측 요약+카테고리 / 우측 날짜별 지출 내역
       pane.innerHTML = window.innerWidth >= 640 ? summaryCards : (summaryCards + buildExpenseListHtml(expenses));
+      if (state.catDetailName && document.getElementById('cat-detail-overlay')?.classList.contains('open')) {
+        renderCatDetailModal();
+      }
+    }
+
+    function openCatDetailModal(cat) {
+      state.catDetailName = cat;
+      state.catDetailSort = 'date';
+      renderCatDetailModal();
+      document.getElementById('cat-detail-overlay').classList.add('open');
+    }
+    function closeCatDetailModal() {
+      state.catDetailName = null;
+      document.getElementById('cat-detail-overlay').classList.remove('open');
+    }
+    function setCatDetailSort(sort) {
+      state.catDetailSort = sort;
+      renderCatDetailModal();
+    }
+    function renderCatDetailModal() {
+      const cat = state.catDetailName;
+      if (!cat) return;
+      const expenses = loadExpenses();
+      const cats = loadCategories();
+      const st = calcSettlement();
+      const color = (cats.find(c => c.name === cat) || {}).color || '#7A828A';
+      const rawItems = expenses.filter(e => (e.cat || '기타') === cat);
+      const catKrw = rawItems.reduce((s, e) => s + toKrw(e.amount, e.currency), 0);
+      const pct = st.totalKrw ? Math.round((catKrw / st.totalKrw) * 100) : 0;
+      const items = [...rawItems].sort((a, b) => {
+        if (state.catDetailSort === 'krw') return toKrw(b.amount, b.currency) - toKrw(a.amount, a.currency);
+        return (b.date || '').localeCompare(a.date || '');
+      });
+      document.getElementById('cat-detail-head').innerHTML = `
+        <span style="width:10px;height:10px;border-radius:50%;flex-shrink:0;background:${color};"></span>
+        <strong style="font-size:15px;">${esc(cat)}</strong>
+        <span style="font-size:11.5px;color:var(--text-muted);">${items.length}건 · ${pct}%</span>
+      `;
+      document.getElementById('cat-detail-body').innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:6px;border-bottom:1px solid var(--border-soft);">
+          <div style="font-size:18px;font-weight:800;">₩${fmtNum(catKrw)}</div>
+          <div class="mini-seg">
+            <button type="button" class="${state.catDetailSort === 'date' ? 'active' : ''}" onclick="setCatDetailSort('date')">날짜순</button>
+            <button type="button" class="${state.catDetailSort === 'krw' ? 'active' : ''}" onclick="setCatDetailSort('krw')">금액순</button>
+          </div>
+        </div>
+        ${items.length ? `
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            ${items.map(e => {
+              const krw = toKrw(e.amount, e.currency);
+              const payer = e.payer || '공금';
+              return `
+                <div class="exp-row ${state.isAdmin ? 'editable' : ''}" style="background:var(--card-sub);border:1px solid var(--border-soft);padding:8px 10px;" ${state.isAdmin ? `onclick="openExpenseModal('${esc(e.id)}')"` : ''}>
+                  <div style="min-width:0;flex:1;">
+                    <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(e.title)}</div>
+                    <div style="font-size:11px;color:var(--text-muted);display:flex;flex-wrap:wrap;gap:5px;margin-top:2px;">
+                      <span>${formatDateKr(e.date)}</span>
+                      <span>${e.pay === '현금' ? '💵 현금' : '💳 카드'}</span>
+                      ${payer !== '공금' ? `<span style="padding:0 5px;border-radius:4px;background:var(--warm-bg);color:var(--warm-text);font-weight:700;">${esc(payer)} 결제</span>` : ''}
+                    </div>
+                  </div>
+                  <div style="text-align:right;flex-shrink:0;">
+                    <div style="font-size:13px;font-weight:700;">${e.currency === 'KRW' ? `₩${fmtNum(e.amount)}` : `${fmtAmt(e.amount)} ${esc(e.currency)}`}</div>
+                    ${e.currency !== 'KRW' ? `<div style="font-size:10px;color:var(--text-muted);">₩${fmtNum(krw)}</div>` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        ` : `<div style="text-align:center;font-size:12px;color:var(--text-muted);padding:18px 0;">해당 카테고리의 지출 내역이 없습니다.</div>`}
+      `;
     }
 
     // 정산 탭 (총무 중심 1:1 송금표 + 검산 + 공금 입금 내역 접이식 아코디언)
