@@ -3336,10 +3336,10 @@
     function renderCatDetailModal() {
       const cat = state.catDetailName;
       if (!cat) return;
-      const expenses = loadExpenses();
-      const cats = loadCategories();
-      const st = calcSettlement();
-      const color = (cats.find(c => c.name === cat) || {}).color || '#7A828A';
+      const st = calcExpenseSummary();
+      const { expenses } = st;
+      const cats = loadGlobalCategories();
+      const color = resolveCatColor((cats.find(c => c.name === cat) || { color: '#8C96A0' }).color);
       const rawItems = expenses.filter(e => (e.cat || '기타') === cat);
       const catKrw = rawItems.reduce((s, e) => s + toKrw(e.amount, e.currency), 0);
       const pct = st.totalKrw ? Math.round((catKrw / st.totalKrw) * 100) : 0;

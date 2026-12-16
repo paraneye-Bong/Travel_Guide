@@ -1,4 +1,4 @@
-const CACHE_NAME = 'travel-guide-v1.4.6';
+const CACHE_NAME = 'travel-guide-v1.4.6b';
 const CORE_ASSETS = [
   './',
   './index.html',
