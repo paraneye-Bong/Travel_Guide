@@ -632,6 +632,28 @@
       flex-direction: column;
       gap: 14px;
     }
+    .hub-switch-seg {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      background: #E8E5DC;
+      padding: 4px;
+      border-radius: 13px;
+      border: 1px solid #DDD9CE;
+    }
+    .hub-switch-seg a, .hub-switch-seg span {
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 6px;
+      border-radius: 10px;
+      color: var(--text-muted);
+    }
+    .hub-switch-seg .active {
+      background: var(--card);
+      color: var(--accent);
+      box-shadow: var(--shadow-sm);
+    }
   </style>
 </head>
 <body>
@@ -1657,6 +1679,10 @@
       const trips = getMergedTrips();
       pane.innerHTML = `
         <div class="hub-wrap">
+          <div class="hub-switch-seg">
+            <span class="active">✈️ 여행</span>
+            <a href="https://paraneye-bong.github.io/Group_Split/">🧾 모임</a>
+          </div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
             <div>
               <div style="font-size:18px;font-weight:800;">내 여행 허브</div>
@@ -1839,7 +1865,12 @@
     function openTripSwitcher() {
       if (!state.isAdmin) return;
       const trips = getMergedTrips();
-      document.getElementById('trip-switcher-list').innerHTML = trips.map(t => `
+      document.getElementById('trip-switcher-list').innerHTML = `
+        <div class="hub-switch-seg">
+          <a href="./" class="active">✈️ 여행 허브</a>
+          <a href="https://paraneye-bong.github.io/Group_Split/">🧾 모임 허브</a>
+        </div>
+      ` + trips.map(t => `
         <div class="card" style="padding:11px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-color:${t.slug===state.slug?'var(--accent)':'var(--border)'};background:${t.slug===state.slug?'var(--accent-soft)':'var(--card-sub)'};">
           <a href="?trip=${encodeURIComponent(t.slug)}" style="min-width:0;flex:1;">
             <div style="font-size:13px;font-weight:700;">${esc(cleanHubTitle(t.title))}${!t.isStatic ? ' <span style="font-size:10px;padding:1px 5px;border-radius:4px;background:var(--warm-bg);color:var(--warm-text);">수기</span>' : ''}</div>
