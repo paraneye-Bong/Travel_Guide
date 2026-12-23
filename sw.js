@@ -1,4 +1,4 @@
-const CACHE_NAME = 'travel-guide-v1.5.1';
+const CACHE_NAME = 'travel-guide-v1.5.2';
 const AUDIO_CACHE_NAME = 'travel-guide-audio-v1';
 const CORE_ASSETS = [
   './',
@@ -50,9 +50,9 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // 앱 셸 & 여행 JSON: 네트워크 우선 후 오프라인 시 캐시 폴백 (항상 최신 일정 반영 + 오프라인 보장)
+  // 앱 셸 & 여행 JSON: 네트워크 우선(HTTP 캐시 우회) 후 오프라인 시 캐시 폴백 (항상 최신 일정 반영 + 오프라인 보장)
   event.respondWith(
-    fetch(req).then(res => {
+    fetch(req, { cache: 'no-cache' }).then(res => {
       if (res && res.status === 200) {
         const clone = res.clone();
         caches.open(CACHE_NAME).then(c => c.put(req, clone));

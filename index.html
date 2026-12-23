@@ -2360,7 +2360,7 @@
     // 현장 오디오 도슨트 플레이어 & 오프라인 캐시 관리
     // =========================================================================
     const AUDIO_CACHE_NAME = 'travel-guide-audio-v1';
-    const AUDIO_SPEEDS = [1.0, 1.15, 1.25];
+    const AUDIO_SPEEDS = [0.85, 1.0, 1.15, 1.25];
     const audioEl = new Audio();
     audioEl.preload = 'metadata';
 
@@ -2383,7 +2383,7 @@
       isPlaying: false,
       isLoading: false,
       autoPause: true,
-      speedIdx: 0,
+      speedIdx: 1,
       volume: (() => {
         try {
           if (!isDesktopVolumeDevice()) return 1;
