@@ -1,4 +1,5 @@
-const CACHE_NAME = 'travel-guide-v1.4.10';
+const CACHE_NAME = 'travel-guide-v1.5.0';
+const AUDIO_CACHE_NAME = 'travel-guide-audio-v1';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -17,7 +18,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+      Promise.all(keys.filter(k => k !== CACHE_NAME && k !== AUDIO_CACHE_NAME).map(k => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
@@ -27,6 +28,16 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
+  // 오디오 가이드 파일: 오프라인 캐시 우선 (앱 업데이트 시에도 유지)
+  if (url.pathname.endsWith('.mp3')) {
+    event.respondWith(
+      caches.open(AUDIO_CACHE_NAME).then(cache =>
+        cache.match(req.url).then(cached => cached || fetch(req))
+      )
+    );
+    return;
+  }
+
   // 외부 지도 타일은 네트워크 우선(실패 시 캐시)
   if (url.hostname.includes('tiles.openfreemap.org') || url.hostname.includes('unpkg.com')) {
     event.respondWith(

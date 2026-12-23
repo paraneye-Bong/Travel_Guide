@@ -327,6 +327,11 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       overflow: hidden;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .guide-acc.audio-active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
     }
     .guide-acc summary {
       padding: 11px 13px;
@@ -337,6 +342,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
     }
     .guide-acc summary::-webkit-details-marker { display: none; }
     .guide-acc-body {
@@ -346,6 +352,267 @@
       border-top: 1px solid var(--border-soft);
       white-space: pre-line;
       line-height: 1.65;
+    }
+
+    /* 현장 오디오 도슨트 플레이어 */
+    .audio-player-box {
+      background: #F7FAF8;
+      border-bottom: 1px solid #DCE5E0;
+      padding: 11px 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .secondary-pane .audio-player-box {
+      border: 1px solid #DCE5E0;
+      border-radius: 14px;
+      position: sticky;
+      top: 0;
+      z-index: 4;
+    }
+    .audio-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+    .audio-step-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .audio-step-title {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .audio-eq {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 13px;
+      flex-shrink: 0;
+    }
+    @keyframes tgEqBar { 0%, 100% { transform: scaleY(0.32); } 50% { transform: scaleY(1); } }
+    .audio-eq span {
+      width: 2.5px;
+      height: 12px;
+      border-radius: 2px;
+      background: var(--accent);
+      transform-origin: bottom;
+      animation: tgEqBar 0.8s ease-in-out infinite;
+    }
+    .audio-eq span:nth-child(2) { height: 14px; animation-delay: 0.2s; }
+    .audio-eq span:nth-child(3) { height: 10px; animation-delay: 0.4s; }
+    .audio-eq.paused span { animation: none; transform: scaleY(0.32); }
+    .audio-seek-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .audio-time {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--text-sub);
+      min-width: 32px;
+      font-variant-numeric: tabular-nums;
+    }
+    .audio-time.right { text-align: right; color: var(--text-muted); }
+    .audio-range {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 5px;
+      border-radius: 999px;
+      background: #DCE5E0;
+      outline: none;
+      cursor: pointer;
+    }
+    .audio-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #fff;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.24);
+    }
+    .audio-ctrl-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .audio-ctrl-center {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .audio-pill-btn {
+      border: 1px solid #D8E2DC;
+      background: #fff;
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .audio-pill-btn.on {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .audio-pill-btn.saved {
+      background: var(--accent-soft);
+      border-color: #C7D9CF;
+      color: var(--accent);
+      cursor: default;
+    }
+    .audio-icon-btn {
+      width: 32px;
+      height: 32px;
+      border: none;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .audio-icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .audio-rew-btn {
+      height: 32px;
+      padding: 0 9px;
+      border: none;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .audio-play-btn {
+      width: 40px;
+      height: 40px;
+      border: none;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(47, 91, 76, 0.28);
+    }
+    /* PC(마우스/트랙패드) 전용 볼륨 컨트롤 — 스마트폰·폴드7 숨김 */
+    .audio-vol-wrap {
+      display: none;
+      align-items: center;
+      gap: 7px;
+      padding-top: 2px;
+      border-top: 1px dashed #DCE5E0;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .audio-vol-wrap { display: flex; }
+    }
+    .audio-vol-btn {
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      font-size: 13px;
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .audio-vol-range {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      max-width: 150px;
+      height: 4px;
+      border-radius: 999px;
+      background: #DCE5E0;
+      outline: none;
+      cursor: pointer;
+    }
+    .audio-vol-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #fff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.22);
+    }
+    .audio-vol-pct {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      min-width: 32px;
+      font-variant-numeric: tabular-nums;
+    }
+    .audio-next-banner {
+      background: var(--warm-bg);
+      border: 1px solid #EADBC7;
+      border-radius: 11px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .guide-sec-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--pill-bg);
+      color: var(--text-sub);
+      flex-shrink: 0;
+    }
+    .guide-acc.audio-active .guide-sec-num {
+      background: var(--accent);
+      color: #fff;
+    }
+    .guide-sec-play {
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .guide-sec-play.playing {
+      background: var(--accent);
+      color: #fff;
     }
 
     /* 하단 플로팅 Segmented Control */
@@ -726,6 +993,7 @@
           <button class="close-x" onclick="closeGuideModal()">✕</button>
         </div>
       </div>
+      <div id="guide-modal-player" style="display:none;flex-shrink:0;"></div>
       <div id="guide-modal-body" class="sheet-body"></div>
     </div>
   </div>
@@ -1633,6 +1901,7 @@
         document.getElementById('bottom-dock').style.display = '';
         document.getElementById('main-layout').classList.add('split-ready');
         render();
+        refreshAudioCacheStatus();
         if (isCloudMode()) {
           if (needBgMetaSync) {
             callGas({ action: 'getTripMeta', tripId: state.slug }).then(mRes => {
@@ -2087,6 +2356,585 @@
     }
     function closeTaxi() { document.getElementById('taxi-screen').classList.remove('open'); }
 
+    // =========================================================================
+    // 현장 오디오 도슨트 플레이어 & 오프라인 캐시 관리
+    // =========================================================================
+    const AUDIO_CACHE_NAME = 'travel-guide-audio-v1';
+    const AUDIO_SPEEDS = [1.0, 1.15, 1.25];
+    const audioEl = new Audio();
+    audioEl.preload = 'metadata';
+
+    const audioState = {
+      spotId: null,
+      stepIdx: 0,
+      isPlaying: false,
+      isLoading: false,
+      autoPause: true,
+      speedIdx: 0,
+      volume: (() => {
+        try {
+          const v = Number(localStorage.getItem('tg_audio_vol'));
+          return Number.isFinite(v) && v >= 0 && v <= 1 ? v : 1;
+        } catch { return 1; }
+      })(),
+      muted: false,
+      stepEndedPrompt: false,
+      currentTime: 0,
+      duration: 0,
+      blobUrl: null,
+      loadedSrc: null,
+      cachedUrls: new Set(),
+      downloadingKey: null, // 'trip' | 'spot:<id>' | null
+      downloadDone: 0,
+      downloadTotal: 0
+    };
+    audioEl.volume = audioState.volume;
+
+    function resolveAudioUrl(url) {
+      if (!url) return '';
+      try { return new URL(url, window.location.href).href; } catch { return url; }
+    }
+    function fmtAudioTime(sec) {
+      const s = Math.max(0, Math.floor(Number(sec) || 0));
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    }
+    function fmtAudioMb(bytes) {
+      const mb = (Number(bytes) || 0) / (1024 * 1024);
+      return mb < 0.1 ? `${Math.max(1, Math.round((Number(bytes) || 0) / 1024))}KB` : `${mb.toFixed(1)}MB`;
+    }
+    function getSpotAudioSteps(spot) {
+      if (!spot?.guide?.sections) return [];
+      const steps = [];
+      spot.guide.sections.forEach((sec, secIdx) => {
+        if (sec?.audio?.url) {
+          steps.push({
+            secIdx,
+            title: sec.title || `스텝 ${steps.length + 1}`,
+            url: sec.audio.url,
+            absUrl: resolveAudioUrl(sec.audio.url),
+            duration: Number(sec.audio.duration) || 0,
+            sizeBytes: Number(sec.audio.sizeBytes) || 0
+          });
+        }
+      });
+      return steps;
+    }
+    function hasSpotAudio(spot) { return getSpotAudioSteps(spot).length > 0; }
+    function getSpotAudioMeta(spot) {
+      const steps = getSpotAudioSteps(spot);
+      const totalSec = steps.reduce((a, b) => a + b.duration, 0);
+      const totalBytes = steps.reduce((a, b) => a + b.sizeBytes, 0);
+      return { steps, count: steps.length, totalSec, totalBytes };
+    }
+    function getTripAudioSummary() {
+      const spots = allSpots().filter(s => hasSpotAudio(s));
+      const files = [];
+      let totalBytes = 0;
+      let totalSec = 0;
+      spots.forEach(sp => {
+        getSpotAudioSteps(sp).forEach(st => {
+          files.push(st.absUrl);
+          totalBytes += st.sizeBytes;
+          totalSec += st.duration;
+        });
+      });
+      const uniqueUrls = [...new Set(files)];
+      const cachedCount = uniqueUrls.filter(u => audioState.cachedUrls.has(u)).length;
+      return {
+        spotCount: spots.length,
+        fileCount: uniqueUrls.length,
+        urls: uniqueUrls,
+        totalBytes,
+        totalSec,
+        cachedCount,
+        allCached: uniqueUrls.length > 0 && cachedCount >= uniqueUrls.length
+      };
+    }
+    function isSpotAudioCached(spot) {
+      const steps = getSpotAudioSteps(spot);
+      return steps.length > 0 && steps.every(st => audioState.cachedUrls.has(st.absUrl));
+    }
+    async function refreshAudioCacheStatus() {
+      if (!('caches' in window)) return;
+      try {
+        const cache = await caches.open(AUDIO_CACHE_NAME);
+        const keys = await cache.keys();
+        audioState.cachedUrls = new Set(keys.map(k => k.url));
+        syncAudioGuideContainers();
+        if (state.tab === 'info') render();
+      } catch {}
+    }
+    async function cacheAudioUrlsBatch(urls, scopeKey, doneMsg) {
+      if (!('caches' in window)) {
+        showToast('이 브라우저에서는 오프라인 저장을 지원하지 않습니다');
+        return;
+      }
+      if (!urls.length || audioState.downloadingKey) return;
+      if (!navigator.onLine) {
+        showToast('오프라인 상태입니다. 와이파이 연결 후 저장해 주세요');
+        return;
+      }
+      audioState.downloadingKey = scopeKey;
+      audioState.downloadDone = 0;
+      audioState.downloadTotal = urls.length;
+      syncAudioGuideContainers();
+      if (state.tab === 'info') render();
+
+      try {
+        const cache = await caches.open(AUDIO_CACHE_NAME);
+        let okCount = 0;
+        for (const u of urls) {
+          const existing = await cache.match(u);
+          if (!existing) {
+            const res = await fetch(u, { cache: 'no-cache' });
+            if (res.ok) {
+              await cache.put(u, res.clone());
+              audioState.cachedUrls.add(u);
+              okCount++;
+            }
+          } else {
+            audioState.cachedUrls.add(u);
+            okCount++;
+          }
+          audioState.downloadDone++;
+          syncAudioGuideContainers();
+          if (state.tab === 'info') render();
+        }
+        showToast(okCount === urls.length ? doneMsg : `일부 저장 완료 (${okCount}/${urls.length})`);
+      } catch {
+        showToast('오디오 저장 중 네트워크 오류가 발생했습니다');
+      } finally {
+        audioState.downloadingKey = null;
+        await refreshAudioCacheStatus();
+      }
+    }
+    async function downloadSpotAudioOffline(spotId) {
+      const spot = allSpots().find(s => s.id === spotId);
+      if (!spot) return;
+      const urls = getSpotAudioSteps(spot).map(st => st.absUrl);
+      await cacheAudioUrlsBatch(urls, `spot:${spotId}`, `${spot.name} 오디오 오프라인 저장 완료`);
+    }
+    async function downloadTripAudioOffline() {
+      const sum = getTripAudioSummary();
+      await cacheAudioUrlsBatch(sum.urls, 'trip', `여행 오디오 ${sum.fileCount}트랙 오프라인 저장 완료`);
+    }
+    async function clearTripAudioOffline() {
+      if (!('caches' in window)) return;
+      const sum = getTripAudioSummary();
+      try {
+        const cache = await caches.open(AUDIO_CACHE_NAME);
+        for (const u of sum.urls) {
+          await cache.delete(u);
+          audioState.cachedUrls.delete(u);
+        }
+        showToast('저장된 여행 오디오 캐시를 비웠습니다');
+        await refreshAudioCacheStatus();
+      } catch {
+        showToast('캐시 삭제에 실패했습니다');
+      }
+    }
+    function buildAudioOfflineInfoCardHtml() {
+      const sum = getTripAudioSummary();
+      if (!sum.fileCount) return '';
+      const isBusy = audioState.downloadingKey === 'trip';
+      const isOtherBusy = Boolean(audioState.downloadingKey && !isBusy);
+      const totalMin = Math.max(1, Math.round(sum.totalSec / 60));
+      let actionHtml = '';
+      if (isBusy) {
+        actionHtml = `<button class="act-btn act-guide is-loading" style="margin-left:0;" disabled><span class="btn-spinner"></span>저장 중 (${audioState.downloadDone}/${audioState.downloadTotal})</button>`;
+      } else if (sum.allCached) {
+        actionHtml = `
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span class="audio-pill-btn saved">✓ 전체 오프라인 저장됨 (${sum.fileCount}트랙)</span>
+            <button class="btn-chip" style="color:var(--danger);background:var(--danger-soft);" onclick="clearTripAudioOffline()">캐시 비우기</button>
+          </div>
+        `;
+      } else {
+        actionHtml = `
+          <button class="act-btn act-guide" style="margin-left:0;" ${isOtherBusy ? 'disabled' : ''} onclick="downloadTripAudioOffline()">
+            📥 여행 오디오 전체 저장 (${sum.spotCount}곳 · ${fmtAudioMb(sum.totalBytes)})
+          </button>
+        `;
+      }
+      return `
+        <section class="card" style="display:flex;flex-direction:column;gap:8px;background:#F7FAF8;border-color:#DCE5E0;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div style="font-size:12px;font-weight:700;color:var(--accent);">🎧 현장 오디오 가이드 오프라인 저장</div>
+            <span style="font-size:11px;color:var(--text-muted);">총 ${totalMin}분 · ${sum.cachedCount}/${sum.fileCount}</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-sub);line-height:1.5;">
+            출국 전 와이파이에서 미리 저장해 두면 해외 실내·데이터 음영지역에서도 버퍼링 없이 바로 들을 수 있습니다.
+          </div>
+          <div>${actionHtml}</div>
+        </section>
+      `;
+    }
+
+    function updateMediaSession(spot, step, stepIdx, totalSteps) {
+      if (!('mediaSession' in navigator) || !spot || !step) return;
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: `${String(stepIdx + 1).padStart(2, '0')}. ${step.title}`,
+          artist: `${spot.name} 오디오 가이드`,
+          album: tripData?.title || '여행 안내',
+          artwork: [
+            { src: resolveAudioUrl('./assets/icon-192.png'), sizes: '192x192', type: 'image/png' }
+          ]
+        });
+        navigator.mediaSession.setActionHandler('play', () => toggleAudioPlay(spot.id));
+        navigator.mediaSession.setActionHandler('pause', () => { audioEl.pause(); });
+        navigator.mediaSession.setActionHandler('previoustrack', stepIdx > 0 ? () => selectAudioStep(spot.id, stepIdx - 1, true) : null);
+        navigator.mediaSession.setActionHandler('nexttrack', stepIdx < totalSteps - 1 ? () => selectAudioStep(spot.id, stepIdx + 1, true) : null);
+        navigator.mediaSession.setActionHandler('seekbackward', () => rewindAudio(10));
+        navigator.mediaSession.setActionHandler('seekforward', () => {
+          audioEl.currentTime = Math.min(audioEl.duration || step.duration || 0, audioEl.currentTime + 10);
+        });
+      } catch {}
+    }
+
+    async function prepareAudioSource(absUrl) {
+      if (audioState.loadedSrc === absUrl && audioEl.src) return;
+      if (audioState.blobUrl) {
+        URL.revokeObjectURL(audioState.blobUrl);
+        audioState.blobUrl = null;
+      }
+      let srcToUse = absUrl;
+      if ('caches' in window) {
+        try {
+          const cache = await caches.open(AUDIO_CACHE_NAME);
+          const cached = await cache.match(absUrl);
+          if (cached) {
+            const blob = await cached.blob();
+            audioState.blobUrl = URL.createObjectURL(blob);
+            srcToUse = audioState.blobUrl;
+            audioState.cachedUrls.add(absUrl);
+          } else if (navigator.onLine) {
+            // 스트리밍 재생 시 백그라운드 자동 캐시
+            fetch(absUrl).then(r => {
+              if (r && r.ok) {
+                cache.put(absUrl, r.clone()).then(() => {
+                  audioState.cachedUrls.add(absUrl);
+                  syncAudioGuideContainers();
+                }).catch(() => {});
+              }
+            }).catch(() => {});
+          }
+        } catch {}
+      }
+      audioEl.src = srcToUse;
+      audioEl.playbackRate = AUDIO_SPEEDS[audioState.speedIdx];
+      audioState.loadedSrc = absUrl;
+    }
+
+    async function selectAudioStep(spotId, stepIdx, autoplay) {
+      const spot = allSpots().find(s => s.id === spotId);
+      if (!spot) return;
+      const steps = getSpotAudioSteps(spot);
+      if (!steps.length || stepIdx < 0 || stepIdx >= steps.length) return;
+      const step = steps[stepIdx];
+
+      audioState.spotId = spotId;
+      audioState.stepIdx = stepIdx;
+      audioState.stepEndedPrompt = false;
+      audioState.currentTime = 0;
+      audioState.duration = step.duration;
+      audioState.isLoading = Boolean(autoplay);
+
+      if (!autoplay) {
+        audioEl.pause();
+        audioState.isPlaying = false;
+      }
+      syncAudioGuideContainers({ openStepSecIdx: step.secIdx });
+
+      try {
+        await prepareAudioSource(step.absUrl);
+        audioEl.currentTime = 0;
+        audioEl.playbackRate = AUDIO_SPEEDS[audioState.speedIdx];
+        updateMediaSession(spot, step, stepIdx, steps.length);
+        if (autoplay) {
+          await audioEl.play();
+          audioState.isPlaying = true;
+        }
+      } catch {
+        audioState.isPlaying = false;
+        showToast(navigator.onLine ? '오디오를 재생할 수 없습니다' : '오프라인 미저장 트랙입니다. 먼저 오프라인 저장을 해주세요');
+      } finally {
+        audioState.isLoading = false;
+        syncAudioGuideContainers();
+      }
+    }
+
+    async function toggleAudioPlay(spotId) {
+      const spot = allSpots().find(s => s.id === spotId);
+      if (!spot) return;
+      const steps = getSpotAudioSteps(spot);
+      if (!steps.length) return;
+
+      if (audioState.spotId !== spotId || !audioState.loadedSrc) {
+        await selectAudioStep(spotId, audioState.spotId === spotId ? audioState.stepIdx : 0, true);
+        return;
+      }
+      if (audioEl.paused) {
+        if (audioEl.ended || (audioEl.duration && audioEl.currentTime >= audioEl.duration - 0.3)) {
+          audioEl.currentTime = 0;
+        }
+        audioState.stepEndedPrompt = false;
+        try {
+          audioEl.playbackRate = AUDIO_SPEEDS[audioState.speedIdx];
+          await audioEl.play();
+          audioState.isPlaying = true;
+        } catch {
+          showToast('오디오 재생을 시작하지 못했습니다');
+        }
+      } else {
+        audioEl.pause();
+        audioState.isPlaying = false;
+      }
+      syncAudioGuideContainers();
+    }
+
+    function seekAudioTo(val) {
+      const t = Number(val) || 0;
+      audioState.currentTime = t;
+      audioState.stepEndedPrompt = false;
+      if (audioState.loadedSrc && Number.isFinite(audioEl.duration)) {
+        audioEl.currentTime = Math.min(t, audioEl.duration);
+      }
+      updateAudioTimeDomOnly();
+    }
+    function rewindAudio(sec) {
+      if (!audioState.loadedSrc) return;
+      audioState.stepEndedPrompt = false;
+      audioEl.currentTime = Math.max(0, (audioEl.currentTime || 0) - sec);
+      audioState.currentTime = audioEl.currentTime;
+      updateAudioTimeDomOnly();
+    }
+    function cycleAudioSpeed() {
+      audioState.speedIdx = (audioState.speedIdx + 1) % AUDIO_SPEEDS.length;
+      audioEl.playbackRate = AUDIO_SPEEDS[audioState.speedIdx];
+      syncAudioGuideContainers();
+    }
+    function toggleAudioAutoPause() {
+      audioState.autoPause = !audioState.autoPause;
+      if (!audioState.autoPause) audioState.stepEndedPrompt = false;
+      syncAudioGuideContainers();
+    }
+    function setAudioVolume(val) {
+      const v = Math.max(0, Math.min(1, Number(val)));
+      audioState.volume = v;
+      audioState.muted = (v === 0);
+      audioEl.volume = v;
+      audioEl.muted = audioState.muted;
+      try { localStorage.setItem('tg_audio_vol', String(v)); } catch {}
+      updateAudioVolumeDomOnly();
+    }
+    function toggleAudioMute() {
+      if (audioState.muted || audioState.volume === 0) {
+        audioState.muted = false;
+        if (audioState.volume === 0) audioState.volume = 0.8;
+      } else {
+        audioState.muted = true;
+      }
+      audioEl.volume = audioState.volume;
+      audioEl.muted = audioState.muted;
+      try { localStorage.setItem('tg_audio_vol', String(audioState.volume)); } catch {}
+      updateAudioVolumeDomOnly();
+    }
+    function updateAudioVolumeDomOnly() {
+      const effVol = audioState.muted ? 0 : audioState.volume;
+      const pct = Math.round(effVol * 100);
+      const icon = effVol === 0 ? '🔇' : (effVol < 0.5 ? '🔉' : '🔊');
+      document.querySelectorAll('.audio-vol-wrap').forEach(wrap => {
+        const btn = wrap.querySelector('.audio-vol-btn');
+        const rng = wrap.querySelector('.audio-vol-range');
+        const pctEl = wrap.querySelector('.audio-vol-pct');
+        if (btn) btn.textContent = icon;
+        if (rng && document.activeElement !== rng) rng.value = effVol;
+        if (pctEl) pctEl.textContent = `${pct}%`;
+      });
+    }
+
+    audioEl.addEventListener('timeupdate', () => {
+      audioState.currentTime = audioEl.currentTime || 0;
+      if (Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
+        audioState.duration = audioEl.duration;
+      }
+      updateAudioTimeDomOnly();
+    });
+    audioEl.addEventListener('loadedmetadata', () => {
+      if (Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
+        audioState.duration = audioEl.duration;
+        updateAudioTimeDomOnly();
+      }
+    });
+    audioEl.addEventListener('play', () => {
+      audioState.isPlaying = true;
+      if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
+      syncAudioGuideContainers();
+    });
+    audioEl.addEventListener('pause', () => {
+      audioState.isPlaying = false;
+      if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
+      syncAudioGuideContainers();
+    });
+    audioEl.addEventListener('ended', () => {
+      audioState.isPlaying = false;
+      const spot = allSpots().find(s => s.id === audioState.spotId);
+      const steps = spot ? getSpotAudioSteps(spot) : [];
+      if (audioState.autoPause) {
+        audioState.stepEndedPrompt = audioState.stepIdx < steps.length - 1;
+        syncAudioGuideContainers();
+      } else if (audioState.stepIdx < steps.length - 1) {
+        selectAudioStep(audioState.spotId, audioState.stepIdx + 1, true);
+      } else {
+        syncAudioGuideContainers();
+      }
+    });
+
+    function updateAudioTimeDomOnly() {
+      document.querySelectorAll('[data-audio-spot]').forEach(box => {
+        if (box.getAttribute('data-audio-spot') !== audioState.spotId) return;
+        const curEl = box.querySelector('.js-audio-cur');
+        const durEl = box.querySelector('.js-audio-dur');
+        const rngEl = box.querySelector('.js-audio-range');
+        const dur = audioState.duration || Number(rngEl?.max) || 0;
+        if (curEl) curEl.textContent = fmtAudioTime(audioState.currentTime);
+        if (durEl && dur > 0) durEl.textContent = fmtAudioTime(dur);
+        if (rngEl && document.activeElement !== rngEl) {
+          if (dur > 0) rngEl.max = dur;
+          rngEl.value = Math.min(audioState.currentTime, dur || audioState.currentTime);
+        }
+      });
+    }
+
+    function buildAudioPlayerHtml(spot) {
+      const meta = getSpotAudioMeta(spot);
+      if (!meta.count) return '';
+      const isThisSpot = audioState.spotId === spot.id;
+      const stepIdx = isThisSpot ? Math.min(audioState.stepIdx, meta.count - 1) : 0;
+      const step = meta.steps[stepIdx];
+      const nextStep = meta.steps[stepIdx + 1] || null;
+      const isPlaying = isThisSpot && audioState.isPlaying;
+      const isLoading = isThisSpot && audioState.isLoading;
+      const curTime = isThisSpot ? audioState.currentTime : 0;
+      const dur = (isThisSpot && audioState.duration > 0) ? audioState.duration : (step.duration || 1);
+      const speed = AUDIO_SPEEDS[audioState.speedIdx];
+
+      const spotKey = `spot:${spot.id}`;
+      const isSavingSpot = audioState.downloadingKey === spotKey || audioState.downloadingKey === 'trip';
+      const cached = isSpotAudioCached(spot);
+      let offlineBtn = '';
+      if (isSavingSpot) {
+        offlineBtn = `<span class="audio-pill-btn saved">저장 중 ${audioState.downloadDone}/${audioState.downloadTotal}</span>`;
+      } else if (cached) {
+        offlineBtn = `<span class="audio-pill-btn saved">✓ 저장됨</span>`;
+      } else {
+        offlineBtn = `<button class="audio-pill-btn" onclick="downloadSpotAudioOffline('${esc(spot.id)}')">📥 저장 (${fmtAudioMb(meta.totalBytes)})</button>`;
+      }
+
+      return `
+        <div class="audio-player-box" data-audio-spot="${esc(spot.id)}">
+          <div class="audio-top-row">
+            <div class="audio-step-label">
+              <span class="audio-eq ${isPlaying ? '' : 'paused'}"><span></span><span></span><span></span></span>
+              <span class="audio-step-title">
+                <span style="color:var(--accent);">${String(stepIdx + 1).padStart(2, '0')}/${String(meta.count).padStart(2, '0')}</span> · ${esc(step.title)}
+              </span>
+            </div>
+            ${offlineBtn}
+          </div>
+          <div class="audio-seek-row">
+            <span class="audio-time js-audio-cur">${fmtAudioTime(curTime)}</span>
+            <input type="range" class="audio-range js-audio-range" min="0" max="${dur}" step="0.5" value="${Math.min(curTime, dur)}" oninput="seekAudioTo(this.value)" />
+            <span class="audio-time right js-audio-dur">${fmtAudioTime(dur)}</span>
+          </div>
+          <div class="audio-ctrl-row">
+            <button class="audio-pill-btn" onclick="cycleAudioSpeed()" style="min-width:44px;text-align:center;">${speed === 1 ? '1.0' : speed}x</button>
+            <div class="audio-ctrl-center">
+              <button class="audio-icon-btn" onclick="selectAudioStep('${esc(spot.id)}', ${stepIdx - 1}, true)" ${stepIdx <= 0 ? 'disabled' : ''} title="이전 스텝">⏮</button>
+              <button class="audio-rew-btn" onclick="rewindAudio(10)" title="10초 뒤로">↺10</button>
+              <button class="audio-play-btn" onclick="toggleAudioPlay('${esc(spot.id)}')" title="${isPlaying ? '일시정지' : '재생'}">
+                ${isLoading ? '<span class="btn-spinner" style="margin:0;"></span>' : (isPlaying ? '⏸' : '▶')}
+              </button>
+              <button class="audio-icon-btn" onclick="selectAudioStep('${esc(spot.id)}', ${stepIdx + 1}, true)" ${stepIdx >= meta.count - 1 ? 'disabled' : ''} title="다음 스텝">⏭</button>
+            </div>
+            <button class="audio-pill-btn ${audioState.autoPause ? 'on' : ''}" onclick="toggleAudioAutoPause()" title="스텝 종료 시 자동 일시정지">
+              스텝 정지 ${audioState.autoPause ? 'ON' : 'OFF'}
+            </button>
+          </div>
+          <div class="audio-vol-wrap">
+            <button type="button" class="audio-vol-btn" onclick="toggleAudioMute()" title="음소거 전환">${(audioState.muted || audioState.volume === 0) ? '🔇' : (audioState.volume < 0.5 ? '🔉' : '🔊')}</button>
+            <input type="range" class="audio-vol-range" min="0" max="1" step="0.05" value="${audioState.muted ? 0 : audioState.volume}" oninput="setAudioVolume(this.value)" aria-label="볼륨 조절" />
+            <span class="audio-vol-pct">${Math.round((audioState.muted ? 0 : audioState.volume) * 100)}%</span>
+          </div>
+          ${isThisSpot && audioState.stepEndedPrompt && nextStep ? `
+            <div class="audio-next-banner">
+              <div style="min-width:0;">
+                <div style="font-size:11px;font-weight:700;color:var(--warm-text);">스텝 ${String(stepIdx + 1).padStart(2, '0')} 완료 · 이동 후 눌러주세요</div>
+                <div style="font-size:11px;color:var(--text-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">다음: ${String(stepIdx + 2).padStart(2, '0')}. ${esc(nextStep.title)}</div>
+              </div>
+              <button class="act-btn act-guide" style="margin-left:0;padding:6px 10px;font-size:11px;flex-shrink:0;" onclick="selectAudioStep('${esc(spot.id)}', ${stepIdx + 1}, true)">▶ 다음 듣기</button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function syncAudioGuideContainers(opts = {}) {
+      // 1) 모바일 바텀시트가 열려 있으면 플레이어 & 섹션 동기화
+      const overlay = document.getElementById('guide-overlay');
+      if (overlay?.classList.contains('open') && state.modalGuideSpotId) {
+        const spot = allSpots().find(s => s.id === state.modalGuideSpotId && s.guide);
+        if (spot) {
+          const playerHost = document.getElementById('guide-modal-player');
+          const bodyHost = document.getElementById('guide-modal-body');
+          const hasAud = hasSpotAudio(spot);
+          playerHost.style.display = hasAud ? '' : 'none';
+          playerHost.innerHTML = hasAud ? buildAudioPlayerHtml(spot) : '';
+          updateGuideSectionStates(bodyHost, spot, opts.openStepSecIdx);
+        }
+      }
+      // 2) 폴드7/PC 2단 우측 패널이 가이드 표시 중이면 동기화
+      if (window.innerWidth >= 640 && (state.tab === 'schedule' || state.tab === 'guides')) {
+        const sec = document.getElementById('secondary-pane');
+        const playerHost = sec?.querySelector('#secondary-audio-player-host');
+        if (playerHost && state.selectedGuideId) {
+          const spot = allSpots().find(s => s.id === state.selectedGuideId && s.guide);
+          if (spot) {
+            playerHost.innerHTML = buildAudioPlayerHtml(spot);
+            updateGuideSectionStates(sec, spot, opts.openStepSecIdx);
+          }
+        }
+      }
+    }
+
+    function updateGuideSectionStates(container, spot, openStepSecIdx) {
+      if (!container || !spot) return;
+      const steps = getSpotAudioSteps(spot);
+      const isThisSpot = audioState.spotId === spot.id;
+      const activeStep = isThisSpot ? steps[audioState.stepIdx] : steps[0];
+      const activeSecIdx = activeStep ? activeStep.secIdx : -1;
+
+      container.querySelectorAll('details.guide-acc[data-sec-idx]').forEach(det => {
+        const secIdx = Number(det.getAttribute('data-sec-idx'));
+        const isAudioSec = det.getAttribute('data-has-audio') === '1';
+        const isActive = isAudioSec && secIdx === activeSecIdx;
+        det.classList.toggle('audio-active', isActive);
+        if (typeof openStepSecIdx === 'number' && isAudioSec) {
+          det.open = (secIdx === openStepSecIdx);
+          if (secIdx === openStepSecIdx) {
+            det.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        }
+        const playBtn = det.querySelector('.guide-sec-play');
+        if (playBtn) {
+          const playingNow = isThisSpot && audioState.isPlaying && secIdx === activeSecIdx;
+          playBtn.classList.toggle('playing', playingNow);
+          playBtn.textContent = playingNow ? '⏸' : '▶';
+        }
+      });
+    }
+
     // 가이드 열기 (일반 스팟 + 대안 후보 planB)
     function openGuide(spotId) {
       const spot = allSpots().find(s => s.id === spotId && s.guide);
@@ -2094,13 +2942,21 @@
       state.selectedGuideId = spotId;
       state.modalGuideSpotId = spotId;
       state.modalGuidePlanB = null;
+      const hasAud = hasSpotAudio(spot);
+      const meta = hasAud ? getSpotAudioMeta(spot) : null;
       if (window.innerWidth >= 640) {
         renderSecondaryPane();
       } else {
-        document.getElementById('guide-modal-title').textContent = `${spot.icon || '📖'} ${spot.name} 가이드`;
-        document.getElementById('guide-modal-sub').textContent = [spot.localName, spot.guide.subtitle].filter(Boolean).join(' · ');
+        document.getElementById('guide-modal-title').textContent = `${hasAud ? '🎧' : (spot.icon || '📖')} ${spot.name} 가이드`;
+        document.getElementById('guide-modal-sub').textContent = [
+          spot.localName,
+          hasAud ? `오디오 ${meta.count}스텝 (${fmtAudioTime(meta.totalSec)})` : spot.guide.subtitle
+        ].filter(Boolean).join(' · ');
         document.getElementById('guide-modal-edit-btn').style.display = state.isAdmin ? '' : 'none';
-        document.getElementById('guide-modal-body').innerHTML = renderGuideSections(spot.guide.sections || []);
+        const playerHost = document.getElementById('guide-modal-player');
+        playerHost.style.display = hasAud ? '' : 'none';
+        playerHost.innerHTML = hasAud ? buildAudioPlayerHtml(spot) : '';
+        document.getElementById('guide-modal-body').innerHTML = renderGuideSections(spot.guide.sections || [], spot.id);
         document.getElementById('guide-overlay').classList.add('open');
       }
     }
@@ -2129,6 +2985,9 @@
         document.getElementById('guide-modal-title').textContent = `💡 ${p.name} 가이드`;
         document.getElementById('guide-modal-sub').textContent = [p.localName, p.guide.subtitle].filter(Boolean).join(' · ');
         document.getElementById('guide-modal-edit-btn').style.display = state.isAdmin ? '' : 'none';
+        const playerHost = document.getElementById('guide-modal-player');
+        playerHost.style.display = 'none';
+        playerHost.innerHTML = '';
         document.getElementById('guide-modal-body').innerHTML = renderGuideSections(p.guide.sections || []);
         document.getElementById('guide-overlay').classList.add('open');
       }
@@ -2145,13 +3004,48 @@
       if (pb) { openPlanBGuideEditor(pb.dayId, pb.idx); return; }
       if (sid) openGuideEditor(sid);
     }
-    function renderGuideSections(sections) {
-      return (sections || []).map((sec, i) => `
-        <details class="guide-acc" ${sec.open ? 'open' : ''}>
-          <summary><span>${i + 1}. ${esc(sec.title)}</span><span style="color:var(--text-muted);">▾</span></summary>
-          <div class="guide-acc-body">${esc(sec.body)}</div>
-        </details>
-      `).join('');
+    function renderGuideSections(sections, spotId) {
+      let audioStepCounter = 0;
+      const spot = spotId ? allSpots().find(s => s.id === spotId) : null;
+      const hasAnyAudio = spot ? hasSpotAudio(spot) : false;
+      const isThisSpot = spotId && audioState.spotId === spotId;
+      const activeStepIdx = isThisSpot ? audioState.stepIdx : 0;
+
+      return (sections || []).map((sec, i) => {
+        if (spotId && sec?.audio?.url) {
+          const stepIdx = audioStepCounter++;
+          const isActive = stepIdx === activeStepIdx;
+          const isPlayingNow = isThisSpot && audioState.isPlaying && stepIdx === activeStepIdx;
+          const openAttr = isThisSpot ? (stepIdx === activeStepIdx ? 'open' : '') : (sec.open ? 'open' : '');
+          return `
+            <details class="guide-acc ${isActive ? 'audio-active' : ''}" data-sec-idx="${i}" data-has-audio="1" ${openAttr}>
+              <summary>
+                <div style="display:flex;align-items:center;gap:7px;min-width:0;flex:1;">
+                  <span class="guide-sec-num">${String(stepIdx + 1).padStart(2, '0')}</span>
+                  <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(sec.title)}</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                  <span class="audio-time" style="min-width:auto;color:var(--text-muted);">${fmtAudioTime(sec.audio.duration)}</span>
+                  <button type="button" class="guide-sec-play ${isPlayingNow ? 'playing' : ''}" onclick="event.preventDefault();event.stopPropagation();${isThisSpot && stepIdx === activeStepIdx ? `toggleAudioPlay('${esc(spotId)}')` : `selectAudioStep('${esc(spotId)}', ${stepIdx}, true)`}" title="이 스텝 재생">${isPlayingNow ? '⏸' : '▶'}</button>
+                </div>
+              </summary>
+              <div class="guide-acc-body">${esc(sec.body)}</div>
+            </details>
+          `;
+        }
+        return `
+          <details class="guide-acc" data-sec-idx="${i}" data-has-audio="0" ${sec.open ? 'open' : ''} style="${hasAnyAudio ? 'background:var(--card-sub);' : ''}">
+            <summary>
+              <span style="display:flex;align-items:center;gap:6px;min-width:0;">
+                ${hasAnyAudio ? '<span style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px;background:var(--warm-bg);color:var(--warm-text);flex-shrink:0;">팁</span>' : ''}
+                <span>${hasAnyAudio ? esc(sec.title) : `${i + 1}. ${esc(sec.title)}`}</span>
+              </span>
+              <span style="color:var(--text-muted);">▾</span>
+            </summary>
+            <div class="guide-acc-body">${esc(sec.body)}</div>
+          </details>
+        `;
+      }).join('');
     }
 
     // 관리자 가이드 추가 / 수정 편집기
@@ -2181,7 +3075,7 @@
       document.getElementById('ge-spot-name').textContent = spot.name;
       document.getElementById('ge-subtitle').value = spot.guide?.subtitle || '';
       state.guideEditorSections = (spot.guide?.sections && spot.guide.sections.length)
-        ? spot.guide.sections.map(s => ({ title: s.title || '', body: s.body || '', open: Boolean(s.open) }))
+        ? spot.guide.sections.map(s => ({ title: s.title || '', body: s.body || '', open: Boolean(s.open), ...(s.audio ? { audio: structuredClone(s.audio) } : {}) }))
         : [{ title: '', body: '', open: true }];
 
       const canRevert = Boolean(rawOrig && rawOrig.guide && spot._guideEdited);
@@ -2256,9 +3150,9 @@
 
       const subtitle = document.getElementById('ge-subtitle').value.trim();
       const cleanedSections = state.guideEditorSections
-        .map((s, i) => ({ title: s.title.trim(), body: s.body.trim(), open: i === 0 }))
+        .map((s, i) => ({ title: s.title.trim(), body: s.body.trim(), open: i === 0, ...(s.audio ? { audio: s.audio } : {}) }))
         .filter(s => s.title || s.body)
-        .map((s, i) => ({ title: s.title || `안내 ${i + 1}`, body: s.body, open: i === 0 }));
+        .map((s, i) => ({ title: s.title || `안내 ${i + 1}`, body: s.body, open: i === 0, ...(s.audio ? { audio: s.audio } : {}) }));
       const newGuide = cleanedSections.length ? { subtitle, sections: cleanedSections } : null;
 
       let spotId = '';
@@ -2508,7 +3402,14 @@
           <div class="spot-actions">
             <a class="act-btn act-map" href="${esc(resolveSpotMapUrl(s))}" target="_blank" rel="noopener">🗺️ 지도</a>
             <button class="act-btn act-taxi" onclick="openTaxiBySpot('${esc(s.id)}')">💬 현지어</button>
-            ${s.guide ? `<button class="act-btn act-guide" onclick="openGuide('${esc(s.id)}')">📖 가이드</button>` : ''}
+            ${s.guide ? (() => {
+              const am = getSpotAudioMeta(s);
+              if (am.count) {
+                const mins = Math.max(1, Math.round(am.totalSec / 60));
+                return `<button class="act-btn act-guide" onclick="openGuide('${esc(s.id)}')">🎧 가이드 <span style="font-size:10px;font-weight:600;padding:1px 5px;border-radius:999px;background:rgba(255,255,255,0.22);">${mins}분</span></button>`;
+              }
+              return `<button class="act-btn act-guide" onclick="openGuide('${esc(s.id)}')">📖 가이드</button>`;
+            })() : ''}
           </div>
           ${inlineAltHtml}
         </article>
@@ -3083,6 +3984,7 @@
     function buildTipsHtml() {
       const { checks } = loadTripState();
       return `
+        ${buildAudioOfflineInfoCardHtml()}
         <section class="card" style="display:flex;flex-direction:column;gap:8px;">
           <div style="font-size:12px;font-weight:700;color:var(--accent);">✅ 사전 준비 체크리스트</div>
           ${tripData.checklist.map(c => {
@@ -4519,17 +5421,20 @@
         sec.innerHTML = `<div style="font-size:12px;color:var(--text-muted);text-align:center;padding:24px;">이 일차에 등록된 가이드가 없습니다.</div>`;
         return;
       }
+      const hasAud = hasSpotAudio(spot);
+      const am = hasAud ? getSpotAudioMeta(spot) : null;
       sec.innerHTML = `
         <div style="display:flex;flex-direction:column;gap:10px;">
           <div style="padding-bottom:10px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
             <div style="min-width:0;">
-              <div style="font-size:11px;font-weight:700;color:var(--accent);">📖 가이드</div>
+              <div style="font-size:11px;font-weight:700;color:var(--accent);">${hasAud ? `🎧 오디오 가이드 · ${am.count}스텝 (${fmtAudioTime(am.totalSec)})` : '📖 가이드'}</div>
               <div style="font-size:16px;font-weight:800;margin-top:2px;">${esc(spot.icon || '📖')} ${esc(spot.name)}</div>
               <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${esc([spot.localName, spot.guide.subtitle].filter(Boolean).join(' · '))}</div>
             </div>
             ${state.isAdmin ? `<button class="btn-chip accent" style="flex-shrink:0;" onclick="openGuideEditor('${esc(spot.id)}')">✏️ 편집</button>` : ''}
           </div>
-          ${renderGuideSections(spot.guide.sections)}
+          ${hasAud ? `<div id="secondary-audio-player-host">${buildAudioPlayerHtml(spot)}</div>` : ''}
+          ${renderGuideSections(spot.guide.sections, spot.id)}
         </div>
       `;
     }
