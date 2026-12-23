@@ -2364,6 +2364,19 @@
     const audioEl = new Audio();
     audioEl.preload = 'metadata';
 
+    function isDesktopVolumeDevice() {
+      return Boolean(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+    }
+    function applyAudioVolume() {
+      if (!isDesktopVolumeDevice()) {
+        audioEl.volume = 1;
+        audioEl.muted = false;
+        return;
+      }
+      audioEl.volume = audioState.volume;
+      audioEl.muted = audioState.muted;
+    }
+
     const audioState = {
       spotId: null,
       stepIdx: 0,
@@ -2373,8 +2386,11 @@
       speedIdx: 0,
       volume: (() => {
         try {
-          const v = Number(localStorage.getItem('tg_audio_vol'));
-          return Number.isFinite(v) && v >= 0 && v <= 1 ? v : 1;
+          if (!isDesktopVolumeDevice()) return 1;
+          const raw = localStorage.getItem('tg_audio_vol');
+          if (raw === null || raw === '') return 1;
+          const v = Number(raw);
+          return Number.isFinite(v) && v > 0 && v <= 1 ? v : 1;
         } catch { return 1; }
       })(),
       muted: false,
@@ -2388,7 +2404,7 @@
       downloadDone: 0,
       downloadTotal: 0
     };
-    audioEl.volume = audioState.volume;
+    applyAudioVolume();
 
     function resolveAudioUrl(url) {
       if (!url) return '';
@@ -2650,6 +2666,7 @@
         await prepareAudioSource(step.absUrl);
         audioEl.currentTime = 0;
         audioEl.playbackRate = AUDIO_SPEEDS[audioState.speedIdx];
+        applyAudioVolume();
         updateMediaSession(spot, step, stepIdx, steps.length);
         if (autoplay) {
           await audioEl.play();
@@ -2681,6 +2698,7 @@
         audioState.stepEndedPrompt = false;
         try {
           audioEl.playbackRate = AUDIO_SPEEDS[audioState.speedIdx];
+          applyAudioVolume();
           await audioEl.play();
           audioState.isPlaying = true;
         } catch {
