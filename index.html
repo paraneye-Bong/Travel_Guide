@@ -1232,6 +1232,10 @@
           <input id="exp-receipt-input" type="file" accept="image/*" style="display:none;" onchange="onExpReceiptFileChange(event)" />
           <div id="exp-receipt-box"></div>
         </div>
+        <div>
+          <label class="field-label">메모 · 메뉴 내역 (선택 · 줄바꿈 가능)</label>
+          <textarea id="exp-memo" rows="3" placeholder="예: 샤오롱바오 x1 250&#10;동파육 x1 580" class="field-input" style="resize:vertical;min-height:66px;line-height:1.45;font-family:inherit;"></textarea>
+        </div>
         <button id="exp-save-btn" class="btn-primary" onclick="saveExpense()">저장</button>
       </div>
     </div>
@@ -1446,6 +1450,9 @@
       expReceiptPreview: '',
       expReceiptSizeKb: 0,
       expRemoveReceipt: false,
+      expReceiptAiBusy: false,
+      expReceiptAiMsg: '',
+      expReceiptAiType: '',
       depMembers: [],
       depMembersInited: false,
       calcCurrency: 'TWD',
@@ -4228,11 +4235,11 @@
       }
 
       rows.push(['[지출 내역]']);
-      rows.push(['날짜', '카테고리', '항목명', '결제자', '결제수단', '참여자', '화폐', '금액', '적용환율(KRW)', '원화환산(KRW)']);
+      rows.push(['날짜', '카테고리', '항목명', '결제자', '결제수단', '참여자', '화폐', '금액', '적용환율(KRW)', '원화환산(KRW)', '메모']);
       [...expenses].sort((a, b) => (a.date || '').localeCompare(b.date || '')).forEach(e => {
         const rate = e.currency === 'KRW' ? 1 : Number(getCurrencyStats(e.currency).avgRate.toFixed(2));
         const partsStr = (Array.isArray(e.participants) && e.participants.length) ? e.participants.join('/') : '전체';
-        rows.push([e.date, e.cat, e.title, e.payer || '공금', e.pay, partsStr, e.currency, e.amount, rate, Math.round(toKrw(e.amount, e.currency))]);
+        rows.push([e.date, e.cat, e.title, e.payer || '공금', e.pay, partsStr, e.currency, e.amount, rate, Math.round(toKrw(e.amount, e.currency)), e.memo || '']);
       });
       rows.push([]);
 
@@ -4391,6 +4398,7 @@
                         ${isPartial ? `<span style="padding:0 5px;border-radius:4px;background:var(--accent-soft);color:var(--accent);font-weight:600;">${e.participants.length}명</span>` : ''}
                         ${e.receiptFileId ? `<button type="button" onclick="event.stopPropagation();openReceiptViewer('${esc(e.receiptFileId)}','${esc(e.title)}','${esc(formatDateKr(e.date))}')" style="border:1px solid #C7DCD2;background:var(--accent-soft);color:var(--accent);font-size:10.5px;font-weight:700;padding:0 6px;border-radius:5px;cursor:pointer;">🧾 영수증</button>` : ''}
                       </div>
+                      ${e.memo ? `<div style="font-size:11px;color:var(--text-sub);margin-top:4px;padding:4px 7px;border-radius:7px;background:var(--card-sub);border:1px solid var(--border-soft);white-space:pre-line;line-height:1.4;word-break:break-word;">${esc(e.memo)}</div>` : ''}
                     </div>
                     <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
                       <div style="text-align:right;">
@@ -4577,6 +4585,7 @@
                       ${payer !== '공금' ? `<span style="padding:0 5px;border-radius:4px;background:var(--warm-bg);color:var(--warm-text);font-weight:700;">${esc(payer)} 결제</span>` : ''}
                       ${e.receiptFileId ? `<button type="button" onclick="event.stopPropagation();openReceiptViewer('${esc(e.receiptFileId)}','${esc(e.title)}','${esc(formatDateKr(e.date))}')" style="border:1px solid #C7DCD2;background:var(--accent-soft);color:var(--accent);font-size:10.5px;font-weight:700;padding:0 6px;border-radius:5px;cursor:pointer;">🧾 영수증</button>` : ''}
                     </div>
+                    ${e.memo ? `<div style="font-size:11px;color:var(--text-sub);margin-top:4px;padding:4px 7px;border-radius:7px;background:#fff;border:1px solid var(--border-soft);white-space:pre-line;line-height:1.4;word-break:break-word;">${esc(e.memo)}</div>` : ''}
                   </div>
                   <div style="text-align:right;flex-shrink:0;">
                     <div style="font-size:13px;font-weight:700;">${e.currency === 'KRW' ? `₩${fmtNum(e.amount)}` : `${fmtAmt(e.amount)} ${esc(e.currency)}`}</div>
@@ -4945,6 +4954,7 @@
         document.getElementById('exp-cat').value = item.cat;
         document.getElementById('exp-title').value = item.title;
         document.getElementById('exp-amount').value = item.amount;
+        document.getElementById('exp-memo').value = item.memo || '';
         state.expCurrency = item.currency;
         state.expPayer = item.payer || '공금';
         state.expPartsTouched = true;
@@ -4957,6 +4967,9 @@
         state.expReceiptPreview = '';
         state.expReceiptSizeKb = 0;
         state.expRemoveReceipt = false;
+        state.expReceiptAiBusy = false;
+        state.expReceiptAiMsg = '';
+        state.expReceiptAiType = '';
       } else {
         document.getElementById('exp-sheet-title').textContent = '+ 새 지출 기록';
         document.getElementById('exp-save-btn').textContent = '저장';
@@ -4965,6 +4978,7 @@
         document.getElementById('exp-cat').value = cats[0]?.name || '기타';
         document.getElementById('exp-title').value = '';
         document.getElementById('exp-amount').value = '';
+        document.getElementById('exp-memo').value = '';
         state.expCurrency = tripData.currencies[0]?.code || 'KRW';
         const totalPool = ts.deposits.reduce((s, d) => s + Number(d.amountKrw || 0), 0);
         const defTreasurer = ts.members.some(m => m.name === ts.treasurer) ? ts.treasurer : (ts.members[0]?.name || '공금');
@@ -4977,6 +4991,9 @@
         state.expReceiptPreview = '';
         state.expReceiptSizeKb = 0;
         state.expRemoveReceipt = false;
+        state.expReceiptAiBusy = false;
+        state.expReceiptAiMsg = '';
+        state.expReceiptAiType = '';
       }
       const rInp = document.getElementById('exp-receipt-input');
       if (rInp) rInp.value = '';
@@ -5004,6 +5021,9 @@
       state.expReceiptBase64 = '';
       state.expReceiptPreview = '';
       state.expReceiptSizeKb = 0;
+      state.expReceiptAiBusy = false;
+      state.expReceiptAiMsg = '';
+      state.expReceiptAiType = '';
       const inp = document.getElementById('exp-receipt-input');
       if (inp) inp.value = '';
       renderExpReceiptBox();
@@ -5052,9 +5072,101 @@
         state.expReceiptPreview = out.dataUrl;
         state.expReceiptSizeKb = out.sizeKb;
         state.expRemoveReceipt = false;
+        state.expReceiptAiMsg = '';
+        state.expReceiptAiType = '';
         renderExpReceiptBox();
       } catch (err) {
         showToast(err.message || '사진 처리에 실패했습니다');
+        renderExpReceiptBox();
+      }
+    }
+    async function analyzeExpReceipt() {
+      if (state.isBusy || state.expReceiptAiBusy) return;
+      if (!state.expReceiptBase64) {
+        showToast('인식할 영수증 사진을 먼저 선택해 주세요');
+        return;
+      }
+      if (!isCloudMode()) {
+        showToast('영수증 AI 인식은 클라우드 연결 상태에서만 지원됩니다');
+        return;
+      }
+      if (!navigator.onLine) {
+        state.expReceiptAiType = 'error';
+        state.expReceiptAiMsg = '오프라인 상태입니다. 금액과 내역을 직접 입력해 저장해 주세요.';
+        renderExpReceiptBox();
+        showToast('오프라인 상태에서는 영수증 인식을 사용할 수 없습니다');
+        return;
+      }
+
+      state.expReceiptAiBusy = true;
+      state.expReceiptAiMsg = '';
+      state.expReceiptAiType = '';
+      renderExpReceiptBox();
+
+      try {
+        const currencies = [...tripData.currencies.map(c => c.code), 'KRW'];
+        const categories = loadGlobalCategories().map(c => c.name);
+        const res = await callGas({
+          action: 'analyzeReceipt',
+          tripId: state.slug,
+          token: getAdminToken(),
+          imageBase64: state.expReceiptBase64,
+          mimeType: 'image/jpeg',
+          currencies,
+          categories
+        });
+        const r = res.result || {};
+        let filled = 0;
+
+        // 영수증에서 확인된 항목만 반영 (없거나 불확실한 항목은 현재 값·디폴트 그대로 유지)
+        if (r.date && /^\d{4}-\d{2}-\d{2}$/.test(r.date)) {
+          document.getElementById('exp-date').value = r.date;
+          onExpDateChange();
+          filled++;
+        }
+        if (r.title) {
+          document.getElementById('exp-title').value = r.title;
+          filled++;
+        }
+        if (r.currency && currencies.includes(r.currency)) {
+          state.expCurrency = r.currency;
+          renderExpCurrencyPills();
+          filled++;
+        }
+        if (Number(r.amount) > 0) {
+          document.getElementById('exp-amount').value = Number(r.amount);
+          updateExpPreview();
+          filled++;
+        }
+        if (r.cat && categories.includes(r.cat)) {
+          document.getElementById('exp-cat').value = r.cat;
+          filled++;
+        }
+        if (r.pay === '현금' || r.pay === '카드') {
+          document.querySelectorAll('input[name="exp-pay"]').forEach(el => { el.checked = (el.value === r.pay); });
+          filled++;
+        }
+        if (r.memo) {
+          document.getElementById('exp-memo').value = r.memo;
+          filled++;
+        }
+
+        if (filled > 0) {
+          state.expReceiptAiType = 'ok';
+          state.expReceiptAiMsg = `✨ ${filled}개 항목 자동 입력됨 — 내용을 확인한 뒤 저장해 주세요.`;
+          showToast(`✨ 영수증 인식 완료 (${filled}개 항목 반영 · 확인 후 저장)`);
+        } else {
+          state.expReceiptAiType = 'error';
+          state.expReceiptAiMsg = '영수증에서 읽을 수 있는 내역을 찾지 못했습니다. 직접 입력해 저장해 주세요.';
+          showToast('영수증 내역을 읽지 못했습니다');
+        }
+      } catch (err) {
+        const msg = err.message || '영수증 인식에 실패했습니다. 직접 입력해 저장해 주세요.';
+        state.expReceiptAiType = 'error';
+        state.expReceiptAiMsg = msg;
+        showToast(msg);
+      } finally {
+        state.expReceiptAiBusy = false;
         renderExpReceiptBox();
       }
     }
@@ -5075,6 +5187,16 @@
       const statusText = hasNew
         ? `새 사진 첨부됨 (${state.expReceiptSizeKb}KB · 저장 시 드라이브 업로드)`
         : '구글 드라이브에 영수증 저장됨';
+      const aiBtnHtml = (hasNew && isCloudMode()) ? `
+        <button type="button" onclick="analyzeExpReceipt()" ${state.expReceiptAiBusy ? 'disabled' : ''} style="width:100%;margin-top:6px;padding:8px 10px;border-radius:9px;border:1px solid #C7DCD2;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;${state.expReceiptAiBusy ? 'opacity:0.75;' : ''}">
+          ${state.expReceiptAiBusy ? `<span class="btn-spinner"></span>영수증 AI 분석 중...` : '✨ 영수증 자동 인식 (금액·메뉴 채우기)'}
+        </button>
+      ` : '';
+      const aiMsgHtml = state.expReceiptAiMsg ? `
+        <div style="margin-top:6px;padding:7px 9px;border-radius:8px;font-size:11.5px;line-height:1.45;font-weight:600;${state.expReceiptAiType === 'ok'
+          ? 'background:var(--accent-soft);color:var(--accent);border:1px solid #CBE0D6;'
+          : 'background:#FDEEEE;color:var(--danger);border:1px solid #F3CECE;'}">${esc(state.expReceiptAiMsg)}</div>
+      ` : '';
       box.innerHTML = `
         <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:11px;background:var(--card-sub);border:1px solid var(--border-soft);">
           <img src="${esc(thumbSrc)}" alt="미리보기" style="width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid var(--border);flex-shrink:0;cursor:pointer;" onclick="${hasExisting && !hasNew ? `openReceiptViewer('${esc(state.expReceiptFileId)}','영수증 미리보기','')` : 'triggerExpReceiptPick()'}" />
@@ -5083,10 +5205,12 @@
             <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${esc(statusText)}</div>
           </div>
           <div style="display:flex;gap:5px;flex-shrink:0;">
-            <button type="button" class="btn-chip" style="padding:5px 8px;font-size:11px;" onclick="triggerExpReceiptPick()">변경</button>
-            <button type="button" class="del-btn" onclick="clearExpReceipt()" title="사진 제거">×</button>
+            <button type="button" class="btn-chip" style="padding:5px 8px;font-size:11px;" ${state.expReceiptAiBusy ? 'disabled' : ''} onclick="triggerExpReceiptPick()">변경</button>
+            <button type="button" class="del-btn" ${state.expReceiptAiBusy ? 'disabled' : ''} onclick="clearExpReceipt()" title="사진 제거">×</button>
           </div>
         </div>
+        ${aiBtnHtml}
+        ${aiMsgHtml}
       `;
     }
     function openReceiptViewer(fileId, title = '영수증', dateLabel = '') {
@@ -5144,6 +5268,7 @@
       const cat = document.getElementById('exp-cat').value;
       const title = document.getElementById('exp-title').value.trim();
       const amount = Number(document.getElementById('exp-amount').value || 0);
+      const memo = document.getElementById('exp-memo').value.replace(/\r\n/g, '\n').trim();
       const pay = document.querySelector('input[name="exp-pay"]:checked').value;
       if (!date || !title || amount <= 0) { showToast('날짜, 항목명, 금액을 입력해 주세요'); return; }
 
@@ -5151,7 +5276,7 @@
       const isEdit = Boolean(state.editingExpenseId);
       const expenseObj = {
         id: state.editingExpenseId || ('e' + Date.now()),
-        date, cat, title, currency: state.expCurrency, amount, pay,
+        date, cat, title, currency: state.expCurrency, amount, pay, memo,
         payer: members.length ? (state.expPayer || '공금') : '공금',
         participants: members.length ? [...state.expParticipants] : []
       };
