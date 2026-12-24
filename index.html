@@ -1775,8 +1775,8 @@
               lng: (typeof p.lng === 'number' && isFinite(p.lng)) ? p.lng : orig.lng,
               guide: p.guide !== undefined ? p.guide : orig.guide,
               _isCustom: false,
-              _edited: true,
-              _guideEdited: p.guide !== undefined
+              _edited: !isOverrideMergedInRaw(ov),
+              _guideEdited: p.guide !== undefined && !guidesEqualForCmp(p.guide, orig.guide)
             });
             return;
           }
@@ -1789,7 +1789,8 @@
         const p = ov.payload || {};
         const targetDay = (ov.dayId && dayBucket[ov.dayId]) ? ov.dayId : (cloned.days[0]?.id || '');
         if (!targetDay) return;
-        // 이미 정식 JSON에 합쳐진 스팟(동일 id 또는 동일 이름+시간)이면 중복 표시 방지
+        // 이미 정식 JSON에 합쳐진 스팟(rawTripData 일치 또는 동일 id·이름+시간)이면 중복 표시 방지
+        if (isOverrideMergedInRaw(ov)) return;
         const dupMerged = dayBucket[targetDay].some(ex =>
           ex.id === ov.spotId ||
           (ex.name === (p.name || '') && ex.time === (p.time || '12:00'))
@@ -1821,7 +1822,11 @@
         (d.planB || []).forEach((p, idx) => {
           const pid = makePlanBOverrideId(d.id, idx);
           const ov = ovMap[pid];
-          if (ov && ov.op === 'edit' && ov.payload && ov.payload.guide !== undefined) {
+          if (
+            ov && ov.op === 'edit' && ov.payload && ov.payload.guide !== undefined &&
+            (!ov.payload.name || normCmpText(ov.payload.name) === normCmpText(p.name)) &&
+            !guidesEqualForCmp(ov.payload.guide, p.guide)
+          ) {
             p.guide = ov.payload.guide;
             p._guideEdited = true;
           }
@@ -3807,9 +3812,123 @@
       `;
     }
 
+    function normCmpText(v) {
+      return String(v ?? '').trim();
+    }
+    function normGuideForCmp(guide) {
+      if (!guide || typeof guide !== 'object') return null;
+      const subtitle = normCmpText(guide.subtitle);
+      const sections = (Array.isArray(guide.sections) ? guide.sections : [])
+        .map(s => ({
+          title: normCmpText(s?.title),
+          body: normCmpText(s?.body)
+        }))
+        .filter(s => s.title || s.body);
+      if (!subtitle && !sections.length) return null;
+      return { subtitle, sections };
+    }
+    function guidesEqualForCmp(a, b) {
+      const na = normGuideForCmp(a);
+      const nb = normGuideForCmp(b);
+      if (!na && !nb) return true;
+      if (!na || !nb) return false;
+      if (na.subtitle !== nb.subtitle) return false;
+      if (na.sections.length !== nb.sections.length) return false;
+      for (let i = 0; i < na.sections.length; i++) {
+        if (na.sections[i].title !== nb.sections[i].title) return false;
+        if (na.sections[i].body !== nb.sections[i].body) return false;
+      }
+      return true;
+    }
+    function coordsEqualForCmp(pLat, pLng, rLat, rLng) {
+      const hasP = (typeof pLat === 'number' && isFinite(pLat) && typeof pLng === 'number' && isFinite(pLng));
+      if (!hasP) return true;
+      const hasR = (typeof rLat === 'number' && isFinite(rLat) && typeof rLng === 'number' && isFinite(rLng));
+      if (!hasR) return false;
+      return Math.abs(pLat - rLat) < 1e-4 && Math.abs(pLng - rLng) < 1e-4;
+    }
+    function isOverrideMergedInRaw(ov) {
+      if (!ov || !rawTripData || !Array.isArray(rawTripData.days)) return false;
+      const p = ov.payload || {};
+
+      // 1) 대안(planB) 가이드 오버라이드
+      if (p.isPlanB || String(ov.spotId || '').startsWith('planb-')) {
+        const m = String(ov.spotId || '').match(/^planb-(.+)-(\d+)$/);
+        const dayId = ov.dayId || (m ? m[1] : '');
+        const idx = m ? Number(m[2]) : -1;
+        const rawDay = rawTripData.days.find(d => d.id === dayId);
+        if (!rawDay) return false;
+        const planBs = Array.isArray(rawDay.planB) ? rawDay.planB : [];
+        let rawAlt = (idx >= 0 && idx < planBs.length) ? planBs[idx] : null;
+        if (rawAlt && p.name && normCmpText(rawAlt.name) !== normCmpText(p.name)) {
+          rawAlt = planBs.find(x => normCmpText(x?.name) === normCmpText(p.name)) || null;
+        }
+        if (!rawAlt && p.name) {
+          rawAlt = (rawDay.spots || []).find(s => normCmpText(s?.name) === normCmpText(p.name)) || null;
+        }
+        if (!rawAlt) return true;
+        return p.guide === undefined ? true : guidesEqualForCmp(p.guide, rawAlt.guide);
+      }
+
+      // 2) 일반 스팟 수정(edit) 오버라이드
+      if (ov.op === 'edit') {
+        let rawDay = null;
+        let rawSpot = null;
+        for (const d of rawTripData.days) {
+          const hit = (d.spots || []).find(s => s.id === ov.spotId);
+          if (hit) { rawDay = d; rawSpot = hit; break; }
+        }
+        // 정식 JSON에서 이미 제거·교체된 스팟의 고아 edit 오버라이드 → 화면 미반영이므로 제외
+        if (!rawSpot) return true;
+        if (ov.dayId && rawDay && rawTripData.days.some(d => d.id === ov.dayId) && ov.dayId !== rawDay.id) {
+          return false;
+        }
+        const textFields = ['time', 'category', 'name', 'localName', 'address', 'note', 'mapUrl'];
+        for (const k of textFields) {
+          if (p[k] !== undefined && normCmpText(p[k]) !== normCmpText(rawSpot[k])) return false;
+        }
+        if (p.transit !== undefined && cleanTransitText(p.transit) !== cleanTransitText(rawSpot.transit)) return false;
+        if (!coordsEqualForCmp(p.lat, p.lng, rawSpot.lat, rawSpot.lng)) return false;
+        if (p.guide !== undefined && !guidesEqualForCmp(p.guide, rawSpot.guide)) return false;
+        return true;
+      }
+
+      // 3) 수기 추가(add) 오버라이드
+      if (ov.op === 'add') {
+        const targetDay = rawTripData.days.find(d => d.id === ov.dayId) || rawTripData.days[0];
+        if (!targetDay || !Array.isArray(targetDay.spots)) return false;
+        const pName = normCmpText(p.name);
+        const pTime = normCmpText(p.time || '12:00');
+        const rawSpot = targetDay.spots.find(s =>
+          s.id === ov.spotId ||
+          (pName && normCmpText(s.name) === pName && normCmpText(s.time || '12:00') === pTime)
+        );
+        if (!rawSpot) return false;
+        // add 당시 입력된 값이 정식 JSON에 그대로 반영되어 있는지 확인 (정식 합치기에서 비어있던 필드를 보완한 경우는 허용)
+        const optTextFields = ['category', 'localName', 'address', 'note', 'mapUrl'];
+        for (const k of optTextFields) {
+          const pv = normCmpText(p[k]);
+          if (pv && pv !== normCmpText(rawSpot[k])) return false;
+        }
+        const pTransit = cleanTransitText(p.transit);
+        if (pTransit && pTransit !== cleanTransitText(rawSpot.transit)) return false;
+        if (!coordsEqualForCmp(p.lat, p.lng, rawSpot.lat, rawSpot.lng)) return false;
+        const pGuide = normGuideForCmp(p.guide);
+        if (pGuide && !guidesEqualForCmp(pGuide, rawSpot.guide)) return false;
+        return true;
+      }
+
+      return false;
+    }
+    function getPendingManualOverrides() {
+      return loadScheduleOverrides().filter(o =>
+        o && (o.op === 'add' || o.op === 'edit') && !isOverrideMergedInRaw(o)
+      );
+    }
+
     function buildManualExportHtml() {
       if (!state.isAdmin) return '';
-      const ovs = loadScheduleOverrides().filter(o => o && (o.op === 'add' || o.op === 'edit'));
+      const ovs = getPendingManualOverrides();
       if (!ovs.length) return '';
       return `
         <button onclick="copyManualSchedule()" class="card" style="width:100%;padding:10px 14px;background:var(--card-sub);border-style:dashed;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:var(--text-sub);">
@@ -3831,7 +3950,7 @@
     }
 
     function copyManualSchedule() {
-      const ovs = loadScheduleOverrides().filter(o => o && (o.op === 'add' || o.op === 'edit'));
+      const ovs = getPendingManualOverrides();
       if (!ovs.length) { showToast('복사할 수기 일정이 없습니다'); return; }
       const start = tripData.days[0]?.date || '';
       const lines = [
