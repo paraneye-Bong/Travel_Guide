@@ -1014,6 +1014,7 @@
         <div style="min-width:0;flex:1;">
           <div id="guide-modal-title" style="font-size:15px;font-weight:700;"></div>
           <div id="guide-modal-sub" style="font-size:11px;color:var(--text-muted);margin-top:2px;"></div>
+          <div id="guide-modal-tagline" style="display:none;font-size:12px;font-weight:600;color:var(--accent);margin-top:4px;line-height:1.4;"></div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
           <button id="guide-modal-edit-btn" class="btn-chip accent" style="display:none;" onclick="editCurrentModalGuide()">✏️ 편집</button>
@@ -1448,6 +1449,7 @@
       modalGuidePlanB: null,
       editingGuideSpotId: null,
       editingGuidePlanB: null,
+      reopenGuideModalAfterEdit: false,
       guideEditorSections: [],
       pendingPlanBGuide: null,
       expCurrency: 'KRW',
@@ -1787,6 +1789,12 @@
         const p = ov.payload || {};
         const targetDay = (ov.dayId && dayBucket[ov.dayId]) ? ov.dayId : (cloned.days[0]?.id || '');
         if (!targetDay) return;
+        // 이미 정식 JSON에 합쳐진 스팟(동일 id 또는 동일 이름+시간)이면 중복 표시 방지
+        const dupMerged = dayBucket[targetDay].some(ex =>
+          ex.id === ov.spotId ||
+          (ex.name === (p.name || '') && ex.time === (p.time || '12:00'))
+        );
+        if (dupMerged) return;
         dayBucket[targetDay].push({
           id: ov.spotId,
           time: p.time || '12:00',
@@ -3141,8 +3149,14 @@
         document.getElementById('guide-modal-title').textContent = `${hasAud ? '🎧' : (spot.icon || '📖')} ${spot.name} 가이드`;
         document.getElementById('guide-modal-sub').textContent = [
           spot.localName,
-          hasAud ? `오디오 ${meta.count}스텝 (${fmtAudioTime(meta.totalSec)})` : spot.guide.subtitle
+          hasAud ? `오디오 ${meta.count}스텝 (${fmtAudioTime(meta.totalSec)})` : ''
         ].filter(Boolean).join(' · ');
+        const tagEl = document.getElementById('guide-modal-tagline');
+        if (tagEl) {
+          const subTxt = String(spot.guide.subtitle || '').trim();
+          tagEl.textContent = subTxt;
+          tagEl.style.display = subTxt ? 'block' : 'none';
+        }
         document.getElementById('guide-modal-edit-btn').style.display = state.isAdmin ? '' : 'none';
         const playerHost = document.getElementById('guide-modal-player');
         playerHost.style.display = hasAud ? '' : 'none';
@@ -3165,7 +3179,8 @@
               <div style="min-width:0;">
                 <div style="font-size:11px;font-weight:700;color:var(--warm-text);">💡 대안 후보 가이드</div>
                 <div style="font-size:16px;font-weight:800;margin-top:2px;">${esc(p.name)}</div>
-                <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${esc([p.localName, p.guide.subtitle].filter(Boolean).join(' · '))}</div>
+                ${p.localName ? `<div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${esc(p.localName)}</div>` : ''}
+                ${p.guide.subtitle ? `<div style="font-size:12.5px;font-weight:600;color:var(--accent);margin-top:4px;line-height:1.4;">${esc(p.guide.subtitle)}</div>` : ''}
               </div>
               ${state.isAdmin ? `<button class="btn-chip accent" style="flex-shrink:0;" onclick="openPlanBGuideEditor('${esc(dayId)}', ${idx})">✏️ 편집</button>` : ''}
             </div>
@@ -3174,7 +3189,13 @@
         `;
       } else {
         document.getElementById('guide-modal-title').textContent = `💡 ${p.name} 가이드`;
-        document.getElementById('guide-modal-sub').textContent = [p.localName, p.guide.subtitle].filter(Boolean).join(' · ');
+        document.getElementById('guide-modal-sub').textContent = p.localName || '';
+        const tagEl = document.getElementById('guide-modal-tagline');
+        if (tagEl) {
+          const subTxt = String(p.guide.subtitle || '').trim();
+          tagEl.textContent = subTxt;
+          tagEl.style.display = subTxt ? 'block' : 'none';
+        }
         document.getElementById('guide-modal-edit-btn').style.display = state.isAdmin ? '' : 'none';
         const playerHost = document.getElementById('guide-modal-player');
         playerHost.style.display = 'none';
@@ -3192,6 +3213,7 @@
       const sid = state.modalGuideSpotId;
       const pb = state.modalGuidePlanB;
       closeGuideModal();
+      state.reopenGuideModalAfterEdit = true;
       if (pb) { openPlanBGuideEditor(pb.dayId, pb.idx); return; }
       if (sid) openGuideEditor(sid);
     }
@@ -3344,7 +3366,7 @@
         .map((s, i) => ({ title: s.title.trim(), body: s.body.trim(), open: i === 0, ...(s.audio ? { audio: s.audio } : {}) }))
         .filter(s => s.title || s.body)
         .map((s, i) => ({ title: s.title || `안내 ${i + 1}`, body: s.body, open: i === 0, ...(s.audio ? { audio: s.audio } : {}) }));
-      const newGuide = cleanedSections.length ? { subtitle, sections: cleanedSections } : null;
+      const newGuide = (cleanedSections.length || subtitle) ? { subtitle, sections: cleanedSections } : null;
 
       let spotId = '';
       let overrideObj = null;
@@ -3399,9 +3421,12 @@
           state.syncStatus = 'synced';
           if (newGuide && !pbRef) state.selectedGuideId = spotId;
           showToast(newGuide ? '📖 가이드가 저장되었습니다' : '가이드가 비워졌습니다');
+          const shouldReopen = state.reopenGuideModalAfterEdit;
+          state.reopenGuideModalAfterEdit = false;
           closeGuideEditor();
           render();
-          if (pbRef && newGuide && window.innerWidth >= 640) openPlanBGuide(pbRef.dayId, pbRef.idx);
+          if (pbRef && newGuide && (window.innerWidth >= 640 || shouldReopen)) openPlanBGuide(pbRef.dayId, pbRef.idx);
+          else if (!pbRef && newGuide && window.innerWidth < 640 && shouldReopen) openGuide(spotId);
         } catch (err) {
           showToast(err.message || '가이드 저장에 실패했습니다');
         } finally {
@@ -3417,9 +3442,12 @@
       rebuildTripData();
       if (newGuide && !pbRef) state.selectedGuideId = spotId;
       showToast(newGuide ? '📖 가이드가 저장되었습니다' : '가이드가 비워졌습니다');
+      const shouldReopenLocal = state.reopenGuideModalAfterEdit;
+      state.reopenGuideModalAfterEdit = false;
       closeGuideEditor();
       render();
-      if (pbRef && newGuide && window.innerWidth >= 640) openPlanBGuide(pbRef.dayId, pbRef.idx);
+      if (pbRef && newGuide && (window.innerWidth >= 640 || shouldReopenLocal)) openPlanBGuide(pbRef.dayId, pbRef.idx);
+      else if (!pbRef && newGuide && window.innerWidth < 640 && shouldReopenLocal) openGuide(spotId);
     }
     async function revertGuideToOriginal() {
       if (state.isBusy || (!state.editingGuideSpotId && !state.editingGuidePlanB)) return;
@@ -3790,6 +3818,18 @@
         </button>
       `;
     }
+    function formatGuideForExport(guide) {
+      if (!guide) return [];
+      const out = [];
+      if (guide.subtitle) out.push(`  - [가이드 부제] ${guide.subtitle}`);
+      (guide.sections || []).forEach((sec, idx) => {
+        const title = sec.title || `섹션 ${idx + 1}`;
+        const body = String(sec.body || '').replace(/\n/g, '\n    ');
+        out.push(`  - [가이드 ${idx + 1}. ${title}]${body ? `\n    ${body}` : ''}`);
+      });
+      return out;
+    }
+
     function copyManualSchedule() {
       const ovs = loadScheduleOverrides().filter(o => o && (o.op === 'add' || o.op === 'edit'));
       if (!ovs.length) { showToast('복사할 수기 일정이 없습니다'); return; }
@@ -3808,15 +3848,20 @@
           if (p.isPlanB || String(o.spotId || '').startsWith('planb-')) {
             const secCnt = p.guide?.sections?.length || 0;
             lines.push(`- [대안 가이드] ${p.name || ''}${p.localName ? ` (${p.localName})` : ''} — ${secCnt ? `섹션 ${secCnt}개` : '가이드 비움'}`);
+            formatGuideForExport(p.guide).forEach(gl => lines.push(gl));
             return;
           }
-          const meta = [p.category, cleanTransitText(p.transit), p.note, p.mapUrl].filter(Boolean).join(' | ');
+          const coordTxt = (typeof p.lat === 'number' && typeof p.lng === 'number' && isFinite(p.lat) && isFinite(p.lng))
+            ? `좌표: ${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`
+            : '';
+          const meta = [p.category, cleanTransitText(p.transit), p.address, coordTxt, p.note, p.mapUrl].filter(Boolean).join(' | ');
           lines.push(`- ${p.time || ''} ${p.name || ''}${p.localName ? ` (${p.localName})` : ''}${meta ? ` — ${meta}` : ''}`);
+          formatGuideForExport(p.guide).forEach(gl => lines.push(gl));
         });
       });
       const text = lines.join('\n');
       navigator.clipboard?.writeText(text)
-        .then(() => showToast('📋 수기 일정이 복사되었습니다 (대화창에 붙여넣어 주세요)'))
+        .then(() => showToast('📋 수기 일정(주소·좌표·가이드 포함)이 복사되었습니다'))
         .catch(() => showToast('클립보드 복사에 실패했습니다'));
     }
 
@@ -6157,7 +6202,8 @@
             <div style="min-width:0;">
               <div style="font-size:11px;font-weight:700;color:var(--accent);">${hasAud ? `🎧 오디오 가이드 · ${am.count}스텝 (${fmtAudioTime(am.totalSec)})` : '📖 가이드'}</div>
               <div style="font-size:16px;font-weight:800;margin-top:2px;">${esc(spot.icon || '📖')} ${esc(spot.name)}</div>
-              <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${esc([spot.localName, spot.guide.subtitle].filter(Boolean).join(' · '))}</div>
+              ${spot.localName ? `<div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${esc(spot.localName)}</div>` : ''}
+              ${spot.guide.subtitle ? `<div style="font-size:12.5px;font-weight:600;color:var(--accent);margin-top:4px;line-height:1.4;">${esc(spot.guide.subtitle)}</div>` : ''}
             </div>
             ${state.isAdmin ? `<button class="btn-chip accent" style="flex-shrink:0;" onclick="openGuideEditor('${esc(spot.id)}')">✏️ 편집</button>` : ''}
           </div>

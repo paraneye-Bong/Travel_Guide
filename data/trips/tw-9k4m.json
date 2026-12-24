@@ -21,7 +21,7 @@
       "date": "2026-10-03",
       "label": "DAY 1",
       "title": "시먼딩·완화",
-      "summary": "입국 → 시먼딩 숙소 → 서문홍루 · 아종면선 · 덴쉐이러우 → 용산사 야경",
+      "summary": "입국 → 시먼딩 숙소 → 아종면선 · 행복당 · 서문홍루 · 일갑자찬음 → 용산사 · 보피랴오 · 중위안 푸주 간몐 · 총통부 · 국립대만박물관",
       "spots": [
         {
           "id": "d1-hotel",
@@ -38,8 +38,46 @@
           "mapUrl": "https://maps.app.goo.gl/nMmb2tJg4AriZ3dp9"
         },
         {
-          "id": "ximen-redhouse",
+          "id": "ay-chung",
           "time": "17:00",
+          "category": "간식",
+          "icon": "🍜",
+          "name": "아종면선 (곱창국수)",
+          "localName": "阿宗麵線",
+          "address": "台北市萬華區峨眉街8-1號",
+          "lat": 25.0436,
+          "lng": 121.5076,
+          "transit": "도보 4분",
+          "note": "소 65 / 대 80 TWD · 마늘·칠리 소스 추가 필수, 현금 결제",
+          "mapUrl": "https://maps.app.goo.gl/Esn9uYAznTW13B9z6",
+          "guide": {
+            "subtitle": "시먼딩 대표 간식 · 주문 및 소스 조합 팁",
+            "sections": [
+              {
+                "title": "주문 & 실전 팁",
+                "open": true,
+                "body": "• 대(80 TWD) / 소(65 TWD) 중 선택, 현금만 가능.\n• 줄이 길어 보여도 회전이 매우 빠름. 의자 없이 서서 먹는 구조.\n• 그냥 먹으면 느끼할 수 있으므로 셀프 소스대에서 마늘·칠리 소스를 꼭 추가해 먹기(짠맛이 강하니 조금씩 조절). 고수 불호 시 미리 빼달라고 요청."
+              }
+            ]
+          }
+        },
+        {
+          "id": "xingfutang",
+          "time": "17:25",
+          "category": "카페",
+          "icon": "🧋",
+          "name": "행복당 (흑당버블티)",
+          "localName": "幸福堂 西門町全球旗艦店",
+          "address": "台北市萬華區漢中街101號",
+          "lat": 25.0442,
+          "lng": 121.5072,
+          "transit": "도보 2분",
+          "note": "즉석에서 볶은 흑당 펄 밀크티 · 저녁 전 가볍게 한 잔",
+          "mapUrl": "https://maps.app.goo.gl/rc54i4iQrv9EJDYC7"
+        },
+        {
+          "id": "ximen-redhouse",
+          "time": "18:30",
           "category": "관광",
           "icon": "🏛️",
           "name": "서문홍루",
@@ -77,71 +115,18 @@
           }
         },
         {
-          "id": "ay-chung",
-          "time": "18:00",
-          "category": "간식",
-          "icon": "🍜",
-          "name": "아종면선 (곱창국수)",
-          "localName": "阿宗麵線",
-          "address": "台北市萬華區峨眉街8-1號",
-          "lat": 25.0436,
-          "lng": 121.5076,
-          "transit": "도보 4분",
-          "note": "소 65 / 대 80 TWD · 마늘·칠리 소스 추가 필수, 현금 결제",
-          "mapUrl": "https://maps.app.goo.gl/Esn9uYAznTW13B9z6",
-          "guide": {
-            "subtitle": "시먼딩 대표 간식 · 주문 및 소스 조합 팁",
-            "sections": [
-              {
-                "title": "주문 & 실전 팁",
-                "open": true,
-                "body": "• 대(80 TWD) / 소(65 TWD) 중 선택, 현금만 가능.\n• 줄이 길어 보여도 회전이 매우 빠름. 의자 없이 서서 먹는 구조.\n• 그냥 먹으면 느끼할 수 있으므로 셀프 소스대에서 마늘·칠리 소스를 꼭 추가해 먹기(짠맛이 강하니 조금씩 조절). 고수 불호 시 미리 빼달라고 요청."
-              }
-            ]
-          }
-        },
-        {
-          "id": "xingfutang",
-          "time": "18:25",
-          "category": "카페",
-          "icon": "🧋",
-          "name": "행복당 (흑당버블티)",
-          "localName": "幸福堂 西門町全球旗艦店",
-          "address": "台北市萬華區漢中街101號",
-          "lat": 25.0442,
-          "lng": 121.5072,
-          "transit": "도보 2분",
-          "note": "즉석에서 볶은 흑당 펄 밀크티 · 저녁 전 가볍게 한 잔",
-          "mapUrl": "https://maps.app.goo.gl/rc54i4iQrv9EJDYC7"
-        },
-        {
-          "id": "dianshuilou",
+          "id": "yijiazi",
           "time": "19:15",
           "category": "식사",
           "icon": "🥟",
-          "name": "덴쉐이러우 화이닝지점",
-          "localName": "點水樓 懷寧店",
-          "address": "台北市中正區懷寧街64號",
-          "lat": 25.0439,
-          "lng": 121.5142,
+          "name": "일갑자찬음 (동파육덮밥)",
+          "localName": "一甲子餐飲",
+          "address": "台北市萬華區康定路79號",
+          "lat": 25.0402,
+          "lng": 121.5015,
           "transit": "도보 12분 (또는 택시 5분)",
-          "note": "얇은 피 샤오롱바오 & 동파육 강추 · 3인 쉐어 저녁 최적",
-          "mapUrl": "https://maps.app.goo.gl/YE7SVZJxqrMpq5op9",
-          "guide": {
-            "subtitle": "추천 메뉴 & 방문 포인트",
-            "sections": [
-              {
-                "title": "추천 메뉴",
-                "open": true,
-                "body": "• 샤오롱바오(小籠包): 얇은 피가 특징. 일반도 좋고 게살 샤오롱바오는 더 추천.\n• 동파육(東坡肉): 강력 추천 메뉴.\n• 딤섬류 전반적으로 퀄리티가 높고 모든 메뉴가 고르게 맛있음."
-              },
-              {
-                "title": "분위기 & 팁",
-                "open": false,
-                "body": "딘타이펑보다 가격대는 살짝 높지만 더 고급진 맛과 쾌적한 좌석. 3인이 여러 요리를 나눠 먹기에 좋음."
-              }
-            ]
-          }
+          "note": "미슐랭 빕구르망 동파육덮밥(콩로우판) · 숙소 도보 5분, 웨이팅 김(포장 추천)",
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E4%B8%80%E7%94%B2%E5%AD%90%E9%A4%90%E9%A3%B2+%E5%8F%B0%E5%8C%97"
         },
         {
           "id": "longshan",
@@ -205,17 +190,84 @@
               }
             ]
           }
+        },
+        {
+          "id": "zhongyuan-dry-noodle",
+          "time": "21:30",
+          "category": "식사",
+          "icon": "🍽️",
+          "name": "중위안 푸주 간몐",
+          "localName": "中原福州乾麵",
+          "address": "100台灣台北市中正區南海路20號",
+          "lat": 25.0374395,
+          "lng": 121.5081485,
+          "transit": "",
+          "note": "",
+          "mapUrl": "https://maps.app.goo.gl/FapSLAignf2mz1eaA"
+        },
+        {
+          "id": "presidential-office",
+          "time": "22:00",
+          "category": "관광",
+          "icon": "🏛️",
+          "name": "중화민국 총통부",
+          "localName": "中華民國總統府",
+          "address": "100台北市中正區重慶南路一段122號",
+          "lat": 25.0401,
+          "lng": 121.5119,
+          "transit": "",
+          "note": "",
+          "mapUrl": ""
+        },
+        {
+          "id": "national-taiwan-museum",
+          "time": "23:20",
+          "category": "관광",
+          "icon": "🏛️",
+          "name": "국립대만박물관",
+          "localName": "國立臺灣博物館",
+          "address": "100台北市中正區襄陽路2號",
+          "lat": 25.0428,
+          "lng": 121.515,
+          "transit": "",
+          "note": "",
+          "mapUrl": "",
+          "guide": {
+            "subtitle": "테스트랑께",
+            "sections": [
+              {
+                "title": "역사 테스트",
+                "open": true,
+                "body": "가이드 본문 테스트 입니다."
+              }
+            ]
+          }
         }
       ],
       "planB": [
         {
-          "forSpotId": "dianshuilou",
-          "tag": "🍽️ 덴쉐이러우 대체",
-          "name": "일갑자찬음 (동파육덮밥)",
-          "localName": "一甲子餐飲",
-          "address": "台北市萬華區康定路79號",
-          "note": "미슐랭 빕구르망 동파육덮밥(콩로우판) · 숙소 도보 5분, 웨이팅 김(포장 추천)",
-          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E4%B8%80%E7%94%B2%E5%AD%90%E9%A4%90%E9%A3%B2+%E5%8F%B0%E5%8C%97"
+          "forSpotId": "yijiazi",
+          "tag": "🍽️ 일갑자찬음 대체 (원래 일정)",
+          "name": "덴쉐이러우 화이닝지점",
+          "localName": "點水樓 懷寧店",
+          "address": "台北市中正區懷寧街64號",
+          "note": "얇은 피 샤오롱바오 & 동파육 강추 · 3인 쉐어 저녁 최적",
+          "mapUrl": "https://maps.app.goo.gl/YE7SVZJxqrMpq5op9",
+          "guide": {
+            "subtitle": "추천 메뉴 & 방문 포인트",
+            "sections": [
+              {
+                "title": "추천 메뉴",
+                "open": true,
+                "body": "• 샤오롱바오(小籠包): 얇은 피가 특징. 일반도 좋고 게살 샤오롱바오는 더 추천.\n• 동파육(東坡肉): 강력 추천 메뉴.\n• 딤섬류 전반적으로 퀄리티가 높고 모든 메뉴가 고르게 맛있음."
+              },
+              {
+                "title": "분위기 & 팁",
+                "open": false,
+                "body": "딘타이펑보다 가격대는 살짝 높지만 더 고급진 맛과 쾌적한 좌석. 3인이 여러 요리를 나눠 먹기에 좋음."
+              }
+            ]
+          }
         },
         {
           "tag": "🍽️ 야식·간단 식사",
@@ -235,7 +287,7 @@
           "mapUrl": "https://www.google.com/maps/search/?api=1&query=85%E5%BA%A6C+%E8%A5%BF%E9%96%80"
         },
         {
-          "forSpotId": "dianshuilou",
+          "forSpotId": "yijiazi",
           "tag": "🍽️ 3인 훠궈 대체",
           "name": "황지아 훠궈 (와규 무한리필)",
           "localName": "皇家帝國麻辣火鍋吃到飽",
