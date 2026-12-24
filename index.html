@@ -732,6 +732,7 @@
     }
     .overlay.center { align-items: center; padding: 18px; }
     .overlay.open { display: flex; }
+    #receipt-overlay { z-index: 72; }
     #confirm-overlay { z-index: 75; }
     .sheet {
       width: 100%;
@@ -1098,6 +1099,7 @@
         <span id="pin-hint" style="color:var(--text-muted);"></span>
       </div>
       <input id="pin-input" type="password" inputmode="numeric" maxlength="12" placeholder="PIN 입력" class="field-input" onkeydown="if(event.key==='Enter') verifyPin()" />
+      <div id="pin-err-msg" style="display:none;font-size:11.5px;font-weight:600;color:var(--danger);background:#FDEEEE;border:1px solid #F3CECE;padding:7px 10px;border-radius:9px;line-height:1.4;"></div>
       <button id="pin-submit-btn" class="btn-primary" onclick="verifyPin()">인증하기</button>
     </div>
   </div>
@@ -1225,8 +1227,32 @@
           <label class="field-label">정산 대상 <span id="exp-part-hint" style="color:var(--accent);"></span></label>
           <div id="exp-part-pills" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
         </div>
+        <div>
+          <label class="field-label">영수증 / 사진 (선택)</label>
+          <input id="exp-receipt-input" type="file" accept="image/*" style="display:none;" onchange="onExpReceiptFileChange(event)" />
+          <div id="exp-receipt-box"></div>
+        </div>
         <button id="exp-save-btn" class="btn-primary" onclick="saveExpense()">저장</button>
       </div>
+    </div>
+  </div>
+
+  <!-- 영수증 확대 뷰어 모달 -->
+  <div id="receipt-overlay" class="overlay center" onclick="if(event.target===this) closeReceiptViewer()">
+    <div class="dialog" style="max-width:440px;display:flex;flex-direction:column;gap:10px;padding:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div style="min-width:0;">
+          <div id="receipt-view-date" style="font-size:11px;color:var(--text-muted);"></div>
+          <strong id="receipt-view-title" style="font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">영수증</strong>
+        </div>
+        <button class="close-x" onclick="closeReceiptViewer()">✕</button>
+      </div>
+      <div id="receipt-view-stage" style="position:relative;min-height:180px;max-height:66dvh;overflow:auto;border-radius:12px;background:var(--card-sub);border:1px solid var(--border-soft);display:flex;align-items:center;justify-content:center;">
+        <div id="receipt-view-loading" style="font-size:12px;color:var(--text-muted);padding:32px 12px;"><span class="btn-spinner" style="color:var(--accent);"></span>영수증 불러오는 중...</div>
+        <img id="receipt-view-img" alt="영수증 사진" style="display:none;width:100%;height:auto;border-radius:10px;" />
+        <div id="receipt-view-err" style="display:none;text-align:center;font-size:12px;color:var(--text-muted);padding:24px 14px;line-height:1.5;">미리보기를 불러오지 못했습니다.<br/>아래 버튼으로 구글 드라이브에서 직접 확인해 주세요.</div>
+      </div>
+      <a id="receipt-view-link" href="#" target="_blank" rel="noopener" class="btn-secondary" style="text-align:center;font-size:12px;padding:9px 12px;">🔗 구글 드라이브에서 원본 보기 ↗</a>
     </div>
   </div>
 
@@ -1388,7 +1414,7 @@
 
     let state = {
       slug: new URLSearchParams(location.search).get('trip') || '',
-      isAdmin: isCloudMode() ? Boolean(localStorage.getItem('tg_admin_pin')) : (localStorage.getItem('tg_admin') === '1'),
+      isAdmin: isCloudMode() ? Boolean(localStorage.getItem('tg_admin_token') || localStorage.getItem('tg_admin_pin')) : (localStorage.getItem('tg_admin') === '1'),
       tab: 'schedule',
       scheduleView: 'list',
       infoSub: 'logistics',
@@ -1415,16 +1441,22 @@
       expPayer: '공금',
       expParticipants: [],
       expPartsTouched: false,
+      expReceiptFileId: '',
+      expReceiptBase64: '',
+      expReceiptPreview: '',
+      expReceiptSizeKb: 0,
+      expRemoveReceipt: false,
       depMembers: [],
       depMembersInited: false,
       calcCurrency: 'TWD',
+      savingRoundUnit: false,
       syncStatus: isCloudMode() ? 'loading' : 'local',
       isBusy: false
     };
 
     // 로컬 저장소 키 (클라우드 모드에서는 오프라인 캐시로 자동 활용)
     const keyTrip = (suffix) => `tg_${state.slug}_${suffix}`;
-    const getAdminPin = () => localStorage.getItem('tg_admin_pin') || '';
+    const getAdminToken = () => localStorage.getItem('tg_admin_token') || '';
     function loadGlobalCategories() {
       try {
         const raw = localStorage.getItem('tg_global_categories');
@@ -1626,7 +1658,7 @@
     async function syncCloudTrips() {
       if (!isCloudMode() || !state.isAdmin || !navigator.onLine) return;
       try {
-        const res = await callGas({ action: 'getTrips', pin: getAdminPin() });
+        const res = await callGas({ action: 'getTrips', token: getAdminToken() });
         if (Array.isArray(res.trips)) {
           saveCloudTrips(res.trips);
           if (!state.slug) renderRootGate();
@@ -1893,8 +1925,28 @@
     window.addEventListener('offline', syncOfflineBadge);
 
     // 초기화
+    async function migrateLegacyAdminPin() {
+      if (!isCloudMode() || !navigator.onLine) return;
+      const legacyPin = localStorage.getItem('tg_admin_pin');
+      if (!legacyPin || localStorage.getItem('tg_admin_token')) return;
+      try {
+        const res = await callGas({ action: 'verifyPin', pin: legacyPin });
+        if (res && res.token) {
+          localStorage.setItem('tg_admin_token', res.token);
+          localStorage.removeItem('tg_admin_pin');
+        }
+      } catch {
+        localStorage.removeItem('tg_admin_pin');
+        if (!localStorage.getItem('tg_admin_token')) {
+          state.isAdmin = false;
+          if (!state.slug) renderRootGate(); else render();
+        }
+      }
+    }
+
     async function init() {
       syncOfflineBadge();
+      await migrateLegacyAdminPin();
       const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
       if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         if (isLocal) {
@@ -2134,6 +2186,8 @@
       document.getElementById('pin-hint').textContent = isCloudMode()
         ? '(서버에 등록된 관리자 PIN으로 인증됩니다)'
         : '(로컬 테스트 모드 기본 PIN: 1234)';
+      const errEl = document.getElementById('pin-err-msg');
+      if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
       const btn = document.getElementById('pin-submit-btn');
       btn.disabled = false;
       btn.textContent = '인증하기';
@@ -2143,6 +2197,8 @@
     function closePinModal() { document.getElementById('pin-overlay').classList.remove('open'); }
     async function verifyPin() {
       const val = document.getElementById('pin-input').value.trim();
+      const errEl = document.getElementById('pin-err-msg');
+      if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
       if (!val) { showToast('PIN을 입력해 주세요'); return; }
 
       if (!isCloudMode()) {
@@ -2161,15 +2217,22 @@
       const btn = document.getElementById('pin-submit-btn');
       setBtnLoading(btn, true, '확인 중...');
       try {
-        await callGas({ action: 'verifyPin', pin: val });
+        const res = await callGas({ action: 'verifyPin', pin: val });
+        if (!res || !res.token) {
+          throw new Error('서버 세션 토큰 발급에 실패했습니다. GAS 새 버전 배포를 확인해 주세요.');
+        }
         state.isAdmin = true;
-        localStorage.setItem('tg_admin_pin', val);
+        localStorage.setItem('tg_admin_token', res.token);
+        localStorage.removeItem('tg_admin_pin');
         closePinModal();
         showToast('🔓 관리자 모드 활성화');
         if (!state.slug) renderRootGate(); else render();
         syncCloudTrips();
       } catch (err) {
-        showToast(err.message || 'PIN 인증에 실패했습니다');
+        const msg = err.message || 'PIN 인증에 실패했습니다';
+        if (errEl) { errEl.textContent = msg; errEl.style.display = 'block'; }
+        document.getElementById('pin-input').value = '';
+        showToast(msg);
       } finally {
         setBtnLoading(btn, false);
       }
@@ -2178,6 +2241,7 @@
       state.isAdmin = false;
       localStorage.removeItem('tg_admin');
       localStorage.removeItem('tg_admin_pin');
+      localStorage.removeItem('tg_admin_token');
       if (!silent) showToast('동행용 읽기 전용 모드로 전환됨');
       if (!state.slug) renderRootGate(); else render();
     }
@@ -2317,7 +2381,7 @@
         state.isBusy = true;
         setBtnLoading(btn, true, '저장 중...');
         try {
-          const res = await callGas({ action: 'saveTrip', pin: getAdminPin(), trip: tripObj });
+          const res = await callGas({ action: 'saveTrip', token: getAdminToken(), trip: tripObj });
           if (Array.isArray(res.trips)) saveCloudTrips(res.trips);
           else upsertLocalCloudTrip(tripObj);
           if (state.slug === slug) {
@@ -2357,7 +2421,7 @@
       openConfirm('수기 여행을 삭제할까요?', `<b>${esc(cleanHubTitle(target.title))}</b><br/>허브 목록에서 제거됩니다. (시트의 경비·일정 내역은 유지됩니다)`, async () => {
         if (isCloudMode()) {
           try {
-            const res = await callGas({ action: 'deleteTrip', pin: getAdminPin(), slug });
+            const res = await callGas({ action: 'deleteTrip', token: getAdminToken(), slug });
             if (Array.isArray(res.trips)) saveCloudTrips(res.trips);
             else saveCloudTrips(loadCloudTrips().filter(x => x.slug !== slug));
             showToast('수기 여행이 삭제되었습니다');
@@ -3281,7 +3345,7 @@
         state.isBusy = true;
         setBtnLoading(btn, true, '저장 중...');
         try {
-          const res = await callGas({ action: 'saveSpotOverride', tripId: state.slug, pin: getAdminPin(), override: overrideObj });
+          const res = await callGas({ action: 'saveSpotOverride', tripId: state.slug, token: getAdminToken(), override: overrideObj });
           applyCloudPayload(res.data);
           state.syncStatus = 'synced';
           if (newGuide && !pbRef) state.selectedGuideId = spotId;
@@ -3326,8 +3390,8 @@
         setBtnLoading(btn, true, '복원 중...');
         try {
           const req = isDeleteOp
-            ? { action: 'deleteSpotOverride', tripId: state.slug, pin: getAdminPin(), spotId }
-            : { action: 'saveSpotOverride', tripId: state.slug, pin: getAdminPin(), override: overrideObj };
+            ? { action: 'deleteSpotOverride', tripId: state.slug, token: getAdminToken(), spotId }
+            : { action: 'saveSpotOverride', tripId: state.slug, token: getAdminToken(), override: overrideObj };
           const res = await callGas(req);
           applyCloudPayload(res.data);
           state.syncStatus = 'synced';
@@ -3569,10 +3633,10 @@
           if (isCloudMode()) {
             try {
               const hideReq = orig._isCustom
-                ? { action: 'deleteSpotOverride', tripId: state.slug, pin: getAdminPin(), spotId }
-                : { action: 'saveSpotOverride', tripId: state.slug, pin: getAdminPin(), override: { spotId, op: 'hide', dayId, payload: {} } };
+                ? { action: 'deleteSpotOverride', tripId: state.slug, token: getAdminToken(), spotId }
+                : { action: 'saveSpotOverride', tripId: state.slug, token: getAdminToken(), override: { spotId, op: 'hide', dayId, payload: {} } };
               await callGas(hideReq);
-              const res = await callGas({ action: 'saveSpotOverride', tripId: state.slug, pin: getAdminPin(), override: newOv });
+              const res = await callGas({ action: 'saveSpotOverride', tripId: state.slug, token: getAdminToken(), override: newOv });
               applyCloudPayload(res.data);
               state.syncStatus = 'synced';
               showToast('🔄 일정이 대안으로 교체되었습니다');
@@ -3606,8 +3670,8 @@
         async () => {
           if (isCloudMode()) {
             try {
-              await callGas({ action: 'deleteSpotOverride', tripId: state.slug, pin: getAdminPin(), spotId: customSpotId });
-              const res = await callGas({ action: 'deleteSpotOverride', tripId: state.slug, pin: getAdminPin(), spotId: origSpotId });
+              await callGas({ action: 'deleteSpotOverride', tripId: state.slug, token: getAdminToken(), spotId: customSpotId });
+              const res = await callGas({ action: 'deleteSpotOverride', tripId: state.slug, token: getAdminToken(), spotId: origSpotId });
               applyCloudPayload(res.data);
               state.syncStatus = 'synced';
               showToast('↩️ 원래 일정으로 복귀했습니다');
@@ -3837,7 +3901,7 @@
         state.isBusy = true;
         setBtnLoading(btn, true, '저장 중...');
         try {
-          const res = await callGas({ action: 'saveSpotOverride', tripId: state.slug, pin: getAdminPin(), override: overrideObj });
+          const res = await callGas({ action: 'saveSpotOverride', tripId: state.slug, token: getAdminToken(), override: overrideObj });
           applyCloudPayload(res.data);
           state.syncStatus = 'synced';
           state.dayId = dayId;
@@ -3876,8 +3940,8 @@
           try {
             showToast('삭제 중...');
             const req = spot._isCustom
-              ? { action: 'deleteSpotOverride', tripId: state.slug, pin: getAdminPin(), spotId }
-              : { action: 'saveSpotOverride', tripId: state.slug, pin: getAdminPin(), override: { spotId, op: 'hide', dayId, payload: {} } };
+              ? { action: 'deleteSpotOverride', tripId: state.slug, token: getAdminToken(), spotId }
+              : { action: 'saveSpotOverride', tripId: state.slug, token: getAdminToken(), override: { spotId, op: 'hide', dayId, payload: {} } };
             const res = await callGas(req);
             applyCloudPayload(res.data);
             state.syncStatus = 'synced';
@@ -3904,7 +3968,7 @@
         state.isBusy = true;
         setBtnLoading(btnEl, true, '복원 중...');
         try {
-          const res = await callGas({ action: 'deleteSpotOverride', tripId: state.slug, pin: getAdminPin(), spotId });
+          const res = await callGas({ action: 'deleteSpotOverride', tripId: state.slug, token: getAdminToken(), spotId });
           applyCloudPayload(res.data);
           state.syncStatus = 'synced';
           showToast('↩️ 일정이 복원되었습니다');
@@ -4325,6 +4389,7 @@
                         <span>${e.pay === '현금' ? '💵 현금' : '💳 카드'}</span>
                         ${payer !== '공금' ? `<span style="padding:0 5px;border-radius:4px;background:var(--warm-bg);color:var(--warm-text);font-weight:700;">${esc(payer)} 결제</span>` : ''}
                         ${isPartial ? `<span style="padding:0 5px;border-radius:4px;background:var(--accent-soft);color:var(--accent);font-weight:600;">${e.participants.length}명</span>` : ''}
+                        ${e.receiptFileId ? `<button type="button" onclick="event.stopPropagation();openReceiptViewer('${esc(e.receiptFileId)}','${esc(e.title)}','${esc(formatDateKr(e.date))}')" style="border:1px solid #C7DCD2;background:var(--accent-soft);color:var(--accent);font-size:10.5px;font-weight:700;padding:0 6px;border-radius:5px;cursor:pointer;">🧾 영수증</button>` : ''}
                       </div>
                     </div>
                     <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
@@ -4510,6 +4575,7 @@
                       <span>${formatDateKr(e.date)}</span>
                       <span>${e.pay === '현금' ? '💵 현금' : '💳 카드'}</span>
                       ${payer !== '공금' ? `<span style="padding:0 5px;border-radius:4px;background:var(--warm-bg);color:var(--warm-text);font-weight:700;">${esc(payer)} 결제</span>` : ''}
+                      ${e.receiptFileId ? `<button type="button" onclick="event.stopPropagation();openReceiptViewer('${esc(e.receiptFileId)}','${esc(e.title)}','${esc(formatDateKr(e.date))}')" style="border:1px solid #C7DCD2;background:var(--accent-soft);color:var(--accent);font-size:10.5px;font-weight:700;padding:0 6px;border-radius:5px;cursor:pointer;">🧾 영수증</button>` : ''}
                     </div>
                   </div>
                   <div style="text-align:right;flex-shrink:0;">
@@ -4552,10 +4618,13 @@
       if (state.isAdmin) {
         return `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:10px;background:var(--card-sub);border:1px solid var(--border-soft);">
-            <span style="font-size:11.5px;color:var(--text-muted);font-weight:600;">정산 단위</span>
-            <div class="mini-seg">
+            <span style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);font-weight:600;">
+              <span>정산 단위</span>
+              ${state.savingRoundUnit ? `<span style="display:inline-flex;align-items:center;font-size:11px;color:var(--accent);font-weight:700;"><span class="btn-spinner"></span>저장 중...</span>` : ''}
+            </span>
+            <div class="mini-seg" style="${state.savingRoundUnit ? 'opacity:0.55;pointer-events:none;' : ''}">
               ${ROUND_UNITS.map(u => `
-                <button type="button" class="${roundUnit === u.value ? 'active' : ''}" onclick="setRoundUnit(${u.value})">${u.label}</button>
+                <button type="button" class="${roundUnit === u.value ? 'active' : ''}" ${state.savingRoundUnit ? 'disabled' : ''} onclick="setRoundUnit(${u.value})">${u.label}</button>
               `).join('')}
             </div>
           </div>
@@ -4576,30 +4645,32 @@
       if (nextUnit === prevUnit) return;
 
       saveTripField('roundUnit', nextUnit);
-      render();
 
       if (isCloudMode()) {
         state.isBusy = true;
+        state.savingRoundUnit = true;
+        render();
         try {
           const res = await callGas({
             action: 'saveRoundUnit',
             tripId: state.slug,
-            pin: getAdminPin(),
+            token: getAdminToken(),
             roundUnit: nextUnit
           });
           applyCloudPayload(res.data);
           state.syncStatus = 'synced';
-          render();
           showToast(nextUnit > 1 ? `정산 단위가 ${roundUnitLabel(nextUnit)} 반올림으로 저장되었습니다` : '정산 단위가 원본(1원)으로 저장되었습니다');
         } catch (err) {
           saveTripField('roundUnit', prevUnit);
-          render();
           showToast(err.message || '정산 단위 저장 실패');
         } finally {
           state.isBusy = false;
+          state.savingRoundUnit = false;
+          render();
         }
         return;
       }
+      render();
       showToast(nextUnit > 1 ? `정산 단위가 ${roundUnitLabel(nextUnit)} 반올림으로 변경되었습니다` : '정산 단위가 원본(1원)으로 변경되었습니다');
     }
 
@@ -4881,6 +4952,11 @@
           ? [...item.participants]
           : ts.members.map(m => m.name);
         document.querySelectorAll('input[name="exp-pay"]').forEach(r => r.checked = (r.value === item.pay));
+        state.expReceiptFileId = item.receiptFileId || '';
+        state.expReceiptBase64 = '';
+        state.expReceiptPreview = '';
+        state.expReceiptSizeKb = 0;
+        state.expRemoveReceipt = false;
       } else {
         document.getElementById('exp-sheet-title').textContent = '+ 새 지출 기록';
         document.getElementById('exp-save-btn').textContent = '저장';
@@ -4896,13 +4972,158 @@
         state.expPartsTouched = false;
         state.expParticipants = getDefaultParticipantsForDate(dt);
         document.querySelector('input[name="exp-pay"][value="현금"]').checked = true;
+        state.expReceiptFileId = '';
+        state.expReceiptBase64 = '';
+        state.expReceiptPreview = '';
+        state.expReceiptSizeKb = 0;
+        state.expRemoveReceipt = false;
       }
+      const rInp = document.getElementById('exp-receipt-input');
+      if (rInp) rInp.value = '';
       renderExpCurrencyPills();
       renderExpMemberChips();
+      renderExpReceiptBox();
       updateExpPreview();
       document.getElementById('exp-overlay').classList.add('open');
     }
     function closeExpenseModal() { state.editingExpenseId = null; document.getElementById('exp-overlay').classList.remove('open'); }
+
+    // 영수증/사진 자동 압축 (긴 변 1200px · JPEG 0.75) & 미리보기 · 드라이브 뷰어
+    function getDriveThumbUrl(fileId, width = 1200) {
+      return `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w${width}`;
+    }
+    function getDriveViewUrl(fileId) {
+      return `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/view`;
+    }
+    function triggerExpReceiptPick() {
+      const inp = document.getElementById('exp-receipt-input');
+      if (inp) { inp.value = ''; inp.click(); }
+    }
+    function clearExpReceipt() {
+      if (state.expReceiptFileId) state.expRemoveReceipt = true;
+      state.expReceiptBase64 = '';
+      state.expReceiptPreview = '';
+      state.expReceiptSizeKb = 0;
+      const inp = document.getElementById('exp-receipt-input');
+      if (inp) inp.value = '';
+      renderExpReceiptBox();
+    }
+    function compressImageToJpeg(file, maxSide = 1200, quality = 0.75) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('이미지를 읽지 못했습니다'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('지원하지 않는 이미지 형식입니다'));
+          img.onload = () => {
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (w > maxSide || h > maxSide) {
+              if (w >= h) { h = Math.round((h * maxSide) / w); w = maxSide; }
+              else { w = Math.round((w * maxSide) / h); h = maxSide; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL('image/jpeg', quality);
+            const base64 = dataUrl.replace(/^data:image\/jpeg;base64,/, '');
+            const sizeKb = Math.max(1, Math.round((base64.length * 3) / 4 / 1024));
+            resolve({ dataUrl, base64, sizeKb });
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+    async function onExpReceiptFileChange(ev) {
+      const file = ev.target?.files?.[0];
+      if (!file) return;
+      const box = document.getElementById('exp-receipt-box');
+      if (box) {
+        box.innerHTML = `<div style="padding:10px 12px;border-radius:10px;background:var(--card-sub);border:1px solid var(--border-soft);font-size:12px;color:var(--text-muted);"><span class="btn-spinner" style="color:var(--accent);"></span>사진 최적화 중...</div>`;
+      }
+      try {
+        const out = await compressImageToJpeg(file, 1200, 0.75);
+        state.expReceiptBase64 = out.base64;
+        state.expReceiptPreview = out.dataUrl;
+        state.expReceiptSizeKb = out.sizeKb;
+        state.expRemoveReceipt = false;
+        renderExpReceiptBox();
+      } catch (err) {
+        showToast(err.message || '사진 처리에 실패했습니다');
+        renderExpReceiptBox();
+      }
+    }
+    function renderExpReceiptBox() {
+      const box = document.getElementById('exp-receipt-box');
+      if (!box) return;
+      const hasNew = Boolean(state.expReceiptBase64 && state.expReceiptPreview);
+      const hasExisting = Boolean(state.expReceiptFileId && !state.expRemoveReceipt);
+      if (!hasNew && !hasExisting) {
+        box.innerHTML = `
+          <button type="button" onclick="triggerExpReceiptPick()" style="width:100%;padding:10px 12px;border-radius:10px;border:1px dashed #B9C8C0;background:var(--card-sub);color:var(--text-sub);font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">
+            📷 앨범에서 선택 / 카메라 촬영
+          </button>
+        `;
+        return;
+      }
+      const thumbSrc = hasNew ? state.expReceiptPreview : getDriveThumbUrl(state.expReceiptFileId, 320);
+      const statusText = hasNew
+        ? `새 사진 첨부됨 (${state.expReceiptSizeKb}KB · 저장 시 드라이브 업로드)`
+        : '구글 드라이브에 영수증 저장됨';
+      box.innerHTML = `
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:11px;background:var(--card-sub);border:1px solid var(--border-soft);">
+          <img src="${esc(thumbSrc)}" alt="미리보기" style="width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid var(--border);flex-shrink:0;cursor:pointer;" onclick="${hasExisting && !hasNew ? `openReceiptViewer('${esc(state.expReceiptFileId)}','영수증 미리보기','')` : 'triggerExpReceiptPick()'}" />
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:11.5px;font-weight:700;color:var(--accent);">🧾 영수증 첨부</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${esc(statusText)}</div>
+          </div>
+          <div style="display:flex;gap:5px;flex-shrink:0;">
+            <button type="button" class="btn-chip" style="padding:5px 8px;font-size:11px;" onclick="triggerExpReceiptPick()">변경</button>
+            <button type="button" class="del-btn" onclick="clearExpReceipt()" title="사진 제거">×</button>
+          </div>
+        </div>
+      `;
+    }
+    function openReceiptViewer(fileId, title = '영수증', dateLabel = '') {
+      if (!fileId) return;
+      document.getElementById('receipt-view-date').textContent = dateLabel || '';
+      document.getElementById('receipt-view-title').textContent = title || '영수증';
+      document.getElementById('receipt-view-link').href = getDriveViewUrl(fileId);
+      const loadEl = document.getElementById('receipt-view-loading');
+      const imgEl = document.getElementById('receipt-view-img');
+      const errEl = document.getElementById('receipt-view-err');
+      loadEl.style.display = 'block';
+      imgEl.style.display = 'none';
+      errEl.style.display = 'none';
+      imgEl.dataset.fallback = '0';
+      imgEl.onload = () => {
+        loadEl.style.display = 'none';
+        errEl.style.display = 'none';
+        imgEl.style.display = 'block';
+      };
+      imgEl.onerror = () => {
+        if (imgEl.dataset.fallback === '0') {
+          imgEl.dataset.fallback = '1';
+          imgEl.src = `https://lh3.googleusercontent.com/d/${encodeURIComponent(fileId)}=w1600`;
+          return;
+        }
+        loadEl.style.display = 'none';
+        imgEl.style.display = 'none';
+        errEl.style.display = 'block';
+      };
+      imgEl.src = getDriveThumbUrl(fileId, 1600);
+      document.getElementById('receipt-overlay').classList.add('open');
+    }
+    function closeReceiptViewer() {
+      document.getElementById('receipt-overlay').classList.remove('open');
+      const imgEl = document.getElementById('receipt-view-img');
+      if (imgEl) imgEl.src = '';
+    }
     function selectExpCurrency(code) { state.expCurrency = code; renderExpCurrencyPills(); updateExpPreview(); }
     function renderExpCurrencyPills() {
       const codes = [...tripData.currencies.map(c => c.code), 'KRW'];
@@ -4934,13 +5155,19 @@
         payer: members.length ? (state.expPayer || '공금') : '공금',
         participants: members.length ? [...state.expParticipants] : []
       };
+      if (state.expReceiptBase64) {
+        expenseObj.receiptBase64 = state.expReceiptBase64;
+        expenseObj.receiptMime = 'image/jpeg';
+      } else if (state.expRemoveReceipt) {
+        expenseObj.removeReceipt = true;
+      }
 
       if (isCloudMode()) {
         const btn = document.getElementById('exp-save-btn');
         state.isBusy = true;
-        setBtnLoading(btn, true, '저장 중...');
+        setBtnLoading(btn, true, state.expReceiptBase64 ? '영수증 업로드 중...' : '저장 중...');
         try {
-          const res = await callGas({ action: 'saveExpense', tripId: state.slug, pin: getAdminPin(), expense: expenseObj });
+          const res = await callGas({ action: 'saveExpense', tripId: state.slug, token: getAdminToken(), expense: expenseObj });
           applyCloudPayload(res.data);
           state.syncStatus = 'synced';
           showToast(isEdit ? '지출이 수정되었습니다' : '지출이 저장되었습니다');
@@ -4976,7 +5203,7 @@
         if (isCloudMode()) {
           try {
             showToast('삭제 중...');
-            const res = await callGas({ action: 'deleteExpense', tripId: state.slug, pin: getAdminPin(), id });
+            const res = await callGas({ action: 'deleteExpense', tripId: state.slug, token: getAdminToken(), id });
             applyCloudPayload(res.data);
             state.syncStatus = 'synced';
             showToast('지출이 삭제되었습니다');
@@ -5203,7 +5430,7 @@
         if (btnEl) setBtnLoading(btnEl, true, '저장 중...');
         else showToast('저장 중...');
         try {
-          const res = await callGas({ action: 'saveMembers', tripId: state.slug, pin: getAdminPin(), members, treasurer });
+          const res = await callGas({ action: 'saveMembers', tripId: state.slug, token: getAdminToken(), members, treasurer });
           applyCloudPayload(res.data);
           state.syncStatus = 'synced';
           showToast(successMsg);
@@ -5283,7 +5510,7 @@
         state.depMembers = state.depMembers.filter(x => x !== target.name);
         if (isCloudMode()) {
           try {
-            const res = await callGas({ action: 'saveMembers', tripId: state.slug, pin: getAdminPin(), members: nextMembers, treasurer: nextTreasurer });
+            const res = await callGas({ action: 'saveMembers', tripId: state.slug, token: getAdminToken(), members: nextMembers, treasurer: nextTreasurer });
             applyCloudPayload(res.data);
             state.syncStatus = 'synced';
             showToast(`'${target.name}' 삭제됨`);
@@ -5331,7 +5558,7 @@
           state.isBusy = true;
           setBtnLoading(btn, true, '저장 중');
           try {
-            const res = await callGas({ action: 'saveDeposit', tripId: state.slug, pin: getAdminPin(), deposit: depObj });
+            const res = await callGas({ action: 'saveDeposit', tripId: state.slug, token: getAdminToken(), deposit: depObj });
             applyCloudPayload(res.data);
             state.syncStatus = 'synced';
             state.editingDepositId = null;
@@ -5371,8 +5598,8 @@
         setBtnLoading(btn, true, '저장 중');
         try {
           const req = batch.length === 1
-            ? { action: 'saveDeposit', tripId: state.slug, pin: getAdminPin(), deposit: batch[0] }
-            : { action: 'saveDepositsBulk', tripId: state.slug, pin: getAdminPin(), deposits: batch };
+            ? { action: 'saveDeposit', tripId: state.slug, token: getAdminToken(), deposit: batch[0] }
+            : { action: 'saveDepositsBulk', tripId: state.slug, token: getAdminToken(), deposits: batch };
           const res = await callGas(req);
           applyCloudPayload(res.data);
           state.syncStatus = 'synced';
@@ -5401,7 +5628,7 @@
         if (isCloudMode()) {
           try {
             showToast('삭제 중...');
-            const res = await callGas({ action: 'deleteDeposit', tripId: state.slug, pin: getAdminPin(), id });
+            const res = await callGas({ action: 'deleteDeposit', tripId: state.slug, token: getAdminToken(), id });
             applyCloudPayload(res.data);
             state.syncStatus = 'synced';
             showToast('공금 입금 내역이 삭제되었습니다');
@@ -5438,7 +5665,7 @@
         state.isBusy = true;
         setBtnLoading(btn, true, '저장 중...');
         try {
-          const res = await callGas({ action: 'saveExchange', tripId: state.slug, pin: getAdminPin(), exchange: exObj });
+          const res = await callGas({ action: 'saveExchange', tripId: state.slug, token: getAdminToken(), exchange: exObj });
           applyCloudPayload(res.data);
           state.syncStatus = 'synced';
           state.editingExchangeId = null;
@@ -5475,7 +5702,7 @@
         if (isCloudMode()) {
           try {
             showToast('삭제 중...');
-            const res = await callGas({ action: 'deleteExchange', tripId: state.slug, pin: getAdminPin(), id });
+            const res = await callGas({ action: 'deleteExchange', tripId: state.slug, token: getAdminToken(), id });
             applyCloudPayload(res.data);
             state.syncStatus = 'synced';
             showToast('환전 내역 삭제 · 총평균환율 재계산');
@@ -5505,7 +5732,7 @@
         state.isBusy = true;
         setBtnLoading(btn, true, '추가 중');
         try {
-          const res = await callGas({ action: 'addCategory', tripId: state.slug, pin: getAdminPin(), name, color });
+          const res = await callGas({ action: 'addCategory', tripId: state.slug, token: getAdminToken(), name, color });
           applyCloudPayload(res.data);
           showToast(`'${name}' 추가됨`);
           renderSettingsBody();
@@ -5538,7 +5765,7 @@
         state.isBusy = true;
         try {
           showToast('카테고리 이름 일괄 변경 중...');
-          const res = await callGas({ action: 'renameCategory', tripId: state.slug, pin: getAdminPin(), oldName, newName: trimmed });
+          const res = await callGas({ action: 'renameCategory', tripId: state.slug, token: getAdminToken(), oldName, newName: trimmed });
           applyCloudPayload(res.data);
           showToast(`'${oldName}' → '${trimmed}' 일괄 변경`);
           renderSettingsBody();
@@ -5567,7 +5794,7 @@
         if (isCloudMode()) {
           try {
             showToast('카테고리 삭제 중...');
-            const res = await callGas({ action: 'deleteCategory', tripId: state.slug, pin: getAdminPin(), name: target });
+            const res = await callGas({ action: 'deleteCategory', tripId: state.slug, token: getAdminToken(), name: target });
             applyCloudPayload(res.data);
             showToast(`'${target}' 삭제 (기존 내역은 기타로 이관)`);
             renderSettingsBody();
