@@ -1298,8 +1298,18 @@
           </div>
         </div>
         <div>
+          <label class="field-label">구글지도 링크 (선택 · Copy Link 붙여넣기)</label>
+          <input id="spot-mapurl" type="text" placeholder="https://maps.app.goo.gl/... (공유 텍스트 그대로 붙여도 OK)" class="field-input" />
+        </div>
+        <div>
           <label class="field-label">장소명 *</label>
-          <input id="spot-name" type="text" placeholder="예: 딘타이펑 신의점" class="field-input" />
+          <input id="spot-name" type="text" placeholder="예: 중화민국 총통부, 딘타이펑 신의점" class="field-input" />
+        </div>
+        <div id="spot-lookup-wrap">
+          <button id="spot-lookup-btn" type="button" onclick="lookupSpotInfo()" style="width:100%;padding:8px 10px;border-radius:9px;border:1px solid #C7DCD2;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;">
+            ✨ 링크 / 장소명으로 정보 자동 채우기
+          </button>
+          <div id="spot-lookup-msg" style="display:none;margin-top:6px;padding:7px 9px;border-radius:8px;font-size:11.5px;line-height:1.45;font-weight:600;"></div>
         </div>
         <div class="grid-2">
           <div>
@@ -1314,10 +1324,6 @@
         <div>
           <label class="field-label">메모 / 팁 (선택)</label>
           <input id="spot-note" type="text" placeholder="예: 예약 필수, 우천 시 대체 일정" class="field-input" />
-        </div>
-        <div>
-          <label class="field-label">구글지도 링크 (선택 · 비우면 장소명 자동 검색)</label>
-          <input id="spot-mapurl" type="url" placeholder="https://maps.app.goo.gl/..." class="field-input" />
         </div>
         <button id="spot-guide-edit-btn" type="button" class="btn-secondary" style="display:none;width:100%;" onclick="openGuideEditorFromSpotModal()">📖 가이드 추가 / 편집</button>
         <button id="spot-save-btn" class="btn-primary" onclick="saveSpotModal()">저장</button>
@@ -1431,6 +1437,9 @@
       editingExchangeId: null,
       editingDepositId: null,
       editingSpotId: null,
+      spotLat: null,
+      spotLng: null,
+      spotLookupBusy: false,
       editingTripSlug: null,
       tripEditLastDays: 4,
       catDetailName: null,
@@ -1492,14 +1501,32 @@
       localStorage.setItem(keyTrip(field), typeof val === 'string' || typeof val === 'number' ? String(val) : JSON.stringify(val));
     }
 
-    // Phase 2: Google Apps Script 단일 POST 통신 (CORS preflight 회피를 위해 커스텀 headers 생략)
-    async function callGas(payload) {
+    // Phase 2: Google Apps Script 단일 POST 통신 (CORS preflight 회피 + 선택적 타임아웃 지원)
+    async function callGas(payload, { timeoutMs = 0 } = {}) {
       if (!isCloudMode()) throw new Error('로컬 모드입니다.');
       if (!navigator.onLine) throw new Error('오프라인 상태입니다. 네트워크 연결 후 다시 시도해 주세요.');
-      const res = await fetch(GAS_URL.trim(), {
+      let controller = null;
+      let timer = null;
+      const opts = {
         method: 'POST',
         body: JSON.stringify(payload)
-      });
+      };
+      if (timeoutMs > 0 && typeof AbortController !== 'undefined') {
+        controller = new AbortController();
+        opts.signal = controller.signal;
+        timer = setTimeout(() => controller.abort(), timeoutMs);
+      }
+      let res;
+      try {
+        res = await fetch(GAS_URL.trim(), opts);
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          throw new Error('응답 시간이 초과되었습니다. 다시 시도하거나 직접 입력해 주세요.');
+        }
+        throw err;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
       if (!res.ok) throw new Error(`서버 응답 오류 (${res.status})`);
       const json = await res.json();
       if (!json || !json.ok) {
@@ -1742,6 +1769,8 @@
               transit: p.transit ?? orig.transit,
               note: p.note ?? orig.note,
               mapUrl: p.mapUrl ?? orig.mapUrl,
+              lat: (typeof p.lat === 'number' && isFinite(p.lat)) ? p.lat : orig.lat,
+              lng: (typeof p.lng === 'number' && isFinite(p.lng)) ? p.lng : orig.lng,
               guide: p.guide !== undefined ? p.guide : orig.guide,
               _isCustom: false,
               _edited: true,
@@ -1769,6 +1798,8 @@
           transit: p.transit || '',
           note: p.note || '',
           mapUrl: p.mapUrl || '',
+          lat: (typeof p.lat === 'number' && isFinite(p.lat)) ? p.lat : undefined,
+          lng: (typeof p.lng === 'number' && isFinite(p.lng)) ? p.lng : undefined,
           guide: p.guide || null,
           replacedSpotId: p.replacedSpotId || '',
           replacedPlanBIdx: p.replacedPlanBIdx ?? null,
@@ -1951,6 +1982,17 @@
       }
     }
 
+    async function loadStaticRegistry() {
+      if (!state.isAdmin || registry.length > 0) return;
+      try {
+        const idxRes = await fetch(DATA_BASE + 'index.json');
+        if (idxRes.ok) {
+          const idxJson = await idxRes.json();
+          registry = idxJson.trips || [];
+        }
+      } catch {}
+    }
+
     async function init() {
       syncOfflineBadge();
       await migrateLegacyAdminPin();
@@ -1963,13 +2005,10 @@
           navigator.serviceWorker.register('./sw.js').catch(() => {});
         }
       }
-      try {
-        const idxRes = await fetch(DATA_BASE + 'index.json');
-        if (idxRes.ok) {
-          const idxJson = await idxRes.json();
-          registry = idxJson.trips || [];
-        }
-      } catch {}
+      // 비관리자·동행 화면에서는 index.json 요청 생략 (관리자 로그인 상태에서만 로드)
+      if (state.isAdmin) {
+        await loadStaticRegistry();
+      }
 
       if (!state.slug) {
         renderRootGate();
@@ -1984,7 +2023,7 @@
         })();
         let needBgMetaSync = false;
 
-        if (!isKnownStatic && cachedMeta) {
+        if (!isKnownStatic && cachedMeta && !cachedMeta.isStatic) {
           // 수기 여행 캐시가 이미 있으면 404 fetch·GAS 대기 없이 즉시 화면 렌더링
           rawTripData = buildSkeletonTripData(cachedMeta);
           needBgMetaSync = isCloudMode() && navigator.onLine;
@@ -2212,6 +2251,7 @@
         if (val === DEFAULT_LOCAL_PIN) {
           state.isAdmin = true;
           localStorage.setItem('tg_admin', '1');
+          await loadStaticRegistry();
           closePinModal();
           showToast('🔓 관리자 모드 활성화 (로컬)');
           if (!state.slug) renderRootGate(); else render();
@@ -2231,6 +2271,7 @@
         state.isAdmin = true;
         localStorage.setItem('tg_admin_token', res.token);
         localStorage.removeItem('tg_admin_pin');
+        await loadStaticRegistry();
         closePinModal();
         showToast('🔓 관리자 모드 활성화');
         if (!state.slug) renderRootGate(); else render();
@@ -2259,8 +2300,9 @@
         .catch(() => showToast(url));
     }
 
-    function openTripSwitcher() {
+    async function openTripSwitcher() {
       if (!state.isAdmin) return;
+      if (registry.length === 0) await loadStaticRegistry();
       const trips = getMergedTrips();
       document.getElementById('trip-switcher-list').innerHTML = `
         <div class="hub-switch-seg">
@@ -3828,10 +3870,39 @@
       return null;
     }
 
+    function setSpotLookupBanner(type, text) {
+      const el = document.getElementById('spot-lookup-msg');
+      if (!el) return;
+      if (!text) {
+        el.style.display = 'none';
+        el.textContent = '';
+        return;
+      }
+      el.textContent = text;
+      el.style.display = 'block';
+      if (type === 'ok') {
+        el.style.background = 'var(--accent-soft)';
+        el.style.color = 'var(--accent)';
+        el.style.border = '1px solid #CBE0D6';
+      } else if (type === 'warn') {
+        el.style.background = 'var(--warm-bg)';
+        el.style.color = 'var(--warm-text)';
+        el.style.border = '1px solid #EADBC7';
+      } else {
+        el.style.background = '#FDEEEE';
+        el.style.color = 'var(--danger)';
+        el.style.border = '1px solid #F3CECE';
+      }
+    }
+
     function openSpotModal(editSpotId = null) {
       if (!state.isAdmin || !tripData) return;
       state.editingSpotId = editSpotId;
       state.pendingPlanBGuide = null;
+      state.spotLookupBusy = false;
+      setSpotLookupBanner('', '');
+      const lookupWrap = document.getElementById('spot-lookup-wrap');
+      if (lookupWrap) lookupWrap.style.display = isCloudMode() ? '' : 'none';
       const daySel = document.getElementById('spot-day');
       daySel.innerHTML = tripData.days.map(d => `<option value="${esc(d.id)}">${esc(d.label)} · ${esc(d.title)}</option>`).join('');
       const guideBtn = document.getElementById('spot-guide-edit-btn');
@@ -3854,6 +3925,8 @@
         document.getElementById('spot-addr').value = spot.address || '';
         document.getElementById('spot-note').value = spot.note || '';
         document.getElementById('spot-mapurl').value = spot.mapUrl || '';
+        state.spotLat = (typeof spot.lat === 'number' && isFinite(spot.lat)) ? spot.lat : null;
+        state.spotLng = (typeof spot.lng === 'number' && isFinite(spot.lng)) ? spot.lng : null;
       } else {
         document.getElementById('spot-sheet-title').textContent = '+ 새 일정 추가';
         document.getElementById('spot-save-btn').textContent = '일정 추가';
@@ -3867,10 +3940,92 @@
         document.getElementById('spot-addr').value = '';
         document.getElementById('spot-note').value = '';
         document.getElementById('spot-mapurl').value = '';
+        state.spotLat = null;
+        state.spotLng = null;
       }
       document.getElementById('spot-overlay').classList.add('open');
     }
-    function closeSpotModal() { state.editingSpotId = null; document.getElementById('spot-overlay').classList.remove('open'); }
+    function closeSpotModal() {
+      state.editingSpotId = null;
+      state.spotLat = null;
+      state.spotLng = null;
+      state.spotLookupBusy = false;
+      document.getElementById('spot-overlay').classList.remove('open');
+    }
+
+    function extractFirstHttpUrl(text) {
+      const m = String(text || '').match(/https?:\/\/[^\s<>"{}|\\^`\[\]]+/i);
+      return m ? m[0].trim() : '';
+    }
+
+    async function lookupSpotInfo() {
+      if (state.isBusy || state.spotLookupBusy) return;
+      if (!isCloudMode()) {
+        showToast('장소 자동 채우기는 클라우드 연결 상태에서만 지원됩니다');
+        return;
+      }
+      const rawMapUrl = document.getElementById('spot-mapurl').value.trim();
+      const rawName = document.getElementById('spot-name').value.trim();
+      if (!rawMapUrl && !rawName) {
+        setSpotLookupBanner('warn', '구글지도 링크(Copy Link) 또는 장소명을 먼저 입력해 주세요.');
+        showToast('구글지도 링크 또는 장소명을 입력해 주세요');
+        return;
+      }
+      if (!navigator.onLine) {
+        setSpotLookupBanner('error', '오프라인 상태입니다. 직접 입력해 저장해 주세요.');
+        return;
+      }
+
+      const btn = document.getElementById('spot-lookup-btn');
+      state.spotLookupBusy = true;
+      setBtnLoading(btn, true, '장소 정보 불러오는 중...');
+      setSpotLookupBanner('', '');
+
+      try {
+        const res = await callGas({
+          action: 'lookupPlace',
+          tripId: state.slug,
+          token: getAdminToken(),
+          mapUrl: rawMapUrl,
+          query: rawName,
+          tripContext: cleanHubTitle(tripData?.title || '')
+        }, { timeoutMs: 25000 });
+
+        const r = res.result || {};
+        if (r.mapUrl) document.getElementById('spot-mapurl').value = r.mapUrl;
+        if (r.name) document.getElementById('spot-name').value = r.name;
+        if (r.localName) document.getElementById('spot-local').value = r.localName;
+        if (r.address) document.getElementById('spot-addr').value = r.address;
+        if (r.category && SPOT_CAT_ICONS[r.category]) {
+          document.getElementById('spot-cat').value = r.category;
+        }
+        const hasCoords = (typeof r.lat === 'number' && typeof r.lng === 'number' && isFinite(r.lat) && isFinite(r.lng));
+        if (hasCoords) {
+          state.spotLat = r.lat;
+          state.spotLng = r.lng;
+        }
+
+        if (res.partialWarning) {
+          setSpotLookupBanner('warn', `${res.partialWarning}${hasCoords ? ' (지도 링크 좌표는 추출됨 📍)' : ''}`);
+          showToast('지도 링크 기본 정보만 불러왔습니다');
+        } else if (res.source === 'mapUrl') {
+          setSpotLookupBanner('ok', hasCoords
+            ? '✨ 지도 링크에서 장소 정보와 지도 핀 좌표(📍)까지 불러왔습니다 — 확인 후 저장해 주세요.'
+            : '✨ 지도 링크에서 장소 정보를 불러왔습니다 — 확인 후 저장해 주세요.');
+          showToast('✨ 지도 링크 정보 입력 완료');
+        } else {
+          setSpotLookupBanner('warn', '✨ 장소명 기준으로 채웠습니다 — 지점·주소가 맞는지 확인한 뒤 저장해 주세요.');
+          showToast('✨ 장소 정보 입력 완료 (주소 확인 권장)');
+        }
+      } catch (err) {
+        const msg = err.message || '장소 정보를 불러오지 못했습니다. 직접 입력해 저장해 주세요.';
+        setSpotLookupBanner('error', msg);
+        showToast(msg);
+      } finally {
+        state.spotLookupBusy = false;
+        setBtnLoading(btn, false);
+      }
+    }
 
     async function saveSpotModal() {
       if (state.isBusy) return;
@@ -3882,7 +4037,8 @@
       const localName = document.getElementById('spot-local').value.trim();
       const address = document.getElementById('spot-addr').value.trim();
       const note = document.getElementById('spot-note').value.trim();
-      const mapUrl = document.getElementById('spot-mapurl').value.trim();
+      const rawMapUrl = document.getElementById('spot-mapurl').value.trim();
+      const mapUrl = extractFirstHttpUrl(rawMapUrl) || rawMapUrl;
       if (!name) { showToast('장소명을 입력해 주세요'); return; }
 
       const existing = state.editingSpotId ? findSpotWithDay(state.editingSpotId)?.spot : null;
@@ -3892,6 +4048,10 @@
       const icon = (isEdit && existing.category === category && existing.icon) ? existing.icon : (SPOT_CAT_ICONS[category] || '📍');
       const prevOv = isEdit ? loadScheduleOverrides().find(x => x.spotId === spotId) : null;
       const payload = { time, category, icon, name, localName, address, transit, note, mapUrl };
+      if (typeof state.spotLat === 'number' && typeof state.spotLng === 'number' && isFinite(state.spotLat) && isFinite(state.spotLng)) {
+        payload.lat = state.spotLat;
+        payload.lng = state.spotLng;
+      }
       if (isEdit && prevOv?.payload?.guide !== undefined) {
         payload.guide = prevOv.payload.guide;
       } else if (!isEdit && state.pendingPlanBGuide) {
@@ -5114,7 +5274,7 @@
           mimeType: 'image/jpeg',
           currencies,
           categories
-        });
+        }, { timeoutMs: 25000 });
         const r = res.result || {};
         let filled = 0;
 
@@ -5128,6 +5288,7 @@
           document.getElementById('exp-title').value = r.title;
           filled++;
         }
+        const foreignCurWarn = (r.currency && !currencies.includes(r.currency)) ? r.currency : '';
         if (r.currency && currencies.includes(r.currency)) {
           state.expCurrency = r.currency;
           renderExpCurrencyPills();
@@ -5152,9 +5313,15 @@
         }
 
         if (filled > 0) {
-          state.expReceiptAiType = 'ok';
-          state.expReceiptAiMsg = `✨ ${filled}개 항목 자동 입력됨 — 내용을 확인한 뒤 저장해 주세요.`;
-          showToast(`✨ 영수증 인식 완료 (${filled}개 항목 반영 · 확인 후 저장)`);
+          if (foreignCurWarn) {
+            state.expReceiptAiType = 'warn';
+            state.expReceiptAiMsg = `⚠️ 영수증 통화(${foreignCurWarn})가 이 여행 통화(${currencies.join('/')})와 다릅니다 — 금액·통화를 확인한 뒤 저장해 주세요.`;
+            showToast(`⚠️ 영수증 통화(${foreignCurWarn}) 불일치 — 확인 필요`);
+          } else {
+            state.expReceiptAiType = 'ok';
+            state.expReceiptAiMsg = `✨ ${filled}개 항목 자동 입력됨 — 내용을 확인한 뒤 저장해 주세요.`;
+            showToast(`✨ 영수증 인식 완료 (${filled}개 항목 반영 · 확인 후 저장)`);
+          }
         } else {
           state.expReceiptAiType = 'error';
           state.expReceiptAiMsg = '영수증에서 읽을 수 있는 내역을 찾지 못했습니다. 직접 입력해 저장해 주세요.';
@@ -5195,7 +5362,9 @@
       const aiMsgHtml = state.expReceiptAiMsg ? `
         <div style="margin-top:6px;padding:7px 9px;border-radius:8px;font-size:11.5px;line-height:1.45;font-weight:600;${state.expReceiptAiType === 'ok'
           ? 'background:var(--accent-soft);color:var(--accent);border:1px solid #CBE0D6;'
-          : 'background:#FDEEEE;color:var(--danger);border:1px solid #F3CECE;'}">${esc(state.expReceiptAiMsg)}</div>
+          : (state.expReceiptAiType === 'warn'
+            ? 'background:var(--warm-bg);color:var(--warm-text);border:1px solid #EADBC7;'
+            : 'background:#FDEEEE;color:var(--danger);border:1px solid #F3CECE;')}">${esc(state.expReceiptAiMsg)}</div>
       ` : '';
       box.innerHTML = `
         <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:11px;background:var(--card-sub);border:1px solid var(--border-soft);">
