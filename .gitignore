@@ -1,6 +1,7 @@
 # 로컬 전용 규칙 및 설정 문서 (Public GitHub Pages 노출 차단)
 GEMINI.md
 SETUP_GUIDE.md
+.agents/
 *.env
 .env*
 
@@ -9,6 +10,9 @@ gas/
 
 # 로컬 버전 스냅샷 (Public 저장소 미업로드)
 versions/
+
+# 현장 오디오 가이드 MP3 (로컬 PC 우선 보관, 별도 업로드 지시 시 반영)
+assets/audio/**/*.mp3
 
 # 개인 원본 참고 자료 (NotebookLM 복사본, 로컬 메모, 엑셀)
 sources/
