@@ -231,7 +231,7 @@
       justify-content: space-between;
       gap: 6px;
     }
-    .spot-badges { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .spot-badges { display: flex; align-items: center; gap: 5px; min-width: 0; flex-shrink: 0; }
     .num-dot {
       width: 20px; height: 20px;
       border-radius: 50%;
@@ -252,16 +252,31 @@
       border-radius: 6px;
       background: var(--pill-bg);
       color: var(--text-sub);
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .cat-badge {
-      font-size: 11px;
-      font-weight: 600;
-      padding: 2px 7px;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
       border-radius: 6px;
       background: var(--accent-soft);
       color: var(--accent);
+      white-space: nowrap;
+      flex-shrink: 0;
     }
-    .transit-txt { font-size: 11px; color: var(--text-muted); text-align: right; }
+    .transit-txt { font-size: 11px; color: var(--text-muted); text-align: right; line-height: 1.3; }
+    .transit-link {
+      font-size: 11px;
+      color: var(--text-sub);
+      text-align: right;
+      line-height: 1.3;
+      text-decoration: underline;
+      text-decoration-color: rgba(47, 91, 76, 0.35);
+      text-underline-offset: 2px;
+      cursor: pointer;
+    }
+    .transit-link:hover, .transit-link:active { color: var(--accent); text-decoration-color: var(--accent); }
     .spot-name { font-size: 15px; font-weight: 700; line-height: 1.3; }
     .spot-local { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
     .spot-note {
@@ -829,6 +844,17 @@
       cursor: pointer;
     }
 
+    /* 숫자 입력칸 기본 ▲▼ 스피너 제거 (모바일 숫자 키패드 직접 입력 유지) */
+    input[type=number]::-webkit-outer-spin-button,
+    input[type=number]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .cur-pill {
       border: none;
@@ -1317,6 +1343,38 @@
       '관광': '🏛️', '식사': '🍽️', '카페': '☕', '간식': '🍜',
       '체험': '🎟️', '쇼핑': '🛍️', '이동': '🚇', '숙소': '🏨'
     };
+    const SPOT_CAT_STYLES = {
+      '관광': { bg: '#EAF1EE', fg: '#2F5B4C' },
+      '식사': { bg: '#FBF0E6', fg: '#A85818' },
+      '카페': { bg: '#F5EFE6', fg: '#7A511D' },
+      '간식': { bg: '#FDF4E3', fg: '#9A6B16' },
+      '체험': { bg: '#EBF3F8', fg: '#26618A' },
+      '쇼핑': { bg: '#F9ECEF', fg: '#A13850' },
+      '이동': { bg: '#EFEFEF', fg: '#555C63' },
+      '숙소': { bg: '#F1EDF8', fg: '#5E4396' }
+    };
+    const ROUND_UNITS = [
+      { value: 1, label: '원본' },
+      { value: 100, label: '100원' },
+      { value: 1000, label: '1천원' },
+      { value: 10000, label: '1만원' }
+    ];
+    function normalizeRoundUnit(val) {
+      const n = Number(val);
+      return (n === 1 || n === 100 || n === 1000 || n === 10000) ? n : 1000;
+    }
+    function roundUnitLabel(unit) {
+      const u = normalizeRoundUnit(unit);
+      const found = ROUND_UNITS.find(x => x.value === u);
+      return found ? found.label : '1천원';
+    }
+    function roundByUnit(val, unit) {
+      const num = Number(val) || 0;
+      const u = normalizeRoundUnit(unit);
+      const absRounded = u <= 1 ? Math.round(Math.abs(num)) : Math.round(Math.abs(num) / u) * u;
+      if (absRounded === 0) return 0;
+      return num < 0 ? -absRounded : absRounded;
+    }
 
     let registry = [];
     let rawTripData = null;
@@ -1357,8 +1415,8 @@
       expPayer: '공금',
       expParticipants: [],
       expPartsTouched: false,
-      depMode: 'bulk',
       depMembers: [],
+      depMembersInited: false,
       calcCurrency: 'TWD',
       syncStatus: isCloudMode() ? 'loading' : 'local',
       isBusy: false
@@ -1383,12 +1441,13 @@
       let members = [];
       let checks = {};
       const treasurer = localStorage.getItem(keyTrip('treasurer')) || '';
+      const roundUnit = normalizeRoundUnit(localStorage.getItem(keyTrip('roundUnit')) || 1000);
       try { exchanges = JSON.parse(localStorage.getItem(keyTrip('exchanges')) || '[]'); } catch {}
       try { expenses = JSON.parse(localStorage.getItem(keyTrip('expenses')) || '[]'); } catch {}
       try { deposits = JSON.parse(localStorage.getItem(keyTrip('deposits')) || '[]'); } catch {}
       try { members = JSON.parse(localStorage.getItem(keyTrip('members')) || '[]'); } catch {}
       try { checks = JSON.parse(localStorage.getItem(keyTrip('checks')) || '{}'); } catch {}
-      return { budget, exchanges, expenses, deposits, members, treasurer, checks };
+      return { budget, exchanges, expenses, deposits, members, treasurer, roundUnit, checks };
     }
     function saveTripField(field, val) {
       localStorage.setItem(keyTrip(field), typeof val === 'string' || typeof val === 'number' ? String(val) : JSON.stringify(val));
@@ -1715,6 +1774,7 @@
         if (data.budget !== null && data.budget !== undefined) saveTripField('budget', data.budget);
         if (Array.isArray(data.members)) saveTripField('members', data.members);
         if (typeof data.treasurer === 'string') saveTripField('treasurer', data.treasurer);
+        if (data.roundUnit !== null && data.roundUnit !== undefined) saveTripField('roundUnit', normalizeRoundUnit(data.roundUnit));
         if (Array.isArray(data.deposits)) saveTripField('deposits', data.deposits);
         if (Array.isArray(data.exchanges)) saveTripField('exchanges', data.exchanges);
         if (Array.isArray(data.expenses)) saveTripField('expenses', data.expenses);
@@ -3334,6 +3394,19 @@
       const q = [s.localName, s.address, s.name].filter(Boolean).join(' ');
       return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
     }
+    function resolveSpotDirParam(s) {
+      if (!s) return '';
+      if (typeof s.lat === 'number' && typeof s.lng === 'number' && isFinite(s.lat) && isFinite(s.lng)) {
+        return `${s.lat},${s.lng}`;
+      }
+      return [s.localName, s.address, s.name].filter(Boolean).join(' ').trim();
+    }
+    function buildGoogleDirUrl(prevSpot, currSpot) {
+      const origin = resolveSpotDirParam(prevSpot);
+      const dest = resolveSpotDirParam(currSpot);
+      if (!origin || !dest) return '';
+      return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(dest)}&travelmode=transit`;
+    }
 
     function buildPlanBItemHtml(p, dayId, origIdx, forSpotId = null) {
       return `
@@ -3358,7 +3431,17 @@
       `;
     }
 
-    function spotCardHtml(s, num, day = null) {
+    function spotCardHtml(s, num, day = null, prevSpot = null) {
+      const catText = String(s.category || '').trim();
+      const catStyle = SPOT_CAT_STYLES[catText] || { bg: '#EFECE4', fg: '#575B5F' };
+      const catBadgeHtml = catText
+        ? `<span class="cat-badge" style="background:${catStyle.bg};color:${catStyle.fg};">${esc(catText)}</span>`
+        : '';
+      const transitClean = cleanTransitText(s.transit);
+      const dirUrl = prevSpot ? buildGoogleDirUrl(prevSpot, s) : '';
+      const transitHtml = dirUrl
+        ? `<a class="transit-link" href="${esc(dirUrl)}" target="_blank" rel="noopener" title="${esc(prevSpot.name)} → ${esc(s.name)} 구글 길찾기">${esc(transitClean || '길찾기')} ↗</a>`
+        : (transitClean ? `<span class="transit-txt">${esc(transitClean)}</span>` : '');
       const adminBtns = state.isAdmin ? `
         <span style="display:inline-flex;align-items:center;gap:2px;margin-left:4px;">
           <button onclick="openSpotModal('${esc(s.id)}')" title="일정 수정" style="border:none;background:var(--pill-bg);color:var(--text-sub);font-size:11px;padding:2px 6px;border-radius:6px;cursor:pointer;">✏️</button>
@@ -3406,9 +3489,10 @@
             <div class="spot-badges">
               <span class="num-dot">${num}</span>
               <span class="time-badge">${esc(s.time)}</span>
+              ${catBadgeHtml}
             </div>
-            <div style="display:flex;align-items:center;gap:4px;min-width:0;">
-              <span class="transit-txt">${esc(cleanTransitText(s.transit))}</span>
+            <div style="display:flex;align-items:center;justify-content:flex-end;gap:4px;min-width:0;">
+              ${transitHtml}
               ${adminBtns}
             </div>
           </div>
@@ -3633,7 +3717,7 @@
           </button>
         ` : '';
         const listHtml = day.spots.length
-          ? day.spots.map((s, i) => spotCardHtml(s, i + 1, day)).join('')
+          ? day.spots.map((s, i) => spotCardHtml(s, i + 1, day, i > 0 ? day.spots[i - 1] : null)).join('')
           : `<div class="card" style="text-align:center;padding:24px 16px;color:var(--text-muted);font-size:12px;">등록된 일정이 없습니다.</div>`;
         pane.innerHTML = listHtml + addBtnHtml + buildPlanBHtml(day) + buildHiddenSpotsHtml() + buildManualExportHtml();
         return;
@@ -3659,7 +3743,7 @@
           <div id="day-map" class="map-box"></div>
           <button onclick="resetMapBounds()" style="position:absolute;top:10px;right:10px;z-index:10;border:1px solid var(--border);background:rgba(255,255,255,0.94);color:var(--text);font-size:11px;font-weight:600;padding:5px 9px;border-radius:8px;cursor:pointer;box-shadow:var(--shadow-sm);">⌖ 전체 보기</button>
         </div>
-        <div id="map-spot-card">${spotCardHtml(activeSpot, activeIdx + 1, day)}</div>
+        <div id="map-spot-card">${spotCardHtml(activeSpot, activeIdx + 1, day, activeIdx > 0 ? day.spots[activeIdx - 1] : null)}</div>
       `;
       mountDayMap(day, activeSpot.id);
     }
@@ -3864,7 +3948,7 @@
       });
       const cardEl = document.getElementById('map-spot-card');
       const spot = day.spots[activeIdx];
-      if (cardEl && spot) cardEl.innerHTML = spotCardHtml(spot, activeIdx + 1, day);
+      if (cardEl && spot) cardEl.innerHTML = spotCardHtml(spot, activeIdx + 1, day, activeIdx > 0 ? day.spots[activeIdx - 1] : null);
       if (spot?.guide) {
         state.selectedGuideId = spot.id;
         renderSecondaryPane();
@@ -4059,15 +4143,22 @@
       rows.push([]);
 
       if (members.length) {
-        rows.push(['[멤버별 정산]', `총무: ${st.treasurerName}`]);
-        rows.push(['멤버', '구분', '참석(KRW)', '공금입금(KRW)', '개인선결제(KRW)', '최종정산(KRW)', '안내']);
+        const unitDesc = st.roundUnit > 1 ? `${roundUnitLabel(st.roundUnit)} 반올림` : '원본(1원)';
+        rows.push(['[멤버별 정산]', `총무: ${st.treasurerName}`, `정산단위: ${unitDesc}`]);
+        rows.push(['멤버', '구분', '참석(KRW)', '공금입금(KRW)', '개인선결제(KRW)', '원본정산(KRW)', '최종정산(KRW)', '안내']);
         st.memberStats.forEach(m => {
-          const netR = Math.round(m.net);
+          const rawR = m.isTreasurer ? st.exactTreasurerNet : m.rawNet;
+          const netR = m.isTreasurer ? st.treasurerVerifyNet : m.settleNet;
           let guide = '정산 완료';
-          if (m.isTreasurer) guide = netR >= 0 ? `정산 후 ₩${fmtNum(netR)} 남음` : `₩${fmtNum(Math.abs(netR))} 본인 부담`;
-          else if (netR < 0) guide = `${m.name} → ${st.treasurerName}(총무) ₩${fmtNum(Math.abs(netR))} 보내기`;
+          if (m.isTreasurer) {
+            guide = netR >= 0 ? `정산 후 ₩${fmtNum(netR)} 남음` : `₩${fmtNum(Math.abs(netR))} 본인 부담`;
+            if (st.roundingDiff !== 0) {
+              const diffSign = st.roundingDiff > 0 ? `+₩${fmtNum(st.roundingDiff)}` : `-₩${fmtNum(Math.abs(st.roundingDiff))}`;
+              guide += ` (반올림 차액 ${diffSign} 반영)`;
+            }
+          } else if (netR < 0) guide = `${m.name} → ${st.treasurerName}(총무) ₩${fmtNum(Math.abs(netR))} 보내기`;
           else if (netR > 0) guide = `${st.treasurerName}(총무) → ${m.name} ₩${fmtNum(netR)} 받기`;
-          rows.push([m.name, m.isTreasurer ? '총무' : '멤버', Math.round(m.share), Math.round(m.deposited), Math.round(m.paid), netR, guide]);
+          rows.push([m.name, m.isTreasurer ? '총무' : '멤버', Math.round(m.share), Math.round(m.deposited), Math.round(m.paid), rawR, netR, guide]);
         });
         rows.push([]);
       }
@@ -4113,7 +4204,8 @@
 
     // 경비 & 정산 공통 계산
     function calcExpenseSummary() {
-      const { expenses, deposits, members, treasurer } = loadTripState();
+      const { expenses, deposits, members, treasurer, roundUnit } = loadTripState();
+      const safeRoundUnit = normalizeRoundUnit(roundUnit);
       const totalPool = deposits.reduce((s, d) => s + Number(d.amountKrw || 0), 0);
       const totalKrw = expenses.reduce((s, e) => s + toKrw(e.amount, e.currency), 0);
       const cashTotalKrw = expenses.filter(e => e.pay === '현금').reduce((s, e) => s + toKrw(e.amount, e.currency), 0);
@@ -4134,25 +4226,35 @@
           if (!parts.includes(m.name)) return s;
           return s + toKrw(e.amount, e.currency) / parts.length;
         }, 0);
+        const net = (deposited + paid) - share;
         return {
           ...m,
           isTreasurer: m.name === treasurerName,
           deposited,
           paid,
           share,
-          net: (deposited + paid) - share
+          net,
+          rawNet: Math.round(net),
+          settleNet: roundByUnit(net, safeRoundUnit)
         };
       });
 
       const others = memberStats.filter(m => !m.isTreasurer);
-      const receiveFromOthers = others.filter(m => m.net < 0).reduce((s, m) => s + Math.abs(m.net), 0);
-      const sendToOthers = others.filter(m => m.net > 0).reduce((s, m) => s + m.net, 0);
+      const receiveFromOthers = others.filter(m => m.settleNet < 0).reduce((s, m) => s + Math.abs(m.settleNet), 0);
+      const sendToOthers = others.filter(m => m.settleNet > 0).reduce((s, m) => s + m.settleNet, 0);
+      const exactReceiveFromOthers = others.filter(m => m.rawNet < 0).reduce((s, m) => s + Math.abs(m.rawNet), 0);
+      const exactSendToOthers = others.filter(m => m.rawNet > 0).reduce((s, m) => s + m.rawNet, 0);
+      const basePoolOffset = Math.round(poolBalanceKrw);
+      const treasurerVerifyNet = basePoolOffset + receiveFromOthers - sendToOthers;
+      const exactTreasurerNet = basePoolOffset + exactReceiveFromOthers - exactSendToOthers;
+      const roundingDiff = treasurerVerifyNet - exactTreasurerNet;
       const treasurerStat = memberStats.find(m => m.isTreasurer) || null;
 
       return {
-        expenses, deposits, members, totalPool, totalKrw, cashTotalKrw, cardTotalKrw,
+        expenses, deposits, members, roundUnit: safeRoundUnit, totalPool, totalKrw, cashTotalKrw, cardTotalKrw,
         poolSpentKrw, personalSpentKrw, poolBalanceKrw,
-        treasurerName, memberStats, receiveFromOthers, sendToOthers, treasurerStat
+        treasurerName, memberStats, receiveFromOthers, sendToOthers,
+        treasurerVerifyNet, exactTreasurerNet, roundingDiff, treasurerStat
       };
     }
 
@@ -4446,17 +4548,79 @@
       `;
     }
 
+    function buildRoundUnitBarHtml(roundUnit) {
+      if (state.isAdmin) {
+        return `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:10px;background:var(--card-sub);border:1px solid var(--border-soft);">
+            <span style="font-size:11.5px;color:var(--text-muted);font-weight:600;">정산 단위</span>
+            <div class="mini-seg">
+              ${ROUND_UNITS.map(u => `
+                <button type="button" class="${roundUnit === u.value ? 'active' : ''}" onclick="setRoundUnit(${u.value})">${u.label}</button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+      return `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:var(--card-sub);border:1px solid var(--border-soft);font-size:11.5px;">
+          <span style="color:var(--text-muted);font-weight:600;">정산 단위</span>
+          <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:${roundUnit > 1 ? 'var(--accent-soft)' : 'var(--pill-bg)'};color:${roundUnit > 1 ? 'var(--accent)' : 'var(--text-muted)'};">${roundUnit > 1 ? `${roundUnitLabel(roundUnit)} 단위 반올림` : '원본 (1원 단위)'}</span>
+        </div>
+      `;
+    }
+
+    async function setRoundUnit(unit) {
+      if (!state.isAdmin || state.isBusy) return;
+      const nextUnit = normalizeRoundUnit(unit);
+      const prevUnit = loadTripState().roundUnit;
+      if (nextUnit === prevUnit) return;
+
+      saveTripField('roundUnit', nextUnit);
+      render();
+
+      if (isCloudMode()) {
+        state.isBusy = true;
+        try {
+          const res = await callGas({
+            action: 'saveRoundUnit',
+            tripId: state.slug,
+            pin: getAdminPin(),
+            roundUnit: nextUnit
+          });
+          applyCloudPayload(res.data);
+          state.syncStatus = 'synced';
+          render();
+          showToast(nextUnit > 1 ? `정산 단위가 ${roundUnitLabel(nextUnit)} 반올림으로 저장되었습니다` : '정산 단위가 원본(1원)으로 저장되었습니다');
+        } catch (err) {
+          saveTripField('roundUnit', prevUnit);
+          render();
+          showToast(err.message || '정산 단위 저장 실패');
+        } finally {
+          state.isBusy = false;
+        }
+        return;
+      }
+      showToast(nextUnit > 1 ? `정산 단위가 ${roundUnitLabel(nextUnit)} 반올림으로 변경되었습니다` : '정산 단위가 원본(1원)으로 변경되었습니다');
+    }
+
     function buildSettlementCardHtml(st) {
+      const roundBarHtml = buildRoundUnitBarHtml(st.roundUnit);
       if (!st.members.length) {
-        const perPerson = st.totalKrw / state.people;
+        const rawPerPerson = Math.round(st.totalKrw / state.people);
+        const perPerson = roundByUnit(st.totalKrw / state.people, st.roundUnit);
+        const showRawPer = st.roundUnit > 1 && perPerson !== rawPerPerson;
         return `
           <section class="card" style="display:flex;flex-direction:column;gap:12px;">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <div style="font-size:13.5px;font-weight:700;">👥 1인당 정산 (간편 모드)</div>
               ${state.isAdmin ? `<button class="btn-chip accent" onclick="openSettingsModal('members')">⚙️ 멤버 등록</button>` : ''}
             </div>
+            ${roundBarHtml}
             <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:10px;background:var(--card-sub);border:1px solid var(--border-soft);">
-              <div style="font-size:13px;color:var(--text-sub);">1인당 <b style="color:var(--accent);margin-left:4px;font-size:15px;">₩${fmtNum(perPerson)}</b></div>
+              <div style="font-size:13px;color:var(--text-sub);">
+                1인당 <b style="color:var(--accent);margin-left:4px;font-size:15px;">₩${fmtNum(perPerson)}</b>
+                ${showRawPer ? `<span style="font-size:11px;color:var(--text-muted);margin-left:4px;">(원본 ₩${fmtNum(rawPerPerson)})</span>` : ''}
+              </div>
               <div style="display:inline-flex;align-items:center;gap:8px;font-size:12px;">
                 <button onclick="changePeople(-1)" style="width:24px;height:24px;border:none;border-radius:6px;background:var(--pill-bg);font-weight:700;cursor:pointer;">−</button>
                 <b>${state.people}명</b>
@@ -4475,17 +4639,28 @@
       const tStat = st.treasurerStat;
 
       const memberRowsHtml = others.map(m => {
-        const netR = Math.round(m.net);
+        const netR = m.settleNet;
+        const rawR = m.rawNet;
         const parts = [`참석 ₩${fmtNum(m.share)}`];
         if (st.totalPool > 0) parts.push(`입금 ₩${fmtNum(m.deposited)}`);
         if (m.paid > 0) parts.push(`선결제 ₩${fmtNum(m.paid)}`);
+        const showRawHint = st.roundUnit > 1 && netR !== rawR;
+        const rawHintHtml = showRawHint
+          ? `<div style="font-size:10px;color:var(--text-muted);margin-top:1px;">원본 ₩${fmtNum(Math.abs(rawR))}</div>`
+          : '';
 
-        let badgeHtml = `<span style="font-size:12px;font-weight:700;color:var(--text-muted);">정산 완료</span>`;
+        let badgeHtml = `
+          <div style="text-align:right;">
+            <span style="font-size:12px;font-weight:700;color:var(--text-muted);">정산 완료</span>
+            ${rawHintHtml}
+          </div>
+        `;
         if (netR < 0) {
           badgeHtml = `
             <div style="text-align:right;">
               <div style="font-size:11px;color:var(--danger);font-weight:700;">${esc(m.name)} → ${esc(T)}(총무)</div>
               <div style="font-size:13.5px;font-weight:800;color:var(--danger);">₩${fmtNum(Math.abs(netR))} 보내기</div>
+              ${rawHintHtml}
             </div>
           `;
         } else if (netR > 0) {
@@ -4493,6 +4668,7 @@
             <div style="text-align:right;">
               <div style="font-size:11px;color:var(--accent);font-weight:700;">${esc(T)}(총무) → ${esc(m.name)}</div>
               <div style="font-size:13.5px;font-weight:800;color:var(--accent);">₩${fmtNum(netR)} 받기</div>
+              ${rawHintHtml}
             </div>
           `;
         }
@@ -4511,13 +4687,14 @@
         `;
       }).join('');
 
-      const tNetR = tStat ? Math.round(tStat.net) : 0;
+      const tNetR = st.treasurerVerifyNet;
       const tParts = [];
       if (tStat) {
         tParts.push(`참석 ₩${fmtNum(tStat.share)}`);
         if (st.totalPool > 0) tParts.push(`입금 ₩${fmtNum(tStat.deposited)}`);
         if (tStat.paid > 0) tParts.push(`선결제 ₩${fmtNum(tStat.paid)}`);
       }
+      const diffSign = st.roundingDiff > 0 ? `+₩${fmtNum(st.roundingDiff)}` : `-₩${fmtNum(Math.abs(st.roundingDiff))}`;
       const treasurerRowHtml = tStat ? `
         <div style="padding:11px 12px;border-radius:12px;background:var(--accent-soft);border:1px solid #CBE0D6;display:flex;justify-content:space-between;align-items:center;gap:8px;">
           <div style="min-width:0;">
@@ -4532,16 +4709,24 @@
             <div style="font-size:13.5px;font-weight:800;color:${tNetR >= 0 ? 'var(--accent)' : 'var(--danger)'};">
               ${tNetR >= 0 ? `₩${fmtNum(tNetR)} 남음` : `₩${fmtNum(Math.abs(tNetR))} 본인 부담`}
             </div>
+            ${st.roundingDiff !== 0 ? `<div style="font-size:10px;color:var(--text-sub);margin-top:1px;">반올림 차액 ${diffSign} 반영</div>` : ''}
           </div>
         </div>
       ` : '';
+
+      const exactNetText = st.exactTreasurerNet >= 0
+        ? `₩${fmtNum(st.exactTreasurerNet)}`
+        : `-₩${fmtNum(Math.abs(st.exactTreasurerNet))}`;
+      const verifySuffix = st.roundingDiff === 0
+        ? '(총무 몫 일치 ✓)'
+        : `(원래 ${exactNetText}, 반올림 차액 ${diffSign} 반영 ✓)`;
 
       const verifyHtml = `
         <div style="padding:9px 11px;border-radius:10px;background:var(--card-sub);border:1px dashed var(--border);font-size:11.5px;color:var(--text-sub);display:flex;flex-direction:column;gap:3px;">
           <div style="font-weight:700;color:var(--text);">📋 총무(${esc(T)}) 정산 검산</div>
           <div>
             ${st.totalPool > 0 ? `공금 잔액 <b>₩${fmtNum(st.poolBalanceKrw)}</b> + ` : ''}일행에게 받을 돈 <b style="color:var(--danger);">₩${fmtNum(st.receiveFromOthers)}</b> − 일행에게 보낼 돈 <b style="color:var(--accent);">₩${fmtNum(st.sendToOthers)}</b>
-            = <b>${tNetR >= 0 ? `₩${fmtNum(tNetR)}` : `-₩${fmtNum(Math.abs(tNetR))}`}</b> (총무 몫 일치 ✓)
+            = <b>${tNetR >= 0 ? `₩${fmtNum(tNetR)}` : `-₩${fmtNum(Math.abs(tNetR))}`}</b> ${verifySuffix}
           </div>
         </div>
       `;
@@ -4555,6 +4740,7 @@
             </div>
             ${state.isAdmin ? `<button class="btn-chip" onclick="openSettingsModal('members')">⚙️ 멤버/공금</button>` : ''}
           </div>
+          ${roundBarHtml}
           <div style="display:flex;flex-direction:column;gap:8px;">
             ${memberRowsHtml}
             ${treasurerRowHtml}
@@ -4814,8 +5000,8 @@
       state.editingExchangeId = null;
       state.editingDepositId = null;
       const { members } = loadTripState();
-      state.depMode = 'bulk';
       state.depMembers = members.map(m => m.name);
+      state.depMembersInited = members.length > 0;
       renderSettingsBody();
       document.getElementById('settings-overlay').classList.add('open');
     }
@@ -4842,8 +5028,9 @@
         const treasurerName = members.some(m => m.name === ts.treasurer) ? ts.treasurer : (members[0]?.name || '');
         const totalPool = (ts.deposits || []).reduce((s, d) => s + Number(d.amountKrw || 0), 0);
         const editDep = state.editingDepositId ? ts.deposits.find(d => d.id === state.editingDepositId) : null;
-        if (!editDep && state.depMembers.length === 0 && members.length > 0) {
-          state.depMembers = state.depMode === 'bulk' ? members.map(m => m.name) : [members[0].name];
+        if (!editDep && !state.depMembersInited && members.length > 0) {
+          state.depMembers = members.map(m => m.name);
+          state.depMembersInited = true;
         }
 
         body.innerHTML = `
@@ -4856,7 +5043,7 @@
             <div class="tg-acc-body">
               <div style="font-size:11px;color:var(--text-muted);">👑 총무를 지정하고 일차 칩으로 중도 귀국·후발 합류를 미리 설정하세요.</div>
               <div style="display:flex;gap:6px;">
-                <input id="new-mem-name" type="text" placeholder="새 멤버 이름 (예: 나, 지훈)" class="field-input" onkeydown="if(event.key==='Enter') addTripMember()" />
+                <input id="new-mem-name" type="text" placeholder="멤버 이름 (쉼표로 여러 명: 동훈,준창,의선)" class="field-input" onkeydown="if(event.key==='Enter') addTripMember()" />
                 <button id="new-mem-btn" class="btn-chip" style="background:var(--accent);color:#fff;white-space:nowrap;" onclick="addTripMember()">+ 추가</button>
               </div>
               ${members.length ? members.map((m, mIdx) => {
@@ -4898,15 +5085,10 @@
                     <strong style="font-size:12.5px;">공금 입금 수정 (${esc(editDep.member)})</strong>
                     <button class="btn-chip" onclick="cancelEditDeposit()">취소</button>
                   </div>
-                ` : `
-                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--pill-bg);padding:3px;border-radius:999px;">
-                    <button type="button" onclick="setDepMode('bulk')" style="border:none;border-radius:999px;padding:5px;font-size:11.5px;font-weight:700;cursor:pointer;background:${state.depMode==='bulk'?'#fff':'transparent'};color:${state.depMode==='bulk'?'var(--text)':'var(--text-muted)'};">선택 멤버 일괄</button>
-                    <button type="button" onclick="setDepMode('one')" style="border:none;border-radius:999px;padding:5px;font-size:11.5px;font-weight:700;cursor:pointer;background:${state.depMode==='one'?'#fff':'transparent'};color:${state.depMode==='one'?'var(--text)':'var(--text-muted)'};">개별 1건</button>
-                  </div>
-                `}
+                ` : ''}
                 <div class="grid-2">
                   <input id="dep-date" type="date" value="${editDep ? editDep.date : todayIso()}" class="field-input" />
-                  <input id="dep-amt" type="number" inputmode="numeric" value="${editDep ? editDep.amountKrw : ''}" placeholder="${editDep || state.depMode==='one' ? '입금액 (KRW)' : '1인당 입금액 (KRW)'}" class="field-input" />
+                  <input id="dep-amt" type="number" inputmode="numeric" value="${editDep ? editDep.amountKrw : ''}" placeholder="${editDep || state.depMembers.length === 1 ? '입금액 (KRW)' : '1인당 입금액 (KRW)'}" class="field-input" />
                 </div>
                 ${!editDep ? `
                   <div style="display:flex;flex-wrap:wrap;gap:5px;">
@@ -5044,16 +5226,32 @@
 
     async function addTripMember() {
       const inp = document.getElementById('new-mem-name');
-      const name = inp.value.trim();
-      const ts = loadTripState();
-      if (!name || ts.members.some(m => m.name === name)) {
-        showToast('중복되지 않는 멤버 이름을 입력해 주세요');
+      const raw = String(inp.value || '');
+      const parsed = raw
+        .split(/[,，\n]+/)
+        .map(s => s.trim())
+        .filter((s, idx, arr) => s && arr.indexOf(s) === idx);
+      if (!parsed.length) {
+        showToast('멤버 이름을 입력해 주세요');
         return;
       }
-      const nextMembers = [...ts.members, { name, days: (tripData?.days || []).map(d => d.id) }];
-      const nextTreasurer = ts.treasurer || name;
-      state.depMembers = [...new Set([...state.depMembers, name])];
-      await persistMembers(nextMembers, nextTreasurer, document.getElementById('new-mem-btn'), `'${name}' 추가됨`);
+      const ts = loadTripState();
+      const existingNames = new Set(ts.members.map(m => m.name));
+      const added = parsed.filter(name => !existingNames.has(name));
+      if (!added.length) {
+        showToast('이미 등록된 멤버 이름입니다');
+        return;
+      }
+      const allDays = (tripData?.days || []).map(d => d.id);
+      const nextMembers = [...ts.members, ...added.map(name => ({ name, days: [...allDays] }))];
+      const nextTreasurer = ts.treasurer || added[0];
+      state.depMembers = [...new Set([...state.depMembers, ...added])];
+      state.depMembersInited = true;
+      const skipped = parsed.length - added.length;
+      const msg = added.length === 1
+        ? `'${added[0]}' 추가됨`
+        : `${added.length}명 추가됨 (${added.join(', ')})${skipped > 0 ? ` · 중복 ${skipped}명 제외` : ''}`;
+      await persistMembers(nextMembers, nextTreasurer, document.getElementById('new-mem-btn'), msg);
     }
 
     async function setTripTreasurer(name) {
@@ -5104,20 +5302,11 @@
       });
     }
 
-    // 공금 입금 관리 (일괄 / 개별 / 수정 / 삭제)
-    function setDepMode(mode) {
-      state.depMode = mode;
-      const { members } = loadTripState();
-      state.depMembers = mode === 'bulk' ? members.map(m => m.name) : (members[0] ? [members[0].name] : []);
-      renderSettingsBody();
-    }
+    // 공금 입금 관리 (멤버 칩 선택 1명~전체 통합 / 수정 / 삭제)
     function toggleDepMember(name) {
-      if (state.depMode === 'one') {
-        state.depMembers = [name];
-      } else {
-        if (state.depMembers.includes(name)) state.depMembers = state.depMembers.filter(x => x !== name);
-        else state.depMembers.push(name);
-      }
+      state.depMembersInited = true;
+      if (state.depMembers.includes(name)) state.depMembers = state.depMembers.filter(x => x !== name);
+      else state.depMembers.push(name);
       renderSettingsBody();
     }
     function editDeposit(id) { state.editingDepositId = id; renderSettingsBody(); }
