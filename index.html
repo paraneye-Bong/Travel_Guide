@@ -246,11 +246,11 @@
     .main-layout {
       flex: 1;
       display: grid;
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
     .primary-pane {
       min-width: 0;
-      padding: 12px 11px var(--bottom-clearance);
+      padding: 12px 16px var(--bottom-clearance);
       display: flex;
       flex-direction: column;
       gap: 11px;
@@ -262,10 +262,16 @@
       background: #FCFBF8;
       padding: 14px 16px var(--bottom-clearance);
     }
+    .tb-seg {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
     @media (min-width: 640px) {
       .mobile-only { display: none !important; }
+      .tb-seg { grid-template-columns: repeat(2, 1fr); }
       .main-layout.split-ready {
-        grid-template-columns: 1.06fr 0.94fr;
+        grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
         align-items: start;
       }
       .main-layout.split-ready .secondary-pane {
@@ -612,11 +618,17 @@
       color: #fff;
       margin-left: auto;
     }
-    @media (max-width: 400px) {
+    @media (max-width: 639px) {
+      .tl-list { margin-left: -10px; }
       .tl-row, .tl-edge, .area-docent-banner {
-        grid-template-columns: 34px 14px minmax(0, 1fr);
+        grid-template-columns: 33px 14px minmax(0, 1fr);
         gap: 0 4px;
       }
+      .tl-time-col { font-size: 10.5px; letter-spacing: -0.04em; }
+      .tl-node { width: 14px; height: 14px; font-size: 9px; }
+      .tl-node.hotel { width: 11px; height: 11px; }
+    }
+    @media (max-width: 400px) {
       .spot-card { padding: 10px 9px; }
       .spot-actions { gap: 3.5px; }
       .act-btn { padding: 5px 5.5px; font-size: 10.5px; gap: 2.5px; }
@@ -971,7 +983,7 @@
     .wallet-box.clickable { cursor: pointer; }
     .wallet-box.clickable:active { background: var(--surface-tint); border-color: var(--accent-line); }
     .cat-bar { height: 12px; border-radius: 999px; overflow: hidden; display: flex; gap: 2px; background: var(--surface); }
-    .filter-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .filter-strip { display: flex; gap: 6px; overflow-x: auto; max-width: 100%; min-width: 0; padding-bottom: 2px; }
     .filter-chip {
       flex-shrink: 0;
       border: 1px solid var(--border);
@@ -1314,9 +1326,11 @@
 
     /* 허브 화면 */
     .hub-wrap {
+      width: 100%;
       max-width: 480px;
-      margin: 28px auto 48px;
-      padding: 0 16px;
+      min-width: 0;
+      margin: 18px auto 48px;
+      padding: 0;
       display: flex;
       flex-direction: column;
       gap: 14px;
@@ -1390,12 +1404,12 @@
         </div>
       </div>
 
-      <!-- 트립북 탭 상단 3칩 -->
+      <!-- 트립북 탭 상단 칩 (스마트폰 3칩 / 폴드7 펼친화면·PC 2칩) -->
       <div id="tripbook-controls" class="sub-controls" style="display:none;">
-        <div class="mini-seg" style="width:100%;display:grid;grid-template-columns:repeat(3,1fr);">
+        <div class="mini-seg tb-seg">
           <button id="btn-tb-log" class="active" onclick="setTripbookSub('logistics')">🏨 숙소·교통</button>
           <button id="btn-tb-guide" onclick="setTripbookSub('guides')">📖 가이드북</button>
-          <button id="btn-tb-tip" onclick="setTripbookSub('tips')">✅ 체크·팁</button>
+          <button id="btn-tb-tip" class="mobile-only" onclick="setTripbookSub('tips')">✅ 체크·팁</button>
         </div>
       </div>
     </header>
@@ -2852,11 +2866,11 @@
             <a href="https://paraneye-bong.github.io/Group_Split/">🧾 모임</a>
           </div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-            <div>
+            <div style="min-width:0;flex:1;">
               <div style="font-size:19px;font-weight:800;letter-spacing:-0.02em;">내 여행 허브</div>
               <div style="font-size:12px;color:var(--text-muted);">총 ${trips.length}개 여행 · 동행에겐 각 전용 링크만 공유</div>
             </div>
-            <button class="btn-chip solid" style="padding:8px 12px;" onclick="openTripEditModal(null)">+ 새 여행</button>
+            <button class="btn-chip solid" style="padding:8px 12px;flex-shrink:0;" onclick="openTripEditModal(null)">+ 새 여행</button>
           </div>
 
           ${activeList.length ? `
@@ -4411,6 +4425,8 @@
       const meta = hasAud ? getSpotAudioMeta(spot) : null;
       if (window.innerWidth >= 640 && (state.tab === 'schedule' || (state.tab === 'tripbook' && state.tripbookSub === 'guides'))) {
         if (state.tab === 'schedule') state.rightPaneMode = 'guide';
+        const gl = document.getElementById('guidebook-list-wrap');
+        if (gl && state.tab === 'tripbook' && state.tripbookSub === 'guides') gl.innerHTML = buildGuidebookListItemsHtml();
         renderSecondaryPane();
         renderMiniAudioDock();
       } else {
@@ -5761,13 +5777,10 @@
         const isSel = window.innerWidth >= 640 && s.id === state.selectedGuideId;
         return `
           <button onclick="openGuide('${esc(s.id)}')" class="card" style="text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:5px;border-color:${isSel ? 'var(--accent)' : 'var(--border)'};background:${isSel ? 'var(--surface-tint)' : 'var(--surface)'};">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-              <div style="display:flex;align-items:center;gap:5px;">
-                <span class="btn-chip xs" style="cursor:default;">${esc(s.dayLabel)}</span>
-                <span class="cat-badge" style="background:${catStyle.bg};color:${catStyle.fg};">${esc(s.category || '안내')}</span>
-                ${hasAud ? `<span class="cat-badge" style="background:var(--accent);color:#fff;">🎧 ${mins}분</span>` : ''}
-              </div>
-              <span style="font-size:11.5px;font-weight:700;color:var(--accent);">열기 →</span>
+            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+              <span class="btn-chip xs" style="cursor:default;">${esc(s.dayLabel)}</span>
+              <span class="cat-badge" style="background:${catStyle.bg};color:${catStyle.fg};">${esc(s.category || '안내')}</span>
+              ${hasAud ? `<span class="cat-badge" style="background:var(--accent);color:#fff;">🎧 ${mins}분</span>` : ''}
             </div>
             <div style="font-size:14.5px;font-weight:800;">${esc(s.name)}</div>
             ${s.guide.subtitle ? `<div style="font-size:12px;color:var(--text-sub);line-height:1.4;">${esc(s.guide.subtitle)}</div>` : ''}
@@ -5854,7 +5867,7 @@
     function renderTripbook(pane) {
       destroyMap();
       if (state.tripbookSub === 'guides') pane.innerHTML = buildGuidebookHtml();
-      else if (state.tripbookSub === 'tips') pane.innerHTML = buildTipsHtml();
+      else if (state.tripbookSub === 'tips' && window.innerWidth < 640) pane.innerHTML = buildTipsHtml();
       else pane.innerHTML = buildLogisticsHtml();
     }
 
@@ -7368,8 +7381,6 @@
           let spot = allSpots().find(s => s.id === state.selectedGuideId && s.guide) || allSpots().find(s => s.guide) || null;
           if (spot) state.selectedGuideId = spot.id;
           sec.innerHTML = buildGuideDetailPanelHtml(spot);
-        } else if (state.tripbookSub === 'tips') {
-          sec.innerHTML = buildLogisticsHtml();
         } else {
           sec.innerHTML = buildTipsHtml();
         }
@@ -7442,7 +7453,10 @@
         }).join('');
       }
       if (state.tab === 'tripbook') {
-        document.getElementById('btn-tb-log').classList.toggle('active', state.tripbookSub === 'logistics');
+        const isWide = window.innerWidth >= 640;
+        const logBtn = document.getElementById('btn-tb-log');
+        logBtn.textContent = isWide ? '🏨 숙소·교통 · 체크·팁' : '🏨 숙소·교통';
+        logBtn.classList.toggle('active', isWide ? state.tripbookSub !== 'guides' : state.tripbookSub === 'logistics');
         document.getElementById('btn-tb-guide').classList.toggle('active', state.tripbookSub === 'guides');
         document.getElementById('btn-tb-tip').classList.toggle('active', state.tripbookSub === 'tips');
       }
