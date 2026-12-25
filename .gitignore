@@ -1,6 +1,7 @@
 # 로컬 전용 규칙 및 설정 문서 (Public GitHub Pages 노출 차단)
 GEMINI.md
 SETUP_GUIDE.md
+AUDIO_CATALOG.md
 .agents/
 *.env
 .env*
