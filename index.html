@@ -3860,6 +3860,7 @@
       currentTime: 0,
       duration: 0,
       blobUrl: null,
+      coverBlobUrl: null,
       loadedSrc: null,
       cachedUrls: new Set(),
       downloadingKey: null,
@@ -3880,6 +3881,12 @@
     function resolveAudioUrl(url) {
       if (!url) return '';
       try { return new URL(url, window.location.href).href; } catch { return url; }
+    }
+    function resolveAudioCoverUrl(url) {
+      if (!url) return '';
+      const m = String(url).match(/^(.*\/assets\/audio\/[^/]+|assets\/audio\/[^/]+)\/([a-z0-9_-]+?)-\d+\.mp3(?:[?#].*)?$/i);
+      if (!m) return '';
+      return resolveAudioUrl(`${m[1]}/covers/${m[2]}.jpg`);
     }
     function fmtAudioTime(sec) {
       const s = Math.max(0, Math.floor(Number(sec) || 0));
@@ -3967,6 +3974,15 @@
           syncAudioGuideContainers();
           if (state.tab === 'tripbook') render();
         }
+        const coverUrls = Array.from(new Set(urls.map(resolveAudioCoverUrl).filter(Boolean)));
+        for (const cu of coverUrls) {
+          try {
+            if (!(await cache.match(cu))) {
+              const cres = await fetch(cu, { cache: 'no-cache' });
+              if (cres.ok) await cache.put(cu, cres.clone());
+            }
+          } catch {}
+        }
         showToast(okCount === urls.length ? doneMsg : `일부 저장 완료 (${okCount}/${urls.length})`);
       } catch {
         showToast('오디오 저장 중 네트워크 오류가 발생했습니다');
@@ -3990,6 +4006,8 @@
       try {
         const cache = await caches.open(AUDIO_CACHE_NAME);
         for (const u of sum.urls) { await cache.delete(u); audioState.cachedUrls.delete(u); }
+        const coverUrls = Array.from(new Set(sum.urls.map(resolveAudioCoverUrl).filter(Boolean)));
+        for (const cu of coverUrls) { try { await cache.delete(cu); } catch {} }
         showToast('저장된 여행 오디오 캐시를 비웠습니다');
         await refreshAudioCacheStatus();
       } catch { showToast('캐시 삭제에 실패했습니다'); }
@@ -4028,12 +4046,34 @@
     function updateMediaSession(spot, step, stepIdx, totalSteps) {
       if (!('mediaSession' in navigator) || !spot || !step) return;
       try {
-        navigator.mediaSession.metadata = new MediaMetadata({
-          title: `${String(stepIdx + 1).padStart(2, '0')}. ${step.title}`,
-          artist: `${spot.name} 오디오 가이드`,
-          album: cleanHubTitle(tripData?.title || '여행 안내'),
-          artwork: [{ src: resolveAudioUrl('./assets/icon-192.png'), sizes: '192x192', type: 'image/png' }]
-        });
+        const coverUrl = resolveAudioCoverUrl(step.absUrl || step.url);
+        const fallbackArt = { src: resolveAudioUrl('./assets/icon-192.png'), sizes: '192x192', type: 'image/png' };
+        const applyMeta = (primarySrc) => {
+          const artwork = primarySrc
+            ? [{ src: primarySrc, sizes: '600x600', type: 'image/jpeg' }, fallbackArt]
+            : [fallbackArt];
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: `${String(stepIdx + 1).padStart(2, '0')}. ${step.title}`,
+            artist: `${spot.name} 오디오 가이드`,
+            album: cleanHubTitle(tripData?.title || '여행 안내'),
+            artwork
+          });
+        };
+        applyMeta(coverUrl);
+        if (coverUrl && 'caches' in window) {
+          caches.open(AUDIO_CACHE_NAME).then(async (cache) => {
+            const cached = await cache.match(coverUrl);
+            if (cached) {
+              if (audioState.spotId !== spot.id || audioState.stepIdx !== stepIdx) return;
+              const blob = await cached.blob();
+              if (audioState.coverBlobUrl) { URL.revokeObjectURL(audioState.coverBlobUrl); audioState.coverBlobUrl = null; }
+              audioState.coverBlobUrl = URL.createObjectURL(blob);
+              applyMeta(audioState.coverBlobUrl);
+            } else if (navigator.onLine) {
+              fetch(coverUrl).then(r => { if (r && r.ok) cache.put(coverUrl, r.clone()).catch(() => {}); }).catch(() => {});
+            }
+          }).catch(() => {});
+        }
         navigator.mediaSession.setActionHandler('play', () => toggleAudioPlay(spot.id));
         navigator.mediaSession.setActionHandler('pause', () => { audioEl.pause(); });
         navigator.mediaSession.setActionHandler('previoustrack', stepIdx > 0 ? () => selectAudioStep(spot.id, stepIdx - 1, true) : null);
