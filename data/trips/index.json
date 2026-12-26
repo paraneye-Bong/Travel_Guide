@@ -1,3 +1,13 @@
 {
-  "trips": []
+  "trips": [
+    {
+      "slug": "tw-7m3x",
+      "title": "대만 타이베이 여행",
+      "subtitle": "시먼딩 4박 연박 · 4인 여유 자유여행",
+      "startDate": "",
+      "endDate": "",
+      "daysCount": 5,
+      "file": "data/trips/tw-7m3x.json"
+    }
+  ]
 }
