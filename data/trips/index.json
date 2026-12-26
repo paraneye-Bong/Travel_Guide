@@ -1,13 +1,3 @@
 {
-  "trips": [
-    {
-      "slug": "tw-9k4m",
-      "title": "대만 타이베이 여행",
-      "subtitle": "시먼딩 4박 연박 · 3인 자유여행",
-      "startDate": "2026-10-03",
-      "endDate": "2026-10-07",
-      "daysCount": 5,
-      "file": "data/trips/tw-9k4m.json"
-    }
-  ]
+  "trips": []
 }
