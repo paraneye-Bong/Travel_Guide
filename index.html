@@ -282,6 +282,7 @@
         top: 96px;
         max-height: calc(100dvh - 102px);
         overflow-y: auto;
+        overflow-x: hidden;
       }
       .main-layout.split-ready.compact-header .secondary-pane {
         top: 56px;
@@ -808,6 +809,8 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
+      min-width: 0;
+      max-width: 100%;
     }
     .secondary-pane .audio-player-box {
       border: 1px solid #DCE5E0;
@@ -815,6 +818,7 @@
       position: sticky;
       top: 0;
       z-index: 4;
+      padding: 10px 11px 9px;
     }
     .audio-top-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
     .audio-step-label { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 12px; font-weight: 700; }
@@ -830,8 +834,8 @@
     .audio-time.right { text-align: right; color: var(--text-muted); }
     .audio-range { -webkit-appearance: none; appearance: none; flex: 1; height: 5px; border-radius: 999px; background: #DCE5E0; outline: none; cursor: pointer; }
     .audio-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.24); }
-    .audio-ctrl-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-    .audio-ctrl-center { display: flex; align-items: center; gap: 7px; }
+    .audio-ctrl-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; row-gap: 7px; flex-wrap: wrap; min-width: 0; }
+    .audio-ctrl-center { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
     .audio-pill-btn { border: 1px solid #D8E2DC; background: #fff; color: var(--accent); font-size: 11px; font-weight: 700; padding: 5px 8px; border-radius: 8px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
     .audio-pill-btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
     .audio-pill-btn.saved { background: var(--accent-soft); border-color: #C7D9CF; color: var(--accent); cursor: default; }
@@ -839,6 +843,12 @@
     .audio-icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
     .audio-rew-btn { height: 32px; padding: 0 9px; border: none; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 700; cursor: pointer; }
     .audio-play-btn { width: 40px; height: 40px; border: none; border-radius: 50%; background: var(--accent); color: #fff; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 8px rgba(47, 91, 76, 0.28); }
+    .secondary-pane .audio-ctrl-row { gap: 4px; row-gap: 6px; }
+    .secondary-pane .audio-ctrl-center { gap: 4px; }
+    .secondary-pane .audio-pill-btn { padding: 4px 6px; font-size: 10.5px; }
+    .secondary-pane .audio-icon-btn { width: 28px; height: 28px; font-size: 11px; }
+    .secondary-pane .audio-rew-btn { height: 28px; padding: 0 7px; font-size: 10.5px; }
+    .secondary-pane .audio-play-btn { width: 35px; height: 35px; font-size: 13px; }
     .audio-vol-wrap { display: none; align-items: center; gap: 7px; padding-top: 2px; border-top: 1px dashed #DCE5E0; }
     @media (hover: hover) and (pointer: fine) { .audio-vol-wrap { display: flex; } }
     .audio-vol-btn { border: none; background: transparent; color: var(--accent); font-size: 13px; width: 24px; height: 24px; padding: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
@@ -1800,7 +1810,7 @@
       <div class="sheet-body">
         <div class="grid-2">
           <div>
-            <label class="field-label">일차 (DAY)</label>
+            <label class="field-label">일차 (Day)</label>
             <select id="spot-day" class="field-input"></select>
           </div>
           <div>
@@ -1811,7 +1821,7 @@
         <div class="grid-2">
           <div>
             <label class="field-label">카테고리</label>
-            <select id="spot-cat" class="field-input">
+            <select id="spot-cat" class="field-input" onchange="updateSpotHotelSyncBox()">
               <option value="관광">🏛️ 관광</option>
               <option value="식사">🍽️ 식사</option>
               <option value="카페">☕ 카페</option>
@@ -1855,8 +1865,101 @@
           <label class="field-label">메모 / 팁 (선택)</label>
           <input id="spot-note" type="text" placeholder="예: 예약 필수, 우천 시 대체 일정" class="field-input" />
         </div>
+        <div id="spot-hotel-sync-wrap" style="display:none;padding:9px 11px;border-radius:10px;background:var(--accent-soft);border:1px solid var(--accent-line);flex-direction:column;gap:6px;">
+          <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:12px;font-weight:700;color:var(--accent);line-height:1.4;">
+            <input id="spot-sync-tb-hotel" type="checkbox" checked onchange="updateSpotHotelSyncSub()" style="margin-top:2px;accent-color:var(--accent);" />
+            <span>🏨 트립북 거점 숙소 · 상단 숙소 버튼에도 함께 반영</span>
+          </label>
+          <label id="spot-sync-other-days-row" style="display:none;align-items:flex-start;gap:8px;cursor:pointer;font-size:11.5px;color:var(--text-sub);line-height:1.4;padding-left:22px;">
+            <input id="spot-sync-other-days" type="checkbox" checked style="margin-top:2px;accent-color:var(--accent);" />
+            <span id="spot-sync-other-days-label">다른 날 동일 숙소 카드도 함께 변경</span>
+          </label>
+        </div>
         <button id="spot-guide-edit-btn" type="button" class="btn-secondary" style="display:none;width:100%;" onclick="openGuideEditorFromSpotModal()">📖 가이드 추가 / 편집</button>
         <button id="spot-save-btn" class="btn-primary" onclick="saveSpotModal()">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 트립북 거점 숙소 수정 바텀시트 (관리자 · 바깥 탭 닫기 방지) -->
+  <div id="tb-hotel-overlay" class="overlay">
+    <div class="sheet">
+      <div class="sheet-head">
+        <strong style="font-size:15px;">🏨 거점 숙소 수정</strong>
+        <button class="close-x" onclick="closeModal('tb-hotel')">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div>
+          <label class="field-label">구글지도 링크 (선택 · Copy Link 붙여넣기)</label>
+          <input id="tb-hotel-mapurl" type="text" placeholder="https://maps.app.goo.gl/... (공유 텍스트 그대로 OK)" class="field-input" />
+        </div>
+        <div>
+          <label class="field-label">숙소명 *</label>
+          <input id="tb-hotel-name" type="text" placeholder="예: 솔라리아 니시테츠 호텔 타이베이 시먼" class="field-input" />
+        </div>
+        <div id="tb-hotel-lookup-wrap">
+          <button id="tb-hotel-lookup-btn" type="button" onclick="lookupTripbookHotelInfo()" style="width:100%;padding:8px 10px;border-radius:9px;border:1px solid var(--accent-line);background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;">
+            ✨ 링크 / 장소명으로 정보 자동 채우기
+          </button>
+          <div id="tb-hotel-lookup-msg" style="display:none;margin-top:6px;padding:7px 9px;border-radius:8px;font-size:11.5px;line-height:1.45;font-weight:600;"></div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label class="field-label">현지어 표기 (선택)</label>
+            <input id="tb-hotel-local" type="text" placeholder="기사님 팝업용" class="field-input" />
+          </div>
+          <div>
+            <label class="field-label">현지 주소 (선택)</label>
+            <input id="tb-hotel-addr" type="text" placeholder="기사님 팝업용" class="field-input" />
+          </div>
+        </div>
+        <div>
+          <label class="field-label">체크인 · 숙소 안내 메모 (선택)</label>
+          <textarea id="tb-hotel-note" rows="2" placeholder="예: 체크인 15:00 / 체크아웃 11:00 · 조식 포함" class="field-input" style="resize:vertical;min-height:54px;line-height:1.45;"></textarea>
+        </div>
+        <div id="tb-hotel-sync-wrap" style="display:none;padding:9px 11px;border-radius:10px;background:var(--accent-soft);border:1px solid var(--accent-line);flex-direction:column;gap:4px;">
+          <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:12px;font-weight:700;color:var(--accent);line-height:1.4;">
+            <input id="tb-hotel-sync-days" type="checkbox" checked style="margin-top:2px;accent-color:var(--accent);" />
+            <span id="tb-hotel-sync-days-label">일정 탭 숙소 카드에도 함께 반영</span>
+          </label>
+          <div id="tb-hotel-sync-days-hint" style="font-size:11px;color:var(--text-sub);padding-left:22px;line-height:1.4;"></div>
+        </div>
+        <button id="tb-hotel-save-btn" class="btn-primary" onclick="saveTripbookHotelModal()">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 트립북 블록(이동/체크리스트/팁) 추가·수정 바텀시트 (관리자 · 바깥 탭 닫기 방지) -->
+  <div id="tb-item-overlay" class="overlay">
+    <div class="sheet">
+      <div class="sheet-head">
+        <strong id="tb-item-sheet-title" style="font-size:15px;">항목 수정</strong>
+        <button class="close-x" onclick="closeModal('tb-item')">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div id="tb-item-title-wrap">
+          <label class="field-label">제목 *</label>
+          <input id="tb-item-title" type="text" placeholder="예: ✈️ 항공편 정보, 🚇 공항 이동" class="field-input" />
+        </div>
+        <div id="tb-item-tag-wrap" style="display:none;">
+          <label class="field-label">분류 태그 *</label>
+          <input id="tb-item-tag" type="text" placeholder="예: 필수, 예약, 결제, 준비물" class="field-input" />
+          <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;">
+            <button type="button" class="btn-chip xs" onclick="document.getElementById('tb-item-tag').value='필수'">필수</button>
+            <button type="button" class="btn-chip xs" onclick="document.getElementById('tb-item-tag').value='예약'">예약</button>
+            <button type="button" class="btn-chip xs" onclick="document.getElementById('tb-item-tag').value='결제'">결제</button>
+            <button type="button" class="btn-chip xs" onclick="document.getElementById('tb-item-tag').value='준비물'">준비물</button>
+            <button type="button" class="btn-chip xs" onclick="document.getElementById('tb-item-tag').value='확인'">확인</button>
+          </div>
+        </div>
+        <div>
+          <label id="tb-item-body-label" class="field-label">내용 *</label>
+          <textarea id="tb-item-body" rows="7" placeholder="줄바꿈(Enter)이 화면에 그대로 표시됩니다." class="field-input" style="resize:vertical;min-height:110px;line-height:1.55;"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="tb-item-del-btn" type="button" class="btn-secondary" style="display:none;color:var(--danger);border-color:var(--danger-border);" onclick="deleteFromTripbookItemModal()">삭제</button>
+          <button id="tb-item-save-btn" class="btn-primary" style="flex:1;" onclick="saveTripbookItemModal()">저장</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1976,6 +2079,12 @@
       spotLat: null,
       spotLng: null,
       spotLookupBusy: false,
+      tbHotelLat: null,
+      tbHotelLng: null,
+      tbHotelLookupBusy: false,
+      tbEditSection: null, // transits | checklist | tips
+      tbEditIndex: -1,
+      membersAccOpen: false,
       editingTripSlug: null,
       tripEditDateMode: 'dated', // dated | undated
       tripEditLastDays: 5,
@@ -2043,6 +2152,8 @@
       'exp': 'exp-overlay',
       'receipt': 'receipt-overlay',
       'spot': 'spot-overlay',
+      'tb-hotel': 'tb-hotel-overlay',
+      'tb-item': 'tb-item-overlay',
       'settings': 'settings-overlay'
     };
     const modalStack = [];
@@ -2075,9 +2186,17 @@
         state.spotLat = null;
         state.spotLng = null;
         state.spotLookupBusy = false;
+      } else if (key === 'tb-hotel') {
+        state.tbHotelLat = null;
+        state.tbHotelLng = null;
+        state.tbHotelLookupBusy = false;
+      } else if (key === 'tb-item') {
+        state.tbEditSection = null;
+        state.tbEditIndex = -1;
       } else if (key === 'settings') {
         state.editingExchangeId = null;
         state.editingDepositId = null;
+        state.membersAccOpen = false;
       } else if (key === 'cat-detail') {
         state.catDetailName = null;
       } else if (key === 'trip-edit') {
@@ -2372,7 +2491,7 @@
       const days = Array.from({ length: cnt }, (_, i) => ({
         id: `d${i + 1}`,
         date: hasStart ? addDaysIso(meta.startDate, i) : '',
-        label: `DAY ${i + 1}`,
+        label: `Day${i + 1}`,
         title: `${i + 1}일차`,
         summary: '',
         spots: []
@@ -2408,6 +2527,22 @@
       } catch {}
     }
 
+    function formatDayLabel(label, fallbackIdx = 0) {
+      const s = String(label || '').trim();
+      const m = s.match(/^day\s*(\d+)(.*)$/i);
+      if (m) return `Day${m[1]}${m[2]}`;
+      return s || `Day${fallbackIdx + 1}`;
+    }
+    const TB_OV_KEYS = {
+      hotel: '__tb_hotel__',
+      transits: '__tb_transits__',
+      checklist: '__tb_checklist__',
+      tips: '__tb_tips__'
+    };
+    function isTripbookOverrideId(id) {
+      const s = String(id || '');
+      return s === TB_OV_KEYS.hotel || s === TB_OV_KEYS.transits || s === TB_OV_KEYS.checklist || s === TB_OV_KEYS.tips;
+    }
     function makePlanBOverrideId(dayId, idx) { return `planb-${dayId}-${idx}`; }
     function cleanTransitText(str) {
       return String(str || '')
@@ -2447,6 +2582,37 @@
     function isOverrideMergedInRaw(ov) {
       if (!ov || !rawTripData || !Array.isArray(rawTripData.days)) return false;
       const p = ov.payload || {};
+      if (isTripbookOverrideId(ov.spotId)) {
+        if (rawTripData._isSkeleton) return false;
+        if (ov.spotId === TB_OV_KEYS.hotel) {
+          const ph = p.hotel || {};
+          const rh = rawTripData.logistics?.hotel || {};
+          for (const k of ['name', 'localName', 'address', 'checkInOut', 'mapUrl']) {
+            if (normCmpText(ph[k]) !== normCmpText(rh[k])) return false;
+          }
+          if (!coordsEqualForCmp(ph.lat, ph.lng, rh.lat, rh.lng)) return false;
+          return true;
+        }
+        if (ov.spotId === TB_OV_KEYS.transits) {
+          const a = Array.isArray(p.items) ? p.items : [];
+          const b = Array.isArray(rawTripData.logistics?.transits) ? rawTripData.logistics.transits : [];
+          if (a.length !== b.length) return false;
+          return a.every((x, i) => normCmpText(x?.title) === normCmpText(b[i]?.title) && normCmpText(x?.body) === normCmpText(b[i]?.body));
+        }
+        if (ov.spotId === TB_OV_KEYS.checklist) {
+          const a = Array.isArray(p.items) ? p.items : [];
+          const b = Array.isArray(rawTripData.checklist) ? rawTripData.checklist : [];
+          if (a.length !== b.length) return false;
+          return a.every((x, i) => normCmpText(x?.tag) === normCmpText(b[i]?.tag) && normCmpText(x?.text) === normCmpText(b[i]?.text));
+        }
+        if (ov.spotId === TB_OV_KEYS.tips) {
+          const a = Array.isArray(p.items) ? p.items : [];
+          const b = Array.isArray(rawTripData.tips) ? rawTripData.tips : [];
+          if (a.length !== b.length) return false;
+          return a.every((x, i) => normCmpText(x?.title) === normCmpText(b[i]?.title) && normCmpText(x?.body) === normCmpText(b[i]?.body));
+        }
+        return false;
+      }
       if (p.isPlanB || String(ov.spotId || '').startsWith('planb-')) {
         const m = String(ov.spotId || '').match(/^planb-(.+)-(\d+)$/);
         const dayId = ov.dayId || (m ? m[1] : '');
@@ -2515,7 +2681,7 @@
           cloned.days = Array.from({ length: cnt }, (_, i) => ({
             id: `d${i + 1}`,
             date: hasStart ? addDaysIso(cachedMeta.startDate, i) : '',
-            label: `DAY ${i + 1}`,
+            label: `Day${i + 1}`,
             title: `${i + 1}일차`,
             summary: '',
             spots: []
@@ -2529,7 +2695,7 @@
               cloned.days.push({
                 id: `d${i + 1}`,
                 date: hasStart ? addDaysIso(cachedMeta.startDate, i) : '',
-                label: `DAY ${i + 1}`,
+                label: `Day${i + 1}`,
                 title: `${i + 1}일차`,
                 summary: '',
                 spots: []
@@ -2546,9 +2712,32 @@
         }
       }
 
+      // 전체 일차 표기 Day1, Day2... 형식으로 일괄 통일
+      cloned.days.forEach((d, idx) => { d.label = formatDayLabel(d.label, idx); });
+
       const overrides = loadScheduleOverrides();
       const ovMap = {};
       overrides.forEach(ov => { if (ov && ov.spotId) ovMap[ov.spotId] = ov; });
+
+      // 트립북 블록 오버라이드 적용
+      cloned.logistics = cloned.logistics || { hotel: {}, transits: [] };
+      if (ovMap[TB_OV_KEYS.hotel]?.payload?.hotel) {
+        const th = ovMap[TB_OV_KEYS.hotel].payload.hotel;
+        cloned.logistics.hotel = { ...(cloned.logistics.hotel || {}), ...th };
+        cloned._tbHotelEdited = !isOverrideMergedInRaw(ovMap[TB_OV_KEYS.hotel]);
+      }
+      if (Array.isArray(ovMap[TB_OV_KEYS.transits]?.payload?.items)) {
+        cloned.logistics.transits = ovMap[TB_OV_KEYS.transits].payload.items;
+        cloned._tbTransitsEdited = !isOverrideMergedInRaw(ovMap[TB_OV_KEYS.transits]);
+      }
+      if (Array.isArray(ovMap[TB_OV_KEYS.checklist]?.payload?.items)) {
+        cloned.checklist = ovMap[TB_OV_KEYS.checklist].payload.items;
+        cloned._tbChecklistEdited = !isOverrideMergedInRaw(ovMap[TB_OV_KEYS.checklist]);
+      }
+      if (Array.isArray(ovMap[TB_OV_KEYS.tips]?.payload?.items)) {
+        cloned.tips = ovMap[TB_OV_KEYS.tips].payload.items;
+        cloned._tbTipsEdited = !isOverrideMergedInRaw(ovMap[TB_OV_KEYS.tips]);
+      }
 
       hiddenSpots = [];
       const dayBucket = {};
@@ -2589,7 +2778,7 @@
       });
 
       overrides.forEach(ov => {
-        if (!ov || ov.op !== 'add') return;
+        if (!ov || ov.op !== 'add' || isTripbookOverrideId(ov.spotId)) return;
         const p = ov.payload || {};
         const targetDay = (ov.dayId && dayBucket[ov.dayId]) ? ov.dayId : (cloned.days[0]?.id || '');
         if (!targetDay || isOverrideMergedInRaw(ov)) return;
@@ -4377,7 +4566,7 @@
             <span class="audio-time right js-audio-dur">${fmtAudioTime(dur)}</span>
           </div>
           <div class="audio-ctrl-row">
-            <button class="audio-pill-btn" onclick="cycleAudioSpeed()" style="min-width:44px;text-align:center;">${speed === 1 ? '1.0' : speed}x</button>
+            <button class="audio-pill-btn" onclick="cycleAudioSpeed()" style="min-width:38px;text-align:center;">${speed === 1 ? '1.0' : speed}x</button>
             <div class="audio-ctrl-center">
               <button class="audio-icon-btn" onclick="selectAudioStep('${esc(spot.id)}', ${stepIdx - 1}, true)" ${stepIdx <= 0 ? 'disabled' : ''}>⏮</button>
               <button class="audio-rew-btn" onclick="rewindAudio(10)">↺10</button>
@@ -5181,8 +5370,31 @@
           formatGuideForExport(p.guide).forEach(gl => lines.push(gl));
         });
       });
+      const tbOvs = ovs.filter(o => isTripbookOverrideId(o.spotId));
+      if (tbOvs.length) {
+        lines.push(`\n## 트립북 수정 내역`);
+        tbOvs.forEach(o => {
+          const p = o.payload || {};
+          if (o.spotId === TB_OV_KEYS.hotel && p.hotel) {
+            const h = p.hotel;
+            const coordTxt = (typeof h.lat === 'number' && typeof h.lng === 'number' && isFinite(h.lat) && isFinite(h.lng))
+              ? `좌표: ${h.lat.toFixed(6)}, ${h.lng.toFixed(6)}` : '';
+            const meta = [h.address, coordTxt, h.checkInOut, h.mapUrl].filter(Boolean).join(' | ');
+            lines.push(`- [거점 숙소] ${h.name || ''}${h.localName ? ` (${h.localName})` : ''}${meta ? ` — ${meta}` : ''}`);
+          } else if (o.spotId === TB_OV_KEYS.transits) {
+            lines.push(`- [핵심 이동 요약] (${(p.items || []).length}개)`);
+            (p.items || []).forEach((it, idx) => lines.push(`  ${idx + 1}. ${it.title || ''}\n     ${String(it.body || '').replace(/\n/g, '\n     ')}`));
+          } else if (o.spotId === TB_OV_KEYS.checklist) {
+            lines.push(`- [사전 준비 체크리스트] (${(p.items || []).length}개)`);
+            (p.items || []).forEach(it => lines.push(`  - [${it.tag || '확인'}] ${it.text || ''}`));
+          } else if (o.spotId === TB_OV_KEYS.tips) {
+            lines.push(`- [현지 필수 팁] (${(p.items || []).length}개)`);
+            (p.items || []).forEach((it, idx) => lines.push(`  ${idx + 1}. ${it.title || ''}\n     ${String(it.body || '').replace(/\n/g, '\n     ')}`));
+          }
+        });
+      }
       navigator.clipboard?.writeText(lines.join('\n'))
-        .then(() => showToast('📋 수기 일정(주소·좌표·가이드 포함)이 복사되었습니다'))
+        .then(() => showToast('📋 수기 일정·트립북 수정 내역이 복사되었습니다'))
         .catch(() => showToast('클립보드 복사에 실패했습니다'));
     }
 
@@ -5215,6 +5427,16 @@
 
       const hasPlanBCoords = (day.planB || []).some(p => typeof p.lat === 'number' && typeof p.lng === 'number');
       if (mapInstance && mountedMapDayId === day.id && mountedMapContainerId === 'day-map-mobile' && document.getElementById('day-map-mobile')) {
+        const car = document.getElementById('map-carousel');
+        if (car) {
+          const prevScroll = car.scrollLeft;
+          car.innerHTML = numberedSpots.map((s, i) => `
+            <div class="map-carousel-item" data-carousel-spot="${esc(s.id)}">
+              ${buildSpotCardInnerHtml(s, i + 1, day, { showTimeBadge: true, focused: s.id === activeSpot.id })}
+            </div>
+          `).join('');
+          car.scrollLeft = prevScroll;
+        }
         updateMapSelection(day, activeSpot.id, activeIdx, { panTo: false });
         return;
       }
@@ -5583,6 +5805,178 @@
         state.spotLng = null;
       }
       openModal('spot');
+      updateSpotHotelSyncBox();
+    }
+
+    function updateSpotHotelSyncBox() {
+      const wrap = document.getElementById('spot-hotel-sync-wrap');
+      if (!wrap) return;
+      const isHotel = document.getElementById('spot-cat')?.value === '숙소';
+      wrap.style.display = isHotel ? 'flex' : 'none';
+      if (!isHotel) return;
+      const curSpot = state.editingSpotId ? findSpotWithDay(state.editingSpotId)?.spot : null;
+      const baseHotel = tripData?.logistics?.hotel || {};
+      // 현재 스팟이 기존 거점 숙소와 연결되어 있거나 새 숙소 추가 시 기본 체크 ON
+      const linked = findLinkedHotelSpots(baseHotel, state.editingSpotId || '');
+      const otherRow = document.getElementById('spot-sync-other-days-row');
+      const otherLbl = document.getElementById('spot-sync-other-days-label');
+      const tbChk = document.getElementById('spot-sync-tb-hotel');
+      if (tbChk) tbChk.checked = true;
+      if (otherRow && otherLbl) {
+        if (linked.length > 0) {
+          otherRow.style.display = 'flex';
+          const dayNames = [...new Set(linked.map(x => x.dayLabel))].join(' · ');
+          otherLbl.textContent = `다른 날 동일 숙소 카드(${linked.length}개 · ${dayNames})도 함께 변경`;
+          const otherChk = document.getElementById('spot-sync-other-days');
+          if (otherChk) otherChk.checked = true;
+        } else {
+          otherRow.style.display = 'none';
+        }
+      }
+      updateSpotHotelSyncSub();
+    }
+    function updateSpotHotelSyncSub() {
+      const tbChk = document.getElementById('spot-sync-tb-hotel');
+      const otherChk = document.getElementById('spot-sync-other-days');
+      const otherRow = document.getElementById('spot-sync-other-days-row');
+      if (!tbChk || !otherChk || !otherRow || otherRow.style.display === 'none') return;
+      otherChk.disabled = !tbChk.checked;
+      otherRow.style.opacity = tbChk.checked ? '1' : '0.45';
+    }
+
+    // 숙소 양방향 연동 헬퍼
+    function extractHotelCoreName(name) {
+      let s = String(name || '').trim();
+      s = s.replace(/\s*\([^)]*\)\s*/g, ' ').trim();
+      s = s.replace(/\s*(?:→.*|(?:체크인|체크아웃|출발|도착|복귀|귀가|짐\s*보관|로비|이동)(?:\s|$|·).*)$/g, '').trim();
+      return s;
+    }
+    function extractSpotActionSuffix(spotName) {
+      const s = String(spotName || '').trim();
+      const m = s.match(/(\s*(?:→.*|(?:체크인|체크아웃|출발|도착|복귀|귀가|짐\s*보관|로비|이동)(?:\s|$|·).*))$/);
+      return m ? m[1] : '';
+    }
+    function isEmptyPlaceholderHotelName(name) {
+      const s = String(name || '').trim();
+      return !s || /^미등록/.test(s);
+    }
+    function buildSyncedHotelSpotName(origSpotName, prevHotelName, newHotelBaseName) {
+      const orig = String(origSpotName || '').trim();
+      const nextBase = String(newHotelBaseName || '').trim();
+      if (!nextBase) return orig;
+      const prevFull = String(prevHotelName || '').trim();
+      const prevCore = extractHotelCoreName(prevFull);
+      // 1) 기존 거점 숙소명 전체(괄호 포함)와 거의 같으면 그대로 새 숙소명으로 교체 (예: d1-hotel)
+      if (!orig || orig === prevFull || orig === prevCore || (prevCore.length >= 2 && orig.startsWith(prevCore) && /^\s*\(/.test(orig.slice(prevCore.length)))) {
+        return nextBase;
+      }
+      // 2) 기존 거점 숙소 핵심명으로 시작하고 뒤에 출발/체크아웃 등 문맥이 붙어 있으면 앞부분만 치환
+      if (prevCore.length >= 2 && orig.startsWith(prevCore)) {
+        return nextBase + orig.slice(prevCore.length);
+      }
+      // 3) 일반 동작 접미사가 있으면 접미사만 보존
+      const suffix = extractSpotActionSuffix(orig);
+      return suffix ? (nextBase + suffix) : nextBase;
+    }
+    function sameApproxCoords(lat1, lng1, lat2, lng2) {
+      if (![lat1, lng1, lat2, lng2].every(v => typeof v === 'number' && isFinite(v))) return false;
+      return Math.abs(lat1 - lat2) < 0.0015 && Math.abs(lng1 - lng2) < 0.0015;
+    }
+    function findLinkedHotelSpots(prevHotel, excludeSpotId = '') {
+      if (!tripData || !Array.isArray(tripData.days)) return [];
+      const allHotelSpots = [];
+      tripData.days.forEach(d => {
+        (d.spots || []).forEach(s => {
+          if (s.category === '숙소' && s.id !== excludeSpotId) {
+            allHotelSpots.push({ spot: s, dayId: d.id, dayLabel: d.label });
+          }
+        });
+      });
+      if (!allHotelSpots.length) return [];
+      const prevAddr = normCmpText(prevHotel?.address);
+      const prevLocal = normCmpText(prevHotel?.localName);
+      const prevCore = extractHotelCoreName(prevHotel?.name);
+      const hasPrevMeta = Boolean(prevAddr || prevLocal || (!isEmptyPlaceholderHotelName(prevHotel?.name) && prevCore.length >= 2));
+      if (!hasPrevMeta) return allHotelSpots;
+      const matched = allHotelSpots.filter(({ spot: s }) => {
+        const sa = normCmpText(s.address);
+        const sl = normCmpText(s.localName);
+        if (prevAddr && sa && sa === prevAddr) return true;
+        if (prevLocal && sl && sl === prevLocal) return true;
+        if (sameApproxCoords(s.lat, s.lng, prevHotel?.lat, prevHotel?.lng)) return true;
+        if (prevCore.length >= 2 && String(s.name || '').includes(prevCore)) return true;
+        if (!sa && !sl) return true;
+        return false;
+      });
+      return matched;
+    }
+    function buildHotelSyncedSpotOverride(spot, dayId, prevHotel, newHotel) {
+      const prevOv = loadScheduleOverrides().find(x => x.spotId === spot.id);
+      const prevAddr = normCmpText(prevHotel?.address);
+      const prevLocal = normCmpText(prevHotel?.localName);
+      const spotAddr = normCmpText(spot.address);
+      const spotLocal = normCmpText(spot.localName);
+      // DAY 4 터미널처럼 별도 목적지 주소가 입력된 예외 카드는 주소/현지어 보존, 이름 접두사와 출발 좌표만 갱신
+      const hasDistinctCustomAddr = Boolean(spotAddr && prevAddr && spotAddr !== prevAddr && spotLocal !== prevLocal);
+      const newBaseName = extractHotelCoreName(newHotel.name) || newHotel.name;
+      const syncedName = buildSyncedHotelSpotName(spot.name, prevHotel?.name, newBaseName);
+      const payload = {
+        time: spot.time || '09:00',
+        category: spot.category || '숙소',
+        icon: spot.icon || '🏨',
+        name: syncedName,
+        localName: hasDistinctCustomAddr ? (spot.localName || '') : (newHotel.localName || ''),
+        address: hasDistinctCustomAddr ? (spot.address || '') : (newHotel.address || ''),
+        transit: spot.transit || '',
+        note: spot.note || '',
+        mapUrl: hasDistinctCustomAddr ? (spot.mapUrl || '') : (newHotel.mapUrl || '')
+      };
+      if (typeof newHotel.lat === 'number' && typeof newHotel.lng === 'number' && isFinite(newHotel.lat) && isFinite(newHotel.lng)) {
+        payload.lat = newHotel.lat;
+        payload.lng = newHotel.lng;
+      } else if (typeof spot.lat === 'number' && typeof spot.lng === 'number' && isFinite(spot.lat) && isFinite(spot.lng)) {
+        payload.lat = spot.lat;
+        payload.lng = spot.lng;
+      }
+      if (prevOv?.payload?.guide !== undefined) payload.guide = prevOv.payload.guide;
+      if (spot.replacedSpotId) {
+        payload.replacedSpotId = spot.replacedSpotId;
+        payload.replacedPlanBIdx = spot.replacedPlanBIdx ?? null;
+      }
+      return {
+        spotId: spot.id,
+        op: spot._isCustom ? 'add' : 'edit',
+        dayId,
+        payload
+      };
+    }
+    async function saveOverridesBatch(overrideList, btnEl, labelPrefix = '저장 중') {
+      if (!overrideList.length) return;
+      if (isCloudMode()) {
+        let lastRes = null;
+        for (let i = 0; i < overrideList.length; i++) {
+          if (btnEl && overrideList.length > 1) {
+            setBtnLoading(btnEl, true, `${labelPrefix} (${i + 1}/${overrideList.length})...`);
+          }
+          lastRes = await callGas({
+            action: 'saveSpotOverride',
+            tripId: state.slug,
+            token: getAdminToken(),
+            override: overrideList[i]
+          });
+        }
+        if (lastRes?.data) {
+          applyCloudPayload(lastRes.data);
+          state.syncStatus = 'synced';
+        }
+      } else {
+        const ids = new Set(overrideList.map(x => x.spotId));
+        const list = loadScheduleOverrides().filter(x => !ids.has(x.spotId));
+        overrideList.forEach(x => list.push(x));
+        saveScheduleOverrides(list);
+        rebuildTripData();
+        destroyMap();
+      }
     }
 
     function extractFirstHttpUrl(text) {
@@ -5656,30 +6050,63 @@
         payload.replacedPlanBIdx = existing.replacedPlanBIdx ?? null;
       }
       const overrideObj = { spotId, op, dayId, payload };
+      const overridesToSave = [overrideObj];
+
+      // 역방향 연동: 일정 탭 숙소 수정/추가 → 트립북 거점 숙소 + 상단 숙소 버튼 (+ 다른 날 동일 숙소)
+      const syncToTripbook = category === '숙소' && Boolean(document.getElementById('spot-sync-tb-hotel')?.checked);
+      let syncedOtherCount = 0;
+      if (syncToTripbook) {
+        const prevHotel = { ...(tripData?.logistics?.hotel || {}) };
+        const cleanHotelName = extractHotelCoreName(name) || name;
+        const nextHotel = {
+          name: cleanHotelName,
+          localName,
+          address,
+          checkInOut: prevHotel.checkInOut || '',
+          mapUrl
+        };
+        if (typeof payload.lat === 'number' && typeof payload.lng === 'number') {
+          nextHotel.lat = payload.lat;
+          nextHotel.lng = payload.lng;
+        }
+        overridesToSave.push({
+          spotId: TB_OV_KEYS.hotel,
+          op: 'edit',
+          dayId: '',
+          payload: { name: nextHotel.name || '__tb_hotel__', hotel: nextHotel }
+        });
+        const syncOthers = Boolean(document.getElementById('spot-sync-other-days')?.checked) && document.getElementById('spot-sync-other-days-row')?.style.display !== 'none';
+        if (syncOthers) {
+          const linked = findLinkedHotelSpots(prevHotel, spotId);
+          linked.forEach(({ spot: ls, dayId: lDayId }) => {
+            overridesToSave.push(buildHotelSyncedSpotOverride(ls, lDayId, prevHotel, nextHotel));
+            syncedOtherCount++;
+          });
+        }
+      }
 
       if (isCloudMode()) {
         const btn = document.getElementById('spot-save-btn');
         state.isBusy = true;
-        setBtnLoading(btn, true, '저장 중...');
+        setBtnLoading(btn, true, overridesToSave.length > 1 ? `숙소 연동 저장 중 (1/${overridesToSave.length})...` : '저장 중...');
         try {
-          const res = await callGas({ action: 'saveSpotOverride', tripId: state.slug, token: getAdminToken(), override: overrideObj });
-          applyCloudPayload(res.data);
-          state.syncStatus = 'synced';
+          await saveOverridesBatch(overridesToSave, btn, '숙소 연동 저장 중');
           state.dayId = dayId;
-          showToast(isEdit ? '일정이 수정되었습니다' : '새 일정이 추가되었습니다');
+          const msg = syncToTripbook
+            ? `🏨 숙소 일정·트립북${syncedOtherCount ? `·다른 날 ${syncedOtherCount}곳` : ''} 동시 반영 완료`
+            : (isEdit ? '일정이 수정되었습니다' : '새 일정이 추가되었습니다');
+          showToast(msg);
           closeModal('spot');
           render();
         } catch (err) { showToast(err.message || '일정 저장 실패'); }
         finally { state.isBusy = false; setBtnLoading(btn, false); }
         return;
       }
-      const list = loadScheduleOverrides().filter(x => x.spotId !== spotId);
-      list.push(overrideObj);
-      saveScheduleOverrides(list);
-      rebuildTripData();
-      destroyMap();
+      await saveOverridesBatch(overridesToSave, null);
       state.dayId = dayId;
-      showToast(isEdit ? '일정이 수정되었습니다' : '새 일정이 추가되었습니다');
+      showToast(syncToTripbook
+        ? `🏨 숙소 일정·트립북${syncedOtherCount ? `·다른 날 ${syncedOtherCount}곳` : ''} 동시 반영 완료`
+        : (isEdit ? '일정이 수정되었습니다' : '새 일정이 추가되었습니다'));
       closeModal('spot');
       render();
     }
@@ -5758,27 +6185,56 @@
     function buildLogisticsHtml() {
       const h = tripData.logistics?.hotel || {};
       const transits = tripData.logistics?.transits || [];
+      const canEdit = state.isAdmin && state.editMode;
+      const hasRaw = Boolean(rawTripData && !rawTripData._isSkeleton);
       return `
         <section class="card" style="display:flex;flex-direction:column;gap:8px;">
-          <div style="font-size:12px;font-weight:800;color:var(--accent);">🏨 거점 숙소</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div style="font-size:12px;font-weight:800;color:var(--accent);">🏨 거점 숙소</div>
+            ${canEdit ? `
+              <div style="display:flex;align-items:center;gap:5px;">
+                ${(hasRaw && tripData._tbHotelEdited) ? `<button class="btn-chip xs" onclick="askRestoreTripbookSection('hotel')">↩️ 원본</button>` : ''}
+                <button class="btn-chip xs accent" onclick="openTripbookHotelModal()">✏️ 수정</button>
+              </div>
+            ` : ''}
+          </div>
           <div style="font-size:15px;font-weight:800;">${esc(h.name || '미등록')}</div>
           ${h.localName ? `<div style="font-size:12px;color:var(--text-muted);">${esc(h.localName)}</div>` : ''}
-          ${h.checkInOut ? `<div style="font-size:12px;color:var(--text-sub);">${esc(h.checkInOut)}</div>` : ''}
+          ${h.address ? `<div style="font-size:11.5px;color:var(--text-muted);">${esc(h.address)}</div>` : ''}
+          ${h.checkInOut ? `<div style="font-size:12px;color:var(--text-sub);white-space:pre-line;line-height:1.5;">${esc(h.checkInOut)}</div>` : ''}
           <div style="display:flex;flex-wrap:wrap;gap:6px;padding-top:2px;">
             <button class="act-btn act-taxi" onclick="openHotelTaxiQuick()">🚕 주소 크게 보기</button>
             ${h.address ? `<button class="act-btn act-map" onclick="copyTextDirect('${esc(h.address)}','📋 숙소 주소가 복사되었습니다')">📋 주소 복사</button>` : ''}
-            ${(h.localName || h.address) ? `<a class="act-btn act-map" href="${esc(resolveSpotMapUrl(h))}" target="_blank" rel="noopener">🗺️ 지도</a>` : ''}
+            ${(h.localName || h.address || h.mapUrl) ? `<a class="act-btn act-map" href="${esc(resolveSpotMapUrl(h))}" target="_blank" rel="noopener">🗺️ 지도</a>` : ''}
           </div>
         </section>
-        ${transits.length ? `
+        ${(transits.length || canEdit) ? `
           <section class="card" style="display:flex;flex-direction:column;gap:9px;">
-            <div style="font-size:12px;font-weight:800;color:var(--accent);">🚆 핵심 이동 요약</div>
-            ${transits.map(t => `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <div style="font-size:12px;font-weight:800;color:var(--accent);">🚆 핵심 이동 요약</div>
+              ${canEdit ? `
+                <div style="display:flex;align-items:center;gap:5px;">
+                  ${(hasRaw && tripData._tbTransitsEdited) ? `<button class="btn-chip xs" onclick="askRestoreTripbookSection('transits')">↩️ 원본</button>` : ''}
+                  <button class="btn-chip xs accent" onclick="openTripbookItemModal('transits', -1)">+ 추가</button>
+                </div>
+              ` : ''}
+            </div>
+            ${transits.length ? transits.map((t, idx) => `
               <div style="background:var(--surface-sub);border:1px solid var(--border-soft);border-radius:10px;padding:10px;">
-                <div style="font-size:13px;font-weight:800;">${esc(t.title)}</div>
-                <div style="font-size:12px;color:var(--text-sub);margin-top:4px;line-height:1.55;">${esc(t.body)}</div>
+                <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+                  <div style="font-size:13px;font-weight:800;line-height:1.4;min-width:0;flex:1;">${esc(t.title)}</div>
+                  ${canEdit ? `
+                    <div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">
+                      ${idx > 0 ? `<button class="btn-chip xs" style="padding:2px 5px;" title="위로" onclick="moveTripbookItem('transits',${idx},-1)">▲</button>` : ''}
+                      ${idx < transits.length - 1 ? `<button class="btn-chip xs" style="padding:2px 5px;" title="아래로" onclick="moveTripbookItem('transits',${idx},1)">▼</button>` : ''}
+                      <button class="btn-chip xs" style="padding:2px 6px;" title="수정" onclick="openTripbookItemModal('transits',${idx})">✏️</button>
+                      <button class="del-btn" style="width:22px;height:22px;font-size:13px;" title="삭제" onclick="askDeleteTripbookItem('transits',${idx})">×</button>
+                    </div>
+                  ` : ''}
+                </div>
+                <div style="font-size:12px;color:var(--text-sub);margin-top:5px;line-height:1.6;white-space:pre-line;word-break:keep-all;">${esc(t.body)}</div>
               </div>
-            `).join('')}
+            `).join('') : `<div style="text-align:center;padding:14px 8px;color:var(--text-muted);font-size:12px;">등록된 이동 요약이 없습니다. 우측 <b>+ 추가</b>로 작성해 보세요.</div>`}
           </section>
         ` : ''}
         <section class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;">
@@ -5869,39 +6325,348 @@
       const checklist = tripData.checklist || [];
       const doneCnt = checklist.filter(c => (checks[c.id] !== undefined ? checks[c.id] : !!c.done)).length;
       const tips = tripData.tips || [];
+      const canEdit = state.isAdmin && state.editMode;
+      const hasRaw = Boolean(rawTripData && !rawTripData._isSkeleton);
       return `
         ${buildAudioOfflineInfoCardHtml()}
-        ${checklist.length ? `
+        ${(checklist.length || canEdit) ? `
           <section class="card" style="display:flex;flex-direction:column;gap:8px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <div style="font-size:12px;font-weight:800;color:var(--accent);">✅ 사전 준비 체크리스트</div>
-              <span class="num" style="font-size:11px;font-weight:700;color:var(--text-muted);">${doneCnt}/${checklist.length} 완료</span>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <div style="font-size:12px;font-weight:800;color:var(--accent);">✅ 사전 준비 체크리스트</div>
+                ${checklist.length ? `<span class="num" style="font-size:11px;font-weight:700;color:var(--text-muted);">${doneCnt}/${checklist.length} 완료</span>` : ''}
+              </div>
+              ${canEdit ? `
+                <div style="display:flex;align-items:center;gap:5px;">
+                  ${(hasRaw && tripData._tbChecklistEdited) ? `<button class="btn-chip xs" onclick="askRestoreTripbookSection('checklist')">↩️ 원본</button>` : ''}
+                  <button class="btn-chip xs accent" onclick="openTripbookItemModal('checklist', -1)">+ 추가</button>
+                </div>
+              ` : ''}
             </div>
-            ${checklist.map(c => {
+            ${checklist.length ? checklist.map((c, idx) => {
               const checked = checks[c.id] !== undefined ? checks[c.id] : !!c.done;
               return `
-                <label style="display:flex;align-items:flex-start;gap:9px;padding:9px;border-radius:10px;background:var(--surface-sub);cursor:pointer;">
-                  <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleCheck('${esc(c.id)}')" style="margin-top:3px;accent-color:var(--accent);" />
-                  <span style="font-size:12px;line-height:1.5;${checked ? 'text-decoration:line-through;color:#8C96A0;' : 'color:var(--text);'}">
-                    <b style="color:var(--accent);margin-right:4px;">[${esc(c.tag)}]</b>${esc(c.text)}
-                  </span>
-                </label>
+                <div style="display:flex;align-items:flex-start;gap:6px;padding:9px;border-radius:10px;background:var(--surface-sub);">
+                  <label style="display:flex;align-items:flex-start;gap:9px;cursor:pointer;flex:1;min-width:0;">
+                    <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleCheck('${esc(c.id)}')" style="margin-top:3px;accent-color:var(--accent);" />
+                    <span style="font-size:12px;line-height:1.5;white-space:pre-line;word-break:keep-all;${checked ? 'text-decoration:line-through;color:#8C96A0;' : 'color:var(--text);'}">
+                      ${c.tag ? `<b style="color:var(--accent);margin-right:4px;">[${esc(c.tag)}]</b>` : ''}${esc(c.text)}
+                    </span>
+                  </label>
+                  ${canEdit ? `
+                    <div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">
+                      ${idx > 0 ? `<button type="button" class="btn-chip xs" style="padding:2px 5px;" title="위로" onclick="moveTripbookItem('checklist',${idx},-1)">▲</button>` : ''}
+                      ${idx < checklist.length - 1 ? `<button type="button" class="btn-chip xs" style="padding:2px 5px;" title="아래로" onclick="moveTripbookItem('checklist',${idx},1)">▼</button>` : ''}
+                      <button type="button" class="btn-chip xs" style="padding:2px 6px;" title="수정" onclick="openTripbookItemModal('checklist',${idx})">✏️</button>
+                      <button type="button" class="del-btn" style="width:22px;height:22px;font-size:13px;" title="삭제" onclick="askDeleteTripbookItem('checklist',${idx})">×</button>
+                    </div>
+                  ` : ''}
+                </div>
               `;
-            }).join('')}
+            }).join('') : `<div style="text-align:center;padding:12px 8px;color:var(--text-muted);font-size:12px;">체크리스트가 비어 있습니다. 우측 <b>+ 추가</b>로 등록해 보세요.</div>`}
           </section>
         ` : ''}
-        ${tips.length ? `
+        ${(tips.length || canEdit) ? `
           <section class="card" style="display:flex;flex-direction:column;gap:8px;">
-            <div style="font-size:12px;font-weight:800;color:var(--accent);">💡 현지 필수 팁</div>
-            ${tips.map(t => `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div style="font-size:12px;font-weight:800;color:var(--accent);">💡 현지 필수 팁</div>
+              ${canEdit ? `
+                <div style="display:flex;align-items:center;gap:5px;">
+                  ${(hasRaw && tripData._tbTipsEdited) ? `<button class="btn-chip xs" onclick="askRestoreTripbookSection('tips')">↩️ 원본</button>` : ''}
+                  <button class="btn-chip xs accent" onclick="openTripbookItemModal('tips', -1)">+ 추가</button>
+                </div>
+              ` : ''}
+            </div>
+            ${tips.length ? tips.map((t, idx) => `
               <div style="background:var(--surface-sub);border:1px solid var(--border-soft);border-radius:10px;padding:10px;">
-                <div style="font-size:13px;font-weight:800;">${esc(t.title)}</div>
-                <div style="font-size:12px;color:var(--text-sub);margin-top:4px;line-height:1.55;">${esc(t.body)}</div>
+                <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+                  <div style="font-size:13px;font-weight:800;line-height:1.4;min-width:0;flex:1;">${esc(t.title)}</div>
+                  ${canEdit ? `
+                    <div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">
+                      ${idx > 0 ? `<button class="btn-chip xs" style="padding:2px 5px;" title="위로" onclick="moveTripbookItem('tips',${idx},-1)">▲</button>` : ''}
+                      ${idx < tips.length - 1 ? `<button class="btn-chip xs" style="padding:2px 5px;" title="아래로" onclick="moveTripbookItem('tips',${idx},1)">▼</button>` : ''}
+                      <button class="btn-chip xs" style="padding:2px 6px;" title="수정" onclick="openTripbookItemModal('tips',${idx})">✏️</button>
+                      <button class="del-btn" style="width:22px;height:22px;font-size:13px;" title="삭제" onclick="askDeleteTripbookItem('tips',${idx})">×</button>
+                    </div>
+                  ` : ''}
+                </div>
+                <div style="font-size:12px;color:var(--text-sub);margin-top:5px;line-height:1.6;white-space:pre-line;word-break:keep-all;">${esc(t.body)}</div>
               </div>
-            `).join('')}
+            `).join('') : `<div style="text-align:center;padding:14px 8px;color:var(--text-muted);font-size:12px;">등록된 현지 팁이 없습니다. 우측 <b>+ 추가</b>로 작성해 보세요.</div>`}
           </section>
         ` : (!checklist.length && !getTripAudioSummary().fileCount ? `<div class="card" style="text-align:center;padding:24px;color:var(--text-muted);font-size:12px;">등록된 체크리스트와 현지 팁이 없습니다.</div>` : '')}
       `;
+    }
+
+    // --- 트립북 블록 편집 모달 & 저장 로직 ---
+    function setTbHotelLookupBanner(type, text) {
+      const el = document.getElementById('tb-hotel-lookup-msg');
+      if (!el) return;
+      if (!text) { el.style.display = 'none'; el.textContent = ''; return; }
+      el.textContent = text;
+      el.style.display = 'block';
+      if (type === 'ok') { el.style.background = 'var(--accent-soft)'; el.style.color = 'var(--accent)'; el.style.border = '1px solid var(--accent-line)'; }
+      else if (type === 'warn') { el.style.background = 'var(--warm-bg)'; el.style.color = 'var(--warm-text)'; el.style.border = '1px solid var(--warm-border)'; }
+      else { el.style.background = 'var(--danger-soft)'; el.style.color = 'var(--danger)'; el.style.border = '1px solid var(--danger-border)'; }
+    }
+
+    function openTripbookHotelModal() {
+      if (!state.isAdmin || !tripData) return;
+      const h = tripData.logistics?.hotel || {};
+      state.tbHotelLookupBusy = false;
+      setTbHotelLookupBanner('', '');
+      document.getElementById('tb-hotel-lookup-wrap').style.display = isCloudMode() ? '' : 'none';
+      document.getElementById('tb-hotel-mapurl').value = h.mapUrl || '';
+      document.getElementById('tb-hotel-name').value = isEmptyPlaceholderHotelName(h.name) ? '' : (h.name || '');
+      document.getElementById('tb-hotel-local').value = h.localName || '';
+      document.getElementById('tb-hotel-addr').value = h.address || '';
+      document.getElementById('tb-hotel-note').value = h.checkInOut || '';
+      state.tbHotelLat = (typeof h.lat === 'number' && isFinite(h.lat)) ? h.lat : null;
+      state.tbHotelLng = (typeof h.lng === 'number' && isFinite(h.lng)) ? h.lng : null;
+
+      const linked = findLinkedHotelSpots(h);
+      const syncWrap = document.getElementById('tb-hotel-sync-wrap');
+      const syncChk = document.getElementById('tb-hotel-sync-days');
+      const syncLbl = document.getElementById('tb-hotel-sync-days-label');
+      const syncHint = document.getElementById('tb-hotel-sync-days-hint');
+      if (linked.length > 0) {
+        syncWrap.style.display = 'flex';
+        syncChk.checked = true;
+        syncLbl.textContent = `일정 탭 숙소 카드(${linked.length}개)에도 함께 반영`;
+        const dayNames = [...new Set(linked.map(x => x.dayLabel))].join(' · ');
+        syncHint.textContent = `${dayNames}의 숙소명·현지어·주소·좌표가 함께 최신화됩니다. (출발/체크아웃 문맥·별도 터미널 주소 보존)`;
+      } else {
+        syncWrap.style.display = 'none';
+        syncChk.checked = false;
+      }
+      openModal('tb-hotel');
+    }
+
+    async function lookupTripbookHotelInfo() {
+      if (state.isBusy || state.tbHotelLookupBusy) return;
+      if (!isCloudMode()) { showToast('클라우드 연결 상태에서만 지원됩니다'); return; }
+      const rawMapUrl = document.getElementById('tb-hotel-mapurl').value.trim();
+      const rawName = document.getElementById('tb-hotel-name').value.trim();
+      if (!rawMapUrl && !rawName) { setTbHotelLookupBanner('warn', '구글지도 링크 또는 숙소명을 먼저 입력해 주세요.'); return; }
+      if (!navigator.onLine) { setTbHotelLookupBanner('error', '오프라인 상태입니다. 직접 입력해 주세요.'); return; }
+
+      const btn = document.getElementById('tb-hotel-lookup-btn');
+      state.tbHotelLookupBusy = true;
+      setBtnLoading(btn, true, '숙소 정보 불러오는 중...');
+      setTbHotelLookupBanner('', '');
+      try {
+        const res = await callGas({
+          action: 'lookupPlace', tripId: state.slug, token: getAdminToken(),
+          mapUrl: rawMapUrl, query: rawName, tripContext: cleanHubTitle(tripData?.title || '')
+        }, { timeoutMs: 25000 });
+        const r = res.result || {};
+        if (r.mapUrl) document.getElementById('tb-hotel-mapurl').value = r.mapUrl;
+        if (r.name) document.getElementById('tb-hotel-name').value = r.name;
+        if (r.localName) document.getElementById('tb-hotel-local').value = r.localName;
+        if (r.address) document.getElementById('tb-hotel-addr').value = r.address;
+        const hasCoords = (typeof r.lat === 'number' && typeof r.lng === 'number' && isFinite(r.lat) && isFinite(r.lng));
+        if (hasCoords) { state.tbHotelLat = r.lat; state.tbHotelLng = r.lng; }
+        if (res.partialWarning) setTbHotelLookupBanner('warn', `${res.partialWarning}${hasCoords ? ' (좌표 추출됨 📍)' : ''}`);
+        else if (res.source === 'mapUrl') setTbHotelLookupBanner('ok', hasCoords ? '✨ 지도 링크에서 숙소 정보와 핀 좌표(📍)를 불러왔습니다.' : '✨ 지도 링크에서 숙소 정보를 불러왔습니다.');
+        else setTbHotelLookupBanner('warn', '✨ 숙소명 기준으로 채웠습니다 — 주소 확인 후 저장해 주세요.');
+      } catch (err) {
+        setTbHotelLookupBanner('error', err.message || '숙소 정보를 불러오지 못했습니다.');
+      } finally {
+        state.tbHotelLookupBusy = false;
+        setBtnLoading(btn, false);
+      }
+    }
+
+    async function saveTripbookHotelModal() {
+      if (state.isBusy) return;
+      const name = document.getElementById('tb-hotel-name').value.trim();
+      const localName = document.getElementById('tb-hotel-local').value.trim();
+      const address = document.getElementById('tb-hotel-addr').value.trim();
+      const checkInOut = document.getElementById('tb-hotel-note').value.replace(/\r\n/g, '\n').trim();
+      const rawMapUrl = document.getElementById('tb-hotel-mapurl').value.trim();
+      const mapUrl = extractFirstHttpUrl(rawMapUrl) || rawMapUrl;
+      if (!name) { showToast('숙소명을 입력해 주세요'); return; }
+
+      const prevHotel = { ...(tripData?.logistics?.hotel || {}) };
+      const nextHotel = { name, localName, address, checkInOut, mapUrl };
+      if (typeof state.tbHotelLat === 'number' && typeof state.tbHotelLng === 'number' && isFinite(state.tbHotelLat) && isFinite(state.tbHotelLng)) {
+        nextHotel.lat = state.tbHotelLat;
+        nextHotel.lng = state.tbHotelLng;
+      }
+
+      const overridesToSave = [{
+        spotId: TB_OV_KEYS.hotel,
+        op: 'edit',
+        dayId: '',
+        payload: { name: nextHotel.name, hotel: nextHotel }
+      }];
+      const shouldSyncDays = Boolean(document.getElementById('tb-hotel-sync-days')?.checked) && document.getElementById('tb-hotel-sync-wrap')?.style.display !== 'none';
+      let syncedCount = 0;
+      if (shouldSyncDays) {
+        const linked = findLinkedHotelSpots(prevHotel);
+        linked.forEach(({ spot, dayId }) => {
+          overridesToSave.push(buildHotelSyncedSpotOverride(spot, dayId, prevHotel, nextHotel));
+          syncedCount++;
+        });
+      }
+
+      const btn = document.getElementById('tb-hotel-save-btn');
+      state.isBusy = true;
+      if (isCloudMode()) setBtnLoading(btn, true, overridesToSave.length > 1 ? `숙소 연동 저장 중 (1/${overridesToSave.length})...` : '저장 중...');
+      try {
+        await saveOverridesBatch(overridesToSave, isCloudMode() ? btn : null, '숙소 연동 저장 중');
+        showToast(syncedCount ? `🏨 거점 숙소 · 일정 카드 ${syncedCount}곳 반영 완료` : '🏨 거점 숙소가 수정되었습니다');
+        closeModal('tb-hotel');
+        render();
+      } catch (err) {
+        showToast(err.message || '숙소 저장 실패');
+      } finally {
+        state.isBusy = false;
+        setBtnLoading(btn, false);
+      }
+    }
+
+    function getTripbookSectionItems(section) {
+      if (section === 'transits') return (tripData?.logistics?.transits || []).map(x => ({ ...x }));
+      if (section === 'checklist') return (tripData?.checklist || []).map(x => ({ ...x }));
+      if (section === 'tips') return (tripData?.tips || []).map(x => ({ ...x }));
+      return [];
+    }
+    function getTripbookSectionLabel(section) {
+      if (section === 'hotel') return '거점 숙소';
+      if (section === 'transits') return '핵심 이동 요약';
+      if (section === 'checklist') return '사전 준비 체크리스트';
+      return '현지 필수 팁';
+    }
+
+    function openTripbookItemModal(section, idx = -1) {
+      if (!state.isAdmin || !tripData) return;
+      state.tbEditSection = section;
+      state.tbEditIndex = idx;
+      const items = getTripbookSectionItems(section);
+      const isEdit = idx >= 0 && idx < items.length;
+      const item = isEdit ? items[idx] : null;
+      const isCheck = section === 'checklist';
+
+      document.getElementById('tb-item-sheet-title').textContent = `${isEdit ? '✏️' : '+'} ${getTripbookSectionLabel(section)} ${isEdit ? '수정' : '추가'}`;
+      document.getElementById('tb-item-title-wrap').style.display = isCheck ? 'none' : '';
+      document.getElementById('tb-item-tag-wrap').style.display = isCheck ? '' : 'none';
+      document.getElementById('tb-item-body-label').textContent = isCheck ? '체크 항목 내용 *' : '내용 *';
+      const bodyEl = document.getElementById('tb-item-body');
+      bodyEl.rows = isCheck ? 4 : 7;
+      bodyEl.style.minHeight = isCheck ? '86px' : '140px';
+      bodyEl.placeholder = isCheck ? '예: 여권 원본 상시 지참, 110V 어댑터 챙기기' : '줄바꿈(Enter)이 화면에 그대로 표시됩니다.';
+
+      if (isCheck) {
+        document.getElementById('tb-item-tag').value = item ? (item.tag || '') : '필수';
+        bodyEl.value = item ? (item.text || '') : '';
+      } else {
+        document.getElementById('tb-item-title').value = item ? (item.title || '') : '';
+        bodyEl.value = item ? (item.body || '') : '';
+      }
+      document.getElementById('tb-item-del-btn').style.display = isEdit ? '' : 'none';
+      document.getElementById('tb-item-save-btn').textContent = isEdit ? '수정 저장' : '추가';
+      openModal('tb-item');
+    }
+
+    async function persistTripbookSection(section, nextItems, toastMsg, btnEl = null, { manageBusy = true } = {}) {
+      const key = TB_OV_KEYS[section];
+      if (!key) return false;
+      const overrideObj = {
+        spotId: key,
+        op: 'edit',
+        dayId: '',
+        payload: { name: key, items: nextItems }
+      };
+      if (manageBusy) state.isBusy = true;
+      if (btnEl && isCloudMode()) setBtnLoading(btnEl, true, '저장 중...');
+      try {
+        await saveOverridesBatch([overrideObj], null);
+        if (toastMsg) showToast(toastMsg);
+        render();
+        return true;
+      } catch (err) {
+        showToast(err.message || '저장 실패');
+        return false;
+      } finally {
+        if (manageBusy) state.isBusy = false;
+        if (btnEl) setBtnLoading(btnEl, false);
+      }
+    }
+
+    async function saveTripbookItemModal() {
+      if (state.isBusy || !state.tbEditSection) return;
+      const section = state.tbEditSection;
+      const idx = state.tbEditIndex;
+      const items = getTripbookSectionItems(section);
+      const isEdit = idx >= 0 && idx < items.length;
+      const body = document.getElementById('tb-item-body').value.replace(/\r\n/g, '\n').trim();
+
+      if (section === 'checklist') {
+        const tag = document.getElementById('tb-item-tag').value.trim() || '확인';
+        if (!body) { showToast('체크 항목 내용을 입력해 주세요'); return; }
+        if (isEdit) items[idx] = { ...items[idx], tag, text: body };
+        else items.push({ id: `tb-c-${Date.now()}`, tag, text: body, done: false });
+      } else {
+        const title = document.getElementById('tb-item-title').value.trim();
+        if (!title) { showToast('제목을 입력해 주세요'); return; }
+        if (!body) { showToast('내용을 입력해 주세요'); return; }
+        if (isEdit) items[idx] = { ...items[idx], title, body };
+        else items.push({ title, body });
+      }
+
+      const btn = document.getElementById('tb-item-save-btn');
+      const ok = await persistTripbookSection(section, items, isEdit ? '수정되었습니다' : '추가되었습니다', btn);
+      if (ok) closeModal('tb-item');
+    }
+
+    function deleteFromTripbookItemModal() {
+      const section = state.tbEditSection;
+      const idx = state.tbEditIndex;
+      if (!section || idx < 0) return;
+      askDeleteTripbookItem(section, idx, true);
+    }
+
+    function askDeleteTripbookItem(section, idx, closeItemModal = false) {
+      const items = getTripbookSectionItems(section);
+      if (idx < 0 || idx >= items.length) return;
+      const target = items[idx];
+      const preview = section === 'checklist'
+        ? `[${esc(target.tag || '확인')}] ${esc((target.text || '').slice(0, 60))}`
+        : esc(target.title || '항목');
+      openConfirm('이 항목을 삭제할까요?', `<b>${preview}</b><br/>트립북에서 즉시 삭제됩니다.`, async () => {
+        const next = items.filter((_, i) => i !== idx);
+        const ok = await persistTripbookSection(section, next, '삭제되었습니다', null, { manageBusy: false });
+        if (ok && closeItemModal) setTimeout(() => closeModal('tb-item'), 160);
+      });
+    }
+
+    async function moveTripbookItem(section, idx, delta) {
+      if (state.isBusy) return;
+      const items = getTripbookSectionItems(section);
+      const nextIdx = idx + delta;
+      if (idx < 0 || idx >= items.length || nextIdx < 0 || nextIdx >= items.length) return;
+      const [moved] = items.splice(idx, 1);
+      items.splice(nextIdx, 0, moved);
+      await persistTripbookSection(section, items, '순서가 변경되었습니다');
+    }
+
+    function askRestoreTripbookSection(section) {
+      const key = TB_OV_KEYS[section];
+      if (!key) return;
+      const label = getTripbookSectionLabel(section);
+      openConfirm(`${label} 원본 복원`, `수정된 <b>${esc(label)}</b> 내용을 초기 배포본으로 되돌립니다.`, async () => {
+        if (isCloudMode()) {
+          const res = await callGas({ action: 'deleteSpotOverride', tripId: state.slug, token: getAdminToken(), spotId: key });
+          applyCloudPayload(res.data);
+          state.syncStatus = 'synced';
+        } else {
+          saveScheduleOverrides(loadScheduleOverrides().filter(x => x.spotId !== key));
+          rebuildTripData();
+        }
+        showToast(`↩️ ${label} 원본으로 복원되었습니다`);
+        render();
+      }, '복원');
     }
 
     function renderTripbook(pane) {
@@ -7001,7 +7766,7 @@
         if (!editDep && !state.depMembersInited && members.length > 0) { state.depMembers = members.map(m => m.name); state.depMembersInited = true; }
 
         body.innerHTML = `
-          <details class="tg-acc" open>
+          <details class="tg-acc" id="acc-trip-members"${state.membersAccOpen ? ' open' : ''} ontoggle="state.membersAccOpen=this.open">
             <summary><span>🗓️ 멤버 · 참여 일차 · 총무 (${members.length}명)</span><span style="color:var(--text-muted);font-size:12px;">▾</span></summary>
             <div class="tg-acc-body">
               <div style="font-size:11px;color:var(--text-muted);">👑 총무를 지정하고 일차 칩으로 중도 귀국·후발 합류를 설정하세요.</div>
@@ -7515,26 +8280,36 @@
       syncBottomClearance();
     }
 
-    // 창 크기 전환(폴드7 접기/펼치기) 시 지도·패널 자동 동기화
+    // 창 크기 전환(폴드7 접기/펼치기) 시 지도·패널 자동 동기화 + 모바일 가이드 모달 자동 전환
     let lastIsWide = window.innerWidth >= 640;
     window.addEventListener('resize', () => {
       const nowWide = window.innerWidth >= 640;
       if (nowWide !== lastIsWide && tripData) {
         lastIsWide = nowWide;
+        if (nowWide) {
+          const guideOverlay = document.getElementById('guide-overlay');
+          if (guideOverlay?.classList.contains('open') && state.modalGuideSpotId && !state.modalGuidePlanB) {
+            state.selectedGuideId = state.modalGuideSpotId;
+            if (state.tab === 'schedule') state.rightPaneMode = 'guide';
+            closeModal('guide');
+          }
+        }
         destroyMap();
         render();
       }
     });
 
-    // 일정 탭 리스트 모드 좌/우 스와이프 Day 전환
-    (function setupDaySwipe() {
+    // 모바일 좌/우 스와이프 전환 (일정 리스트 Day 전환 + 모바일 트립북 서브탭 전환)
+    (function setupHorizontalSwipe() {
       const pane = document.getElementById('primary-pane');
+      const TB_SUBS = ['logistics', 'guides', 'tips'];
       let startX = 0, startY = 0, tracking = false;
       pane.addEventListener('touchstart', (e) => {
-        if (state.tab !== 'schedule' || (window.innerWidth < 640 && state.scheduleView !== 'list') || !tripData || tripData.days.length < 2) {
-          tracking = false; return;
-        }
-        if (e.touches.length !== 1) { tracking = false; return; }
+        if (!tripData || e.touches.length !== 1) { tracking = false; return; }
+        const canScheduleSwipe = state.tab === 'schedule' && (window.innerWidth >= 640 || state.scheduleView === 'list') && tripData.days.length >= 2;
+        const canTripbookSwipe = state.tab === 'tripbook' && window.innerWidth < 640;
+        if (!canScheduleSwipe && !canTripbookSwipe) { tracking = false; return; }
+        if (e.target && e.target.closest('.filter-strip, .day-chips, .map-carousel, input, textarea, select')) { tracking = false; return; }
         const t = e.touches[0];
         if (t.clientX < 28 || t.clientX > window.innerWidth - 28) { tracking = false; return; }
         startX = t.clientX; startY = t.clientY; tracking = true;
@@ -7546,11 +8321,20 @@
         if (!t) return;
         const dx = t.clientX - startX, dy = t.clientY - startY;
         if (Math.abs(dx) < 65 || Math.abs(dx) <= Math.abs(dy) * 2) return;
-        const idx = tripData.days.findIndex(d => d.id === state.dayId);
-        const nextIdx = dx < 0 ? idx + 1 : idx - 1;
-        if (nextIdx >= 0 && nextIdx < tripData.days.length) {
-          setDay(tripData.days[nextIdx].id);
-          window.scrollTo({ top: 0, behavior: 'instant' });
+        if (state.tab === 'schedule') {
+          const idx = tripData.days.findIndex(d => d.id === state.dayId);
+          const nextIdx = dx < 0 ? idx + 1 : idx - 1;
+          if (nextIdx >= 0 && nextIdx < tripData.days.length) {
+            setDay(tripData.days[nextIdx].id);
+            window.scrollTo({ top: 0, behavior: 'instant' });
+          }
+        } else if (state.tab === 'tripbook' && window.innerWidth < 640) {
+          const idx = TB_SUBS.indexOf(state.tripbookSub);
+          const nextIdx = dx < 0 ? idx + 1 : idx - 1;
+          if (idx >= 0 && nextIdx >= 0 && nextIdx < TB_SUBS.length) {
+            setTripbookSub(TB_SUBS[nextIdx]);
+            window.scrollTo({ top: 0, behavior: 'instant' });
+          }
         }
       }, { passive: true });
     })();
