@@ -1970,6 +1970,7 @@
           </label>
         </div>
         <button id="spot-guide-edit-btn" type="button" class="btn-secondary" style="display:none;width:100%;" onclick="openGuideEditorFromSpotModal()">📖 가이드 추가 / 편집</button>
+        <button id="spot-revert-btn" type="button" class="btn-secondary" style="display:none;width:100%;color:var(--warm-text);border-color:var(--warm-border);background:var(--warm-bg);" onclick="askRevertSpotToOriginal()">↩️ 원본 일정으로 복원</button>
         <button id="spot-save-btn" class="btn-primary" onclick="saveSpotModal()">저장</button>
       </div>
     </div>
@@ -5468,12 +5469,21 @@
       if (!state.isAdmin || !state.editMode) return '';
       const ovs = getPendingManualOverrides();
       const comments = loadTripState().comments || [];
+      const cleanable = getCleanableSpotOverrides();
       let html = '';
       if (ovs.length) {
         html += `
           <button onclick="copyManualSchedule()" class="card" style="width:100%;padding:10px 14px;background:var(--surface-sub);border-style:dashed;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:var(--text-sub);">
             <span>📋 수기 일정 복사 (${ovs.length}건 · 정식 합치기용)</span>
             <span style="color:var(--accent);">복사 →</span>
+          </button>
+        `;
+      }
+      if (cleanable.length) {
+        html += `
+          <button onclick="askCleanupSpotOverrides()" class="card" style="width:100%;padding:10px 14px;background:var(--warm-bg);border:1px dashed var(--warm-border);cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:var(--warm-text);">
+            <span>↩️ 수기 수정 기록 일괄 정리 · 원본 복원 (${cleanable.length}건)</span>
+            <span>정리 →</span>
           </button>
         `;
       }
@@ -5990,6 +6000,7 @@
       const daySel = document.getElementById('spot-day');
       daySel.innerHTML = tripData.days.map(d => `<option value="${esc(d.id)}">${esc(d.label)} · ${esc(d.title)}</option>`).join('');
       const guideBtn = document.getElementById('spot-guide-edit-btn');
+      const revertBtn = document.getElementById('spot-revert-btn');
 
       if (editSpotId) {
         const found = findSpotWithDay(editSpotId);
@@ -5999,6 +6010,8 @@
         document.getElementById('spot-save-btn').textContent = '수정 저장';
         guideBtn.style.display = '';
         guideBtn.textContent = spot.guide ? '📖 가이드 수정' : '📖 가이드 추가';
+        const hasEditOv = !spot._isCustom && loadScheduleOverrides().some(o => o && o.spotId === editSpotId && o.op === 'edit');
+        if (revertBtn) revertBtn.style.display = hasEditOv ? '' : 'none';
         daySel.value = dayId;
         document.getElementById('spot-time').value = /^\d{2}:\d{2}$/.test(spot.time || '') ? spot.time : '12:00';
         document.getElementById('spot-cat').value = SPOT_CAT_ICONS[spot.category] ? spot.category : '관광';
@@ -6016,6 +6029,7 @@
         document.getElementById('spot-sheet-title').textContent = '+ 새 일정 추가';
         document.getElementById('spot-save-btn').textContent = '일정 추가';
         guideBtn.style.display = 'none';
+        if (revertBtn) revertBtn.style.display = 'none';
         daySel.value = state.dayId || tripData.days[0]?.id || '';
         document.getElementById('spot-time').value = '12:00';
         document.getElementById('spot-cat').value = '관광';
@@ -6345,6 +6359,76 @@
         : (isEdit ? '일정이 수정되었습니다' : '새 일정이 추가되었습니다'));
       closeModal('spot');
       render();
+    }
+
+    function getCleanableSpotOverrides() {
+      if (!rawTripData || rawTripData._isSkeleton) return [];
+      return loadScheduleOverrides().filter(o => {
+        if (!o || !o.spotId || isTripbookOverrideId(o.spotId)) return false;
+        if (o.op === 'edit') return true;
+        if (o.op === 'add' && isOverrideMergedInRaw(o)) return true;
+        return false;
+      });
+    }
+
+    function askRevertSpotToOriginal() {
+      if (!state.isAdmin || !state.editingSpotId) return;
+      const spotId = state.editingSpotId;
+      const found = findSpotWithDay(spotId);
+      const label = found?.spot?.name || '이 일정';
+      openConfirm(
+        '원본 일정으로 복원할까요?',
+        `<b>${esc(label)}</b>의 수기 수정 기록을 삭제하고 최신 정식 배포본(시간·메모·가이드 포함)으로 되돌립니다.`,
+        async () => {
+          if (isCloudMode()) {
+            const res = await callGas({ action: 'deleteSpotOverride', tripId: state.slug, token: getAdminToken(), spotId });
+            applyCloudPayload(res.data);
+            state.syncStatus = 'synced';
+          } else {
+            saveScheduleOverrides(loadScheduleOverrides().filter(x => x.spotId !== spotId));
+            rebuildTripData();
+            destroyMap();
+          }
+          closeModal('spot');
+          showToast('↩️ 원본 일정으로 복원되었습니다');
+          render();
+        },
+        '복원'
+      );
+    }
+
+    function askCleanupSpotOverrides() {
+      if (!state.isAdmin) return;
+      const targets = getCleanableSpotOverrides();
+      if (!targets.length) { showToast('정리할 수기 수정 기록이 없습니다'); return; }
+      const preview = targets.slice(0, 6).map(o => `• ${esc(o.payload?.name || o.spotId)}`).join('<br/>')
+        + (targets.length > 6 ? `<br/>외 ${targets.length - 6}건` : '');
+      openConfirm(
+        `수기 수정 기록 ${targets.length}건을 정리할까요?`,
+        `아래 일정의 옛 수기 수정 기록을 시트에서 삭제하고 최신 정식 배포본으로 되돌립니다.<br/><span style="font-size:11.5px;color:var(--text-sub);display:inline-block;margin-top:6px;">${preview}</span><br/><span style="font-size:11px;color:var(--text-muted);display:inline-block;margin-top:4px;">※ 미반영 신규 추가 일정과 숨긴 일정, 트립북 수정은 유지됩니다.</span>`,
+        async () => {
+          const okBtn = document.getElementById('confirm-ok-btn');
+          if (isCloudMode()) {
+            let lastRes = null;
+            for (let i = 0; i < targets.length; i++) {
+              if (okBtn && targets.length > 1) setBtnLoading(okBtn, true, `정리 중 (${i + 1}/${targets.length})...`);
+              lastRes = await callGas({ action: 'deleteSpotOverride', tripId: state.slug, token: getAdminToken(), spotId: targets[i].spotId });
+            }
+            if (lastRes?.data) {
+              applyCloudPayload(lastRes.data);
+              state.syncStatus = 'synced';
+            }
+          } else {
+            const delIds = new Set(targets.map(t => t.spotId));
+            saveScheduleOverrides(loadScheduleOverrides().filter(x => !delIds.has(x.spotId)));
+            rebuildTripData();
+            destroyMap();
+          }
+          showToast(`↩️ 수기 수정 기록 ${targets.length}건 정리 · 원본 복원 완료`);
+          render();
+        },
+        '일괄 정리'
+      );
     }
 
     function askDeleteSpot(spotId) {
