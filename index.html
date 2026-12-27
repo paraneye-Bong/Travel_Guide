@@ -6917,10 +6917,8 @@
               return `
                 <div style="display:flex;align-items:flex-start;gap:6px;padding:9px;border-radius:10px;background:var(--surface-sub);">
                   <label style="display:flex;align-items:flex-start;gap:9px;cursor:pointer;flex:1;min-width:0;">
-                    <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleCheck('${esc(c.id)}')" style="margin-top:3px;accent-color:var(--accent);" />
-                    <span style="font-size:12px;line-height:1.5;white-space:pre-line;word-break:keep-all;${checked ? 'text-decoration:line-through;color:#8C96A0;' : 'color:var(--text);'}">
-                      ${c.tag ? `<b style="color:var(--accent);margin-right:4px;">[${esc(c.tag)}]</b>` : ''}${esc(c.text)}
-                    </span>
+                    <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleCheck('${esc(c.id)}')" style="margin-top:2px;flex-shrink:0;accent-color:var(--accent);" />
+                    <span style="font-size:12px;line-height:1.5;white-space:pre-line;word-break:keep-all;${checked ? 'text-decoration:line-through;color:#8C96A0;' : 'color:var(--text);'}">${c.tag ? `<b style="color:var(--accent);margin-right:4px;">[${esc(c.tag)}]</b>` : ''}${esc(c.text)}</span>
                   </label>
                   ${canEdit ? `
                     <div class="tb-item-ctrls" style="display:flex;align-items:center;gap:3px;flex-shrink:0;">
