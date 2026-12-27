@@ -398,6 +398,31 @@
           "slimLabel": "⚡ 짧은 들름 · 위스키"
         },
         {
+          "id": "d1-carrefour-guilin",
+          "time": "18:15",
+          "category": "쇼핑",
+          "icon": "🛒",
+          "display": "slim",
+          "slimLabel": "🛒 선택 · 마트 쇼핑",
+          "name": "까르푸 꾸이린점 (24시간)",
+          "localName": "家樂福 桂林店",
+          "address": "台北市萬華區桂林路1號",
+          "lat": 25.037892,
+          "lng": 121.505859,
+          "note": "완화 리커샵→진천미 길목 · 생수·간식·카발란·18일 생맥주·기념품 · 2,000 TWD↑ 여권 택스리펀",
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%AE%B6%E6%A8%82%E7%A6%8F+%E6%A1%82%E6%9E%97%E5%BA%97+Taipei",
+          "guide": {
+            "subtitle": "까르푸 필수 기념품 & 택스리펀 · 반입 주의",
+            "sections": [
+              {
+                "title": "인기 기념품 & 주의사항",
+                "open": true,
+                "body": "• 추천템: 카발란 위스키, 18일 생맥주(전용 냉장고), 설화병 망고맛, 닥터큐 젤리, 곰돌이 방향제, 이메이 퍼프, 키키 파볶음면, 후추소금, 왁스애플.\n• ⚠️ 만한대찬(고기 덩어리 포함 컵라면)은 한국 축산물 검역 반입 금지!\n• 당일 2,000 TWD 이상 여권 원본 지참 시 매장 내 택스리펀 가능(위탁 수하물 액체류·주류 면세 2L 한도 체크)."
+              }
+            ]
+          }
+        },
+        {
           "id": "jinchenmei",
           "time": "18:30",
           "category": "식사",
@@ -427,23 +452,41 @@
           }
         },
         {
-          "id": "ximen-firstday-shop",
+          "id": "jiavin-ximen",
+          "time": "19:45",
+          "category": "쇼핑",
+          "icon": "🍪",
+          "display": "slim",
+          "slimLabel": "🍪 선택 · 누가크래커",
+          "name": "佳賓餅家 - 西門町店 (가빈명가 시먼딩점)",
+          "localName": "佳賓餅家 - 西門町店",
+          "address": "台北市萬華區西寧南路76之3號",
+          "lat": 25.043016,
+          "lng": 121.505886,
+          "note": "12:00~19:30 (마감 주의) · 커피 누가크래커 > 크랜베리 강추 · 3박스 이상 구매 시 할인",
+          "mapUrl": "https://maps.app.goo.gl/4Q5swDVuziDchs2bA"
+        },
+        {
+          "id": "donki-ximen",
           "time": "20:00",
           "category": "쇼핑",
           "icon": "🛍️",
           "display": "slim",
-          "slimLabel": "🛍️ 선택 · 첫날 장보기·기념품",
-          "name": "시먼딩 장보기 · 기념품 (PX Mart · POYA · 까르푸 · 가빈명가)",
-          "localName": "家樂福 桂林店 / 全聯福利中心 / 寶雅",
-          "address": "台北市萬華區西門町周邊",
-          "note": "저녁 후 여유 시 생수·간식·모기 기피제·우산 보급 & 가빈명가 카이펑점 누가크래커",
+          "slimLabel": "🛍️ 선택 · 24시간 쇼핑",
+          "name": "DON DON DONKI 西門店 (돈키호테 시먼점)",
+          "localName": "DON DON DONKI 西門店",
+          "address": "台北市萬華區西寧南路123號1-3樓",
+          "lat": 25.044465,
+          "lng": 121.50663,
+          "note": "24시간 영업 · 3F(과자·뷰티·잡화)→2F(초밥·야식·주류)→1F(계산·즉석먹거리) 일방통행 · 심야 방문 쾌적 · 여권 택스리펀",
+          "mapUrl": "https://maps.app.goo.gl/Np1hoUSVNB7ijvf78",
           "guide": {
-            "subtitle": "첫날 밤 시먼딩 보급 · 기념품 쇼핑 포인트",
+            "subtitle": "시먼딩 24시간 일본 잡화·야식 마켓 · 층별 동선 팁",
             "sections": [
               {
-                "title": "🛍️ 첫날 장보기 · 시먼딩 기념품",
+                "title": "층별 안내 & 이용 팁",
                 "open": true,
-                "body": "• 까르푸 꾸이린점 (家樂福 桂林店 · 24시간): 시먼역 1번 출구 도보 7~10분. 생수·간식·카발란·18일 생맥주·설화병·닥터큐·곰돌이 방향제·키키면 원스톱 쇼핑 (당일 2,000 TWD↑ 여권 원본 택스리펀 · 만한대찬 컵라면 반입 금지).\n• PX Mart (전련복리중심) & POYA (보아): 시먼딩 인근 로컬 마트·드럭스토어. 대만 과자·차 티백·모기 기피제·우산·생필품 보급 최적.\n• 가빈명가 (佳賓餅家): 시먼딩 인근 카이펑점(開封街一段46號) 및 융캉제 동먼점(永康街2巷1號) 운영. 커피 누가크래커 > 크랜베리 누가크래커 강추 (3박스 이상 구매 시 할인)."
+                "body": "• 1층 입구 에스컬레이터로 3층까지 올라간 뒤 3F → 2F → 1F 순으로 내려오는 일방통행 동선(역주행 어려움).\n• 3F: 일본 과자·라면·뷰티·화장품·캐릭터 굿즈·생활잡화.\n• 2F: 초밥·사시미·도시락·과일·일본 사케/맥주(숙소 야식 구매 최적).\n• 1F: 계산대·특가 코너·출구 쪽 군고구마/꼬치 등 즉석 먹거리.\n• 24시간 연중무휴(심야·이른 아침 방문 시 계산 대기 적음). 당일 기준 금액 이상 구매 시 여권 원본으로 매장 내 택스리펀 창구 이용 가능."
               }
             ]
           }
@@ -789,6 +832,21 @@
               }
             ]
           }
+        },
+        {
+          "id": "shilin-residence",
+          "time": "12:00",
+          "category": "관광",
+          "icon": "🌿",
+          "display": "slim",
+          "slimLabel": "🌿 선택 · 정원·관저",
+          "name": "중화민국 스린 총통 관저(장제스 관저) 士林官邸正館",
+          "localName": "士林官邸正館",
+          "address": "台北市士林區福林路60號",
+          "lat": 25.093034,
+          "lng": 121.532396,
+          "note": "고궁→단수이 경유 스린역 도보 7분 · 정원 무료 / 본관 100 TWD · 본관 12:00~13:30 점심 휴식(11:50 마감 · 월 휴관)",
+          "mapUrl": "https://maps.app.goo.gl/DMAdfUMRquRMt4pP7"
         },
         {
           "id": "area-tamsui",
@@ -1294,13 +1352,13 @@
       ],
       "planB": [
         {
-          "forSpotId": "acheng-goose",
-          "tag": "🌅 단수이 리버뷰 대체",
+          "forSpotId": "dakuai-steak",
+          "tag": "🌅 단수이 리버뷰 점심 대체",
           "name": "단수이 용제수만 (WaterFront Bali)",
           "localName": "水灣餐廳 榕堤店",
           "address": "新北市淡水區中正路229-9號",
           "note": "발리풍 단수이강 노을 명당 레스토랑 · 1인 800~1,200 TWD (카드 가능) · inline 예약 필수",
-          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E6%B0%B4%E7%81%A3%E9%A4%90%E5%BB%B3+%E6%A6%95%E5%A0%A4%E5%BA%97+%E6%B7%A1%E6%B0%B4",
+          "mapUrl": "https://maps.app.goo.gl/HfcrkGgxqZ5ZfFaQA",
           "guide": {
             "subtitle": "리버뷰 좌석 & 이용 안내",
             "sections": [
@@ -1310,7 +1368,9 @@
                 "body": "• 식사 시간 1인 1메인 필수(800~1,200 TWD/인, 봉사료 10%), 애프터눈 티(14:00~17:00) 1인 최소 250 TWD. 카드 가능.\n• 단수이강 석양 정면 뷰 자리는 inline 사전 예약 필수."
               }
             ]
-          }
+          },
+          "lat": 25.17179,
+          "lng": 121.43674
         },
         {
           "forSpotId": "acheng-goose",
@@ -1394,16 +1454,6 @@
           "address": "新北市八里區渡船頭路",
           "note": "앤티크 강변 뷰 찻집 · 사전 온라인 예약 필수 · 우버 이동 필수 · 12세 미만 불가",
           "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E7%BE%8E%E5%A5%BD%E6%99%82%E5%85%89%E5%85%AB%E9%87%8C+%E6%96%B0%E5%8C%97"
-        },
-        {
-          "tag": "🌿 스린 북부 정원 산책",
-          "name": "스린 관저",
-          "localName": "士林官邸",
-          "address": "台北市士林區福林路60號",
-          "lat": 25.094455,
-          "lng": 121.528305,
-          "note": "스린역 도보 7분 · 장제스 옛 관저 · 정원 무료 / 본관 100 TWD",
-          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%A3%AB%E6%9E%97%E5%AE%98%E9%82%B8+Taipei"
         },
         {
           "tag": "🖼️ 우천 실내 대안 (미술관)",
@@ -2502,9 +2552,9 @@
           "name": "성품생활 송연 (誠品生活松菸 · 24h 서점)",
           "localName": "誠品生活松菸",
           "address": "台北市信義區菸廠路88號",
-          "lat": 25.04417,
-          "lng": 121.56107,
-          "mapUrl": "https://www.google.com/maps/search/?api=1&query=25.04417,121.56107",
+          "lat": 25.044545,
+          "lng": 121.561457,
+          "mapUrl": "https://maps.app.goo.gl/Pnz6sYA3xQMG2uzA7",
           "note": "쑹산 문창 바로 옆 · 로컬 공예·디자인 숍 & 3F 24시간 서점 · 우천 대피 최적",
           "guide": {
             "subtitle": "쑹산 문창 바로 옆 디자인 쇼핑 & 치아더 공항 픽업 팁",

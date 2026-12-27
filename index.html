@@ -6460,11 +6460,11 @@
                 <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
                   <div style="font-size:13px;font-weight:800;line-height:1.4;min-width:0;flex:1;">${esc(t.title)}</div>
                   ${canEdit ? `
-                    <div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">
-                      ${idx > 0 ? `<button class="btn-chip xs" style="padding:2px 5px;" title="위로" onclick="moveTripbookItem('transits',${idx},-1)">▲</button>` : ''}
-                      ${idx < transits.length - 1 ? `<button class="btn-chip xs" style="padding:2px 5px;" title="아래로" onclick="moveTripbookItem('transits',${idx},1)">▼</button>` : ''}
-                      <button class="btn-chip xs" style="padding:2px 6px;" title="수정" onclick="openTripbookItemModal('transits',${idx})">✏️</button>
-                      <button class="del-btn" style="width:22px;height:22px;font-size:13px;" title="삭제" onclick="askDeleteTripbookItem('transits',${idx})">×</button>
+                    <div class="tb-item-ctrls" style="display:flex;align-items:center;gap:3px;flex-shrink:0;">
+                      ${idx > 0 ? `<button type="button" data-tb-move="transits" class="btn-chip xs" style="padding:2px 5px;" title="위로" onclick="moveTripbookItem('transits',${idx},-1,this)">▲</button>` : ''}
+                      ${idx < transits.length - 1 ? `<button type="button" data-tb-move="transits" class="btn-chip xs" style="padding:2px 5px;" title="아래로" onclick="moveTripbookItem('transits',${idx},1,this)">▼</button>` : ''}
+                      <button type="button" class="btn-chip xs" style="padding:2px 6px;" title="수정" onclick="openTripbookItemModal('transits',${idx})">✏️</button>
+                      <button type="button" class="del-btn" style="width:22px;height:22px;font-size:13px;" title="삭제" onclick="askDeleteTripbookItem('transits',${idx})">×</button>
                     </div>
                   ` : ''}
                 </div>
@@ -6590,9 +6590,9 @@
                     </span>
                   </label>
                   ${canEdit ? `
-                    <div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">
-                      ${idx > 0 ? `<button type="button" class="btn-chip xs" style="padding:2px 5px;" title="위로" onclick="moveTripbookItem('checklist',${idx},-1)">▲</button>` : ''}
-                      ${idx < checklist.length - 1 ? `<button type="button" class="btn-chip xs" style="padding:2px 5px;" title="아래로" onclick="moveTripbookItem('checklist',${idx},1)">▼</button>` : ''}
+                    <div class="tb-item-ctrls" style="display:flex;align-items:center;gap:3px;flex-shrink:0;">
+                      ${idx > 0 ? `<button type="button" data-tb-move="checklist" class="btn-chip xs" style="padding:2px 5px;" title="위로" onclick="moveTripbookItem('checklist',${idx},-1,this)">▲</button>` : ''}
+                      ${idx < checklist.length - 1 ? `<button type="button" data-tb-move="checklist" class="btn-chip xs" style="padding:2px 5px;" title="아래로" onclick="moveTripbookItem('checklist',${idx},1,this)">▼</button>` : ''}
                       <button type="button" class="btn-chip xs" style="padding:2px 6px;" title="수정" onclick="openTripbookItemModal('checklist',${idx})">✏️</button>
                       <button type="button" class="del-btn" style="width:22px;height:22px;font-size:13px;" title="삭제" onclick="askDeleteTripbookItem('checklist',${idx})">×</button>
                     </div>
@@ -6618,11 +6618,11 @@
                 <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
                   <div style="font-size:13px;font-weight:800;line-height:1.4;min-width:0;flex:1;">${esc(t.title)}</div>
                   ${canEdit ? `
-                    <div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">
-                      ${idx > 0 ? `<button class="btn-chip xs" style="padding:2px 5px;" title="위로" onclick="moveTripbookItem('tips',${idx},-1)">▲</button>` : ''}
-                      ${idx < tips.length - 1 ? `<button class="btn-chip xs" style="padding:2px 5px;" title="아래로" onclick="moveTripbookItem('tips',${idx},1)">▼</button>` : ''}
-                      <button class="btn-chip xs" style="padding:2px 6px;" title="수정" onclick="openTripbookItemModal('tips',${idx})">✏️</button>
-                      <button class="del-btn" style="width:22px;height:22px;font-size:13px;" title="삭제" onclick="askDeleteTripbookItem('tips',${idx})">×</button>
+                    <div class="tb-item-ctrls" style="display:flex;align-items:center;gap:3px;flex-shrink:0;">
+                      ${idx > 0 ? `<button type="button" data-tb-move="tips" class="btn-chip xs" style="padding:2px 5px;" title="위로" onclick="moveTripbookItem('tips',${idx},-1,this)">▲</button>` : ''}
+                      ${idx < tips.length - 1 ? `<button type="button" data-tb-move="tips" class="btn-chip xs" style="padding:2px 5px;" title="아래로" onclick="moveTripbookItem('tips',${idx},1,this)">▼</button>` : ''}
+                      <button type="button" class="btn-chip xs" style="padding:2px 6px;" title="수정" onclick="openTripbookItemModal('tips',${idx})">✏️</button>
+                      <button type="button" class="del-btn" style="width:22px;height:22px;font-size:13px;" title="삭제" onclick="askDeleteTripbookItem('tips',${idx})">×</button>
                     </div>
                   ` : ''}
                 </div>
@@ -6805,7 +6805,7 @@
       openModal('tb-item');
     }
 
-    async function persistTripbookSection(section, nextItems, toastMsg, btnEl = null, { manageBusy = true } = {}) {
+    async function persistTripbookSection(section, nextItems, toastMsg, btnEl = null, { manageBusy = true, loadingText = '저장 중...', alwaysShowBtn = false } = {}) {
       const key = TB_OV_KEYS[section];
       if (!key) return false;
       const overrideObj = {
@@ -6815,7 +6815,7 @@
         payload: { name: key, items: nextItems }
       };
       if (manageBusy) state.isBusy = true;
-      if (btnEl && isCloudMode()) setBtnLoading(btnEl, true, '저장 중...');
+      if (btnEl && (alwaysShowBtn || isCloudMode())) setBtnLoading(btnEl, true, loadingText);
       try {
         await saveOverridesBatch([overrideObj], null);
         if (toastMsg) showToast(toastMsg);
@@ -6877,14 +6877,20 @@
       });
     }
 
-    async function moveTripbookItem(section, idx, delta) {
+    async function moveTripbookItem(section, idx, delta, btnEl = null) {
       if (state.isBusy) return;
       const items = getTripbookSectionItems(section);
       const nextIdx = idx + delta;
       if (idx < 0 || idx >= items.length || nextIdx < 0 || nextIdx >= items.length) return;
       const [moved] = items.splice(idx, 1);
       items.splice(nextIdx, 0, moved);
-      await persistTripbookSection(section, items, '순서가 변경되었습니다');
+      const lockedBtns = [...document.querySelectorAll(`[data-tb-move="${section}"]`)].filter(b => b !== btnEl);
+      lockedBtns.forEach(b => { b.disabled = true; b.style.opacity = '0.45'; });
+      try {
+        await persistTripbookSection(section, items, '순서가 변경되었습니다', btnEl, { loadingText: '반영 중...', alwaysShowBtn: true });
+      } finally {
+        lockedBtns.forEach(b => { b.disabled = false; b.style.opacity = ''; });
+      }
     }
 
     function askRestoreTripbookSection(section) {
