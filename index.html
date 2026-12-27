@@ -2420,6 +2420,9 @@
     async function callGas(payload, { timeoutMs = 0 } = {}) {
       if (!isCloudMode()) throw new Error('로컬 모드입니다.');
       if (!navigator.onLine) throw new Error('오프라인 상태입니다. 네트워크 연결 후 다시 시도해 주세요.');
+      if (payload && payload.action === 'saveSpotOverride' && payload.override && typeof payload.override.payload === 'object' && payload.override.payload !== null) {
+        payload.override.payload._savedAt = new Date().toISOString();
+      }
       let controller = null;
       let timer = null;
       const opts = { method: 'POST', body: JSON.stringify(payload) };
@@ -2462,9 +2465,18 @@
       if (!state.slug) return [];
       try { return JSON.parse(localStorage.getItem(keyTrip('scheduleOverrides')) || '[]'); } catch { return []; }
     }
-    function saveScheduleOverrides(list) {
+    function saveScheduleOverrides(list, { fromCloud = false } = {}) {
       if (!state.slug) return;
-      saveTripField('scheduleOverrides', Array.isArray(list) ? list : []);
+      const arr = Array.isArray(list) ? list : [];
+      if (!fromCloud) {
+        const now = new Date().toISOString();
+        arr.forEach(o => {
+          if (o && typeof o.payload === 'object' && o.payload !== null && !o.payload._savedAt && !o.updatedAt) {
+            o.payload._savedAt = now;
+          }
+        });
+      }
+      saveTripField('scheduleOverrides', arr);
     }
 
     // 여행 메타 & 일정 미정(출발일 미확정) 지원
@@ -2764,6 +2776,21 @@
       return false;
     }
 
+    function isOverrideStaleByJson(ov) {
+      if (!ov || !ov.spotId || !rawTripData || rawTripData._isSkeleton) return false;
+      const cutoffStr = rawTripData.overridesClearedBefore;
+      if (!cutoffStr) return false;
+      const cutoffMs = Date.parse(cutoffStr);
+      if (!isFinite(cutoffMs)) return false;
+      if (isTripbookOverrideId(ov.spotId)) return false;
+      const isTargetOp = ov.op === 'edit' || (ov.op === 'add' && isOverrideMergedInRaw(ov));
+      if (!isTargetOp) return false;
+      const ts = ov.updatedAt || ov.payload?._savedAt || '';
+      if (!ts) return true; // 자동 정리 도입 이전 구버전 기록
+      const ovMs = Date.parse(ts);
+      return isFinite(ovMs) && ovMs <= cutoffMs;
+    }
+
     function rebuildTripData() {
       if (!rawTripData) return;
       const cloned = structuredClone(rawTripData);
@@ -2812,7 +2839,7 @@
       // 전체 일차 표기 Day1, Day2... 형식으로 일괄 통일
       cloned.days.forEach((d, idx) => { d.label = formatDayLabel(d.label, idx); });
 
-      const overrides = loadScheduleOverrides();
+      const overrides = loadScheduleOverrides().filter(o => !isOverrideStaleByJson(o));
       const ovMap = {};
       overrides.forEach(ov => { if (ov && ov.spotId) ovMap[ov.spotId] = ov; });
 
@@ -2942,13 +2969,36 @@
         if (Array.isArray(data.exchanges)) saveTripField('exchanges', data.exchanges);
         if (Array.isArray(data.expenses)) saveTripField('expenses', data.expenses);
         if (Array.isArray(data.comments)) saveTripField('comments', data.comments);
-        if (Array.isArray(data.scheduleOverrides)) saveScheduleOverrides(data.scheduleOverrides);
+        if (Array.isArray(data.scheduleOverrides)) saveScheduleOverrides(data.scheduleOverrides, { fromCloud: true });
         if (data.tripMeta || Array.isArray(data.scheduleOverrides)) {
           rebuildTripData();
           if (tripData) document.title = cleanHubTitle(tripData.title);
           destroyMap();
         }
+        if (Array.isArray(data.scheduleOverrides)) scheduleStaleOverridePrune();
       }
+    }
+
+    function scheduleStaleOverridePrune() {
+      if (!state.isAdmin || !isCloudMode() || !navigator.onLine || state._pruningOverrides) return;
+      if (!rawTripData || rawTripData._isSkeleton || !state.slug || !getAdminToken()) return;
+      const stale = loadScheduleOverrides().filter(o => o && o.spotId && (isOverrideStaleByJson(o) || isOverrideMergedInRaw(o)));
+      if (!stale.length) return;
+      state._pruningOverrides = true;
+      (async () => {
+        try {
+          let lastData = null;
+          for (const o of stale) {
+            const res = await callGas({ action: 'deleteSpotOverride', tripId: state.slug, token: getAdminToken(), spotId: o.spotId });
+            if (res?.data) lastData = res.data;
+          }
+          if (lastData && Array.isArray(lastData.scheduleOverrides)) {
+            saveScheduleOverrides(lastData.scheduleOverrides, { fromCloud: true });
+            rebuildTripData();
+          }
+        } catch {}
+        finally { state._pruningOverrides = false; }
+      })();
     }
 
     async function syncTripExpenses({ silent = false } = {}) {
@@ -5463,7 +5513,7 @@
     }
 
     function getPendingManualOverrides() {
-      return loadScheduleOverrides().filter(o => o && (o.op === 'add' || o.op === 'edit') && !isOverrideMergedInRaw(o));
+      return loadScheduleOverrides().filter(o => o && (o.op === 'add' || o.op === 'edit') && !isOverrideStaleByJson(o) && !isOverrideMergedInRaw(o));
     }
     function buildManualExportHtml() {
       if (!state.isAdmin || !state.editMode) return '';
@@ -6010,7 +6060,7 @@
         document.getElementById('spot-save-btn').textContent = '수정 저장';
         guideBtn.style.display = '';
         guideBtn.textContent = spot.guide ? '📖 가이드 수정' : '📖 가이드 추가';
-        const hasEditOv = !spot._isCustom && loadScheduleOverrides().some(o => o && o.spotId === editSpotId && o.op === 'edit');
+        const hasEditOv = !spot._isCustom && loadScheduleOverrides().some(o => o && o.spotId === editSpotId && o.op === 'edit' && !isOverrideStaleByJson(o));
         if (revertBtn) revertBtn.style.display = hasEditOv ? '' : 'none';
         daySel.value = dayId;
         document.getElementById('spot-time').value = /^\d{2}:\d{2}$/.test(spot.time || '') ? spot.time : '12:00';
@@ -6364,7 +6414,7 @@
     function getCleanableSpotOverrides() {
       if (!rawTripData || rawTripData._isSkeleton) return [];
       return loadScheduleOverrides().filter(o => {
-        if (!o || !o.spotId || isTripbookOverrideId(o.spotId)) return false;
+        if (!o || !o.spotId || isTripbookOverrideId(o.spotId) || isOverrideStaleByJson(o)) return false;
         if (o.op === 'edit') return true;
         if (o.op === 'add' && isOverrideMergedInRaw(o)) return true;
         return false;
