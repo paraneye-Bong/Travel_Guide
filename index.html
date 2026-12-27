@@ -323,6 +323,53 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+    .day-notice-card {
+      width: 100%;
+      border: 1px solid var(--warm-border);
+      background: var(--warm-bg);
+      border-radius: 12px;
+      padding: 9px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .day-notice-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .day-notice-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--warm-text);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .day-notice-body {
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--text);
+      white-space: pre-line;
+      word-break: keep-all;
+    }
+    .day-notice-add-btn {
+      width: 100%;
+      border: 1px dashed var(--warm-border);
+      background: var(--warm-bg);
+      color: var(--warm-text);
+      border-radius: 11px;
+      padding: 7px 11px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .day-notice-add-btn:active { opacity: 0.85; }
     .day-comment-banner {
       width: 100%;
       border: 1px solid var(--accent-line);
@@ -489,7 +536,7 @@
       justify-content: space-between;
       gap: 8px;
     }
-    /* 슬림배너 (짧은 들름 · 선택 쇼핑 · 스킵 가능 스팟) */
+    /* 슬림배너 (짧은 들름 / 선택 쇼핑 / 스킵 가능 스팟) */
     .slim-banner-card {
       min-width: 0;
       background: #FAF7F0;
@@ -1487,7 +1534,7 @@
         <div class="header-actions">
           <button id="hotel-quick-btn" class="btn-chip warm" onclick="openHotelTaxiQuick()" title="숙소 주소 크게 보기">🏨 숙소</button>
           <button class="btn-chip" onclick="openCalcModal()" title="환율 계산기">🧮</button>
-          <button id="edit-mode-btn" class="btn-chip edit-toggle-btn" style="display:none;" onclick="toggleEditMode()" title="일정·가이드·내역 편집 모드">✏️</button>
+          <button id="edit-mode-btn" class="btn-chip edit-toggle-btn" style="display:none;" onclick="toggleEditMode()" title="일정/가이드/내역 편집 모드">✏️</button>
         </div>
       </div>
 
@@ -1499,12 +1546,12 @@
         </div>
       </div>
 
-      <!-- 트립북 탭 상단 칩 (스마트폰 3칩 / 폴드7 펼친화면·PC 2칩) -->
+      <!-- 트립북 탭 상단 칩 (스마트폰 3칩 / 폴드7 펼친화면/PC 2칩) -->
       <div id="tripbook-controls" class="sub-controls" style="display:none;">
         <div class="mini-seg tb-seg">
-          <button id="btn-tb-log" class="active" onclick="setTripbookSub('logistics')">🏨 숙소·교통</button>
+          <button id="btn-tb-log" class="active" onclick="setTripbookSub('logistics')">🏨 숙소/교통</button>
           <button id="btn-tb-guide" onclick="setTripbookSub('guides')">📖 가이드북</button>
-          <button id="btn-tb-tip" class="mobile-only" onclick="setTripbookSub('tips')">✅ 체크·팁</button>
+          <button id="btn-tb-tip" class="mobile-only" onclick="setTripbookSub('tips')">✅ 체크/팁</button>
         </div>
       </div>
     </header>
@@ -1518,7 +1565,7 @@
     <!-- 오디오 도킹 미니플레이어 (활성 시 4탭 바로 위 도킹) -->
     <div id="mini-audio-dock" class="mini-audio-dock"></div>
 
-    <!-- 관리자 독립 플로팅 [+ 지출] 버튼 (일정·가계부 탭 한정 · 스크롤 다운 숨김) -->
+    <!-- 관리자 독립 플로팅 [+ 지출] 버튼 (일정/가계부 탭 한정 / 스크롤 다운 숨김) -->
     <button id="exp-fab" class="exp-fab" onclick="openExpenseModal(null)" title="새 지출 기록">+ 지출</button>
 
     <!-- 하단 플로팅 4탭 Segmented Control -->
@@ -1564,7 +1611,7 @@
       <div class="sheet-body">
         <div>
           <label class="field-label">한 줄 부제 (선택)</label>
-          <input id="ge-subtitle" type="text" placeholder="예: 추천 메뉴 · 웨이팅 팁 · 관람 포인트" class="field-input" />
+          <input id="ge-subtitle" type="text" placeholder="예: 추천 메뉴 / 웨이팅 팁 / 관람 포인트" class="field-input" />
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <label class="field-label" style="margin:0;">가이드 섹션</label>
@@ -1614,7 +1661,7 @@
       </div>
       <div class="sheet-body">
         <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 11px;display:flex;flex-direction:column;gap:7px;">
-          <div style="font-size:11px;font-weight:700;color:var(--text-muted);">작성자 선택 <span style="font-weight:500;">(내 이름으로 남긴 글만 수정·삭제 가능)</span></div>
+          <div style="font-size:11px;font-weight:700;color:var(--text-muted);">작성자 선택 <span style="font-weight:500;">(내 이름으로 남긴 글만 수정/삭제 가능)</span></div>
           <div id="cm-author-pills" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
           <div id="cm-custom-author-wrap" style="display:none;gap:6px;">
             <input id="cm-custom-author" type="text" maxlength="16" placeholder="이름 입력 (예: 준창)" class="field-input" style="padding:7px 10px;font-size:12.5px;" onkeydown="if(event.key==='Enter') applyCustomCommentAuthor()" />
@@ -1627,7 +1674,7 @@
             <span>✏️ 코멘트 수정 중</span>
             <button type="button" class="btn-chip xs" onclick="cancelEditComment()">취소</button>
           </div>
-          <textarea id="cm-input" rows="2" maxlength="500" placeholder="동행에게 남길 의견·메모를 적어주세요 (예: 나 고수 못 먹어!, 여기 미리 예약했어)" class="field-input" style="resize:vertical;min-height:58px;line-height:1.45;background:var(--surface-sub);"></textarea>
+          <textarea id="cm-input" rows="2" maxlength="500" placeholder="동행에게 남길 의견/메모를 적어주세요 (예: 나 고수 못 먹어!, 여기 미리 예약했어)" class="field-input" style="resize:vertical;min-height:58px;line-height:1.45;background:var(--surface-sub);"></textarea>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
             <span id="cm-author-active" style="font-size:11.5px;color:var(--text-muted);"></span>
             <button id="cm-submit-btn" type="button" class="btn-chip solid" style="padding:8px 16px;font-size:12.5px;" onclick="submitComment()">등록</button>
@@ -1643,7 +1690,7 @@
       <div class="sheet-head">
         <div style="min-width:0;flex:1;">
           <strong id="ac-heading" style="font-size:15px;">💬 전체 댓글 모음</strong>
-          <div id="ac-sub" style="font-size:11px;color:var(--text-muted);margin-top:2px;">일차별 · 스팟별 동행 의견 한눈에 보기</div>
+          <div id="ac-sub" style="font-size:11px;color:var(--text-muted);margin-top:2px;">일차별 / 스팟별 동행 의견 한눈에 보기</div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
           <button id="ac-copy-btn" type="button" class="btn-chip accent xs" style="padding:6px 9px;" onclick="copyAllTripComments()">📋 전체 복사</button>
@@ -1685,7 +1732,7 @@
   <div id="exchange-ro-overlay" class="overlay" onclick="if(event.target===this) closeModal('exchange-ro')">
     <div class="sheet">
       <div class="sheet-head">
-        <strong style="font-size:15px;">💱 환전 · 적용 환율 내역</strong>
+        <strong style="font-size:15px;">💱 환전 / 적용 환율 내역</strong>
         <button class="close-x" onclick="closeModal('exchange-ro')">✕</button>
       </div>
       <div id="exchange-ro-body" class="sheet-body"></div>
@@ -1700,7 +1747,7 @@
         <button class="close-x" onclick="closeModal('pin')">✕</button>
       </div>
       <div style="font-size:12px;color:var(--text-sub);line-height:1.5;">
-        지출·환전 입력, 일정·가이드 편집 및 여행 전환은 관리자만 가능합니다.<br/>
+        지출/환전 입력, 일정/가이드 편집 및 여행 전환은 관리자만 가능합니다.<br/>
         <span id="pin-hint" style="color:var(--text-muted);"></span>
       </div>
       <input id="pin-input" type="password" inputmode="numeric" maxlength="12" placeholder="PIN 입력" class="field-input" onkeydown="if(event.key==='Enter') verifyPin()" />
@@ -1757,7 +1804,7 @@
       <div id="trip-edit-preview" style="font-size:11.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:7px 10px;border-radius:9px;"></div>
       <div id="trip-edit-cur-wrap" style="display:flex;flex-direction:column;gap:6px;">
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          <label class="field-label" style="margin:0;">현지 통화 · 기본 환율 (다통화)</label>
+          <label class="field-label" style="margin:0;">현지 통화 / 기본 환율 (다통화)</label>
           <button type="button" class="btn-chip accent xs" onclick="addTripEditCurrencyRow()">+ 통화 추가</button>
         </div>
         <div id="trip-edit-cur-list" style="display:flex;flex-direction:column;gap:6px;max-height:140px;overflow-y:auto;"></div>
@@ -1837,7 +1884,7 @@
         </div>
         <div id="exp-quick-chips" class="filter-strip no-scrollbar"></div>
 
-        <!-- 스마트 디폴트 1줄 압축 바 (날짜 · 결제자 · 참여자) -->
+        <!-- 스마트 디폴트 1줄 압축 바 (날짜 / 결제자 / 참여자) -->
         <button type="button" id="exp-default-bar" class="exp-default-bar" onclick="toggleExpAdvanced()">
           <span id="exp-default-summary" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
           <span id="exp-default-caret" style="color:var(--accent);flex-shrink:0;">변경 ▾</span>
@@ -1858,7 +1905,7 @@
         </div>
 
         <div>
-          <label class="field-label">메모 · 메뉴 내역 (선택)</label>
+          <label class="field-label">메모 / 메뉴 내역 (선택)</label>
           <textarea id="exp-memo" rows="2" placeholder="예: 샤오롱바오 x1 250&#10;동파육 x1 580" class="field-input" style="resize:vertical;min-height:54px;line-height:1.45;"></textarea>
         </div>
         <button id="exp-save-btn" class="btn-primary" onclick="saveExpense()">저장</button>
@@ -1923,7 +1970,7 @@
           </div>
         </div>
         <div>
-          <label class="field-label">구글지도 링크 (선택 · Copy Link 붙여넣기)</label>
+          <label class="field-label">구글지도 링크 (선택 - Copy Link 붙여넣기)</label>
           <input id="spot-mapurl" type="text" placeholder="https://maps.app.goo.gl/... (공유 텍스트 그대로 OK)" class="field-input" />
         </div>
         <div>
@@ -1953,16 +2000,16 @@
         <div id="spot-slim-wrap" style="padding:9px 11px;border-radius:10px;background:#FAF7F0;border:1px dashed #D1C2A8;display:flex;flex-direction:column;gap:7px;">
           <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:12px;font-weight:700;color:var(--warm-text);line-height:1.4;">
             <input id="spot-slim" type="checkbox" onchange="updateSpotSlimBox()" style="margin-top:2px;accent-color:#B98234;" />
-            <span>⚡ 슬림배너로 표시 (짧은 들름 · 선택 쇼핑 · 번호 제외)</span>
+            <span>⚡ 슬림배너로 표시 (번호 제외 / 지도 보조 핀)</span>
           </label>
           <div id="spot-slim-label-row" style="display:none;padding-left:22px;">
-            <input id="spot-slim-label" type="text" placeholder="상단 라벨 (예: ⚡ 짧은 들름, 🛍️ 선택 · 기념품 — 비우면 자동)" class="field-input" style="font-size:12px;padding:7px 9px;" />
+            <input id="spot-slim-label" type="text" placeholder="상단 라벨 (예: 🥃 위스키, 🛒 마트 쇼핑 - 비우면 자동)" class="field-input" style="font-size:12px;padding:7px 9px;" />
           </div>
         </div>
         <div id="spot-hotel-sync-wrap" style="display:none;padding:9px 11px;border-radius:10px;background:var(--accent-soft);border:1px solid var(--accent-line);flex-direction:column;gap:6px;">
           <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:12px;font-weight:700;color:var(--accent);line-height:1.4;">
             <input id="spot-sync-tb-hotel" type="checkbox" checked onchange="updateSpotHotelSyncSub()" style="margin-top:2px;accent-color:var(--accent);" />
-            <span>🏨 트립북 거점 숙소 · 상단 숙소 버튼에도 함께 반영</span>
+            <span>🏨 트립북 거점 숙소 / 상단 숙소 버튼에도 함께 반영</span>
           </label>
           <label id="spot-sync-other-days-row" style="display:none;align-items:flex-start;gap:8px;cursor:pointer;font-size:11.5px;color:var(--text-sub);line-height:1.4;padding-left:22px;">
             <input id="spot-sync-other-days" type="checkbox" checked style="margin-top:2px;accent-color:var(--accent);" />
@@ -1976,7 +2023,7 @@
     </div>
   </div>
 
-  <!-- 트립북 거점 숙소 수정 바텀시트 (관리자 · 바깥 탭 닫기 방지) -->
+  <!-- 트립북 거점 숙소 수정 바텀시트 (관리자 / 바깥 탭 닫기 방지) -->
   <div id="tb-hotel-overlay" class="overlay">
     <div class="sheet">
       <div class="sheet-head">
@@ -1985,7 +2032,7 @@
       </div>
       <div class="sheet-body">
         <div>
-          <label class="field-label">구글지도 링크 (선택 · Copy Link 붙여넣기)</label>
+          <label class="field-label">구글지도 링크 (선택 - Copy Link 붙여넣기)</label>
           <input id="tb-hotel-mapurl" type="text" placeholder="https://maps.app.goo.gl/... (공유 텍스트 그대로 OK)" class="field-input" />
         </div>
         <div>
@@ -2009,8 +2056,8 @@
           </div>
         </div>
         <div>
-          <label class="field-label">체크인 · 숙소 안내 메모 (선택)</label>
-          <textarea id="tb-hotel-note" rows="2" placeholder="예: 체크인 15:00 / 체크아웃 11:00 · 조식 포함" class="field-input" style="resize:vertical;min-height:54px;line-height:1.45;"></textarea>
+          <label class="field-label">체크인 / 숙소 안내 메모 (선택)</label>
+          <textarea id="tb-hotel-note" rows="2" placeholder="예: 체크인 15:00 / 체크아웃 11:00 - 조식 포함" class="field-input" style="resize:vertical;min-height:54px;line-height:1.45;"></textarea>
         </div>
         <div id="tb-hotel-sync-wrap" style="display:none;padding:9px 11px;border-radius:10px;background:var(--accent-soft);border:1px solid var(--accent-line);flex-direction:column;gap:4px;">
           <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:12px;font-weight:700;color:var(--accent);line-height:1.4;">
@@ -2024,7 +2071,7 @@
     </div>
   </div>
 
-  <!-- 트립북 블록(이동/체크리스트/팁) 추가·수정 바텀시트 (관리자 · 바깥 탭 닫기 방지) -->
+  <!-- 트립북 블록(이동/체크리스트/팁) 추가/수정 바텀시트 (관리자 / 바깥 탭 닫기 방지) -->
   <div id="tb-item-overlay" class="overlay">
     <div class="sheet">
       <div class="sheet-head">
@@ -2054,6 +2101,28 @@
         <div style="display:flex;gap:8px;">
           <button id="tb-item-del-btn" type="button" class="btn-secondary" style="display:none;color:var(--danger);border-color:var(--danger-border);" onclick="deleteFromTripbookItemModal()">삭제</button>
           <button id="tb-item-save-btn" class="btn-primary" style="flex:1;" onclick="saveTripbookItemModal()">저장</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 일차별 상단 브리핑(준비물/주의사항) 편집 바텀시트 (관리자 / 바깥 탭 닫기 방지) -->
+  <div id="day-notice-overlay" class="overlay">
+    <div class="sheet">
+      <div class="sheet-head">
+        <strong id="dn-sheet-title" style="font-size:15px;">📌 오늘 챙길 것 / 주의사항</strong>
+        <button class="close-x" onclick="closeModal('day-notice')">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div>
+          <label class="field-label">준비물 / 주의사항 (한 줄에 하나씩 입력)</label>
+          <textarea id="dn-body" rows="5" placeholder="예:&#10;★여권 원본 필수 지참&#10;얇은 겉옷 / 모기기피제 챙기기" class="field-input" style="resize:vertical;min-height:100px;line-height:1.55;"></textarea>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:5px;">※ 내용을 모두 비우고 저장하면 이 일차 상단 안내 카드가 숨겨집니다.</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="dn-revert-btn" type="button" class="btn-secondary" style="display:none;" onclick="revertDayNoticeToOriginal()">↩️ 원본 복원</button>
+          <button id="dn-clear-btn" type="button" class="btn-secondary" style="display:none;color:var(--danger);border-color:var(--danger-border);" onclick="clearDayNoticeInput()">비우기</button>
+          <button id="dn-save-btn" type="button" class="btn-primary" style="flex:1;" onclick="saveDayNoticeModal()">저장</button>
         </div>
       </div>
     </div>
@@ -2226,6 +2295,7 @@
       commentSub: '',
       commentAuthor: localStorage.getItem('tg_comment_author') || '',
       editingCommentId: null,
+      editingNoticeDayId: null,
       syncStatus: isCloudMode() ? 'loading' : 'local',
       isBusy: false
     };
@@ -2249,6 +2319,7 @@
       'exp': 'exp-overlay',
       'receipt': 'receipt-overlay',
       'spot': 'spot-overlay',
+      'day-notice': 'day-notice-overlay',
       'tb-hotel': 'tb-hotel-overlay',
       'tb-item': 'tb-item-overlay',
       'settings': 'settings-overlay'
@@ -2283,6 +2354,8 @@
         state.spotLat = null;
         state.spotLng = null;
         state.spotLookupBusy = false;
+      } else if (key === 'day-notice') {
+        state.editingNoticeDayId = null;
       } else if (key === 'tb-hotel') {
         state.tbHotelLat = null;
         state.tbHotelLng = null;
@@ -2514,7 +2587,7 @@
     function formatTripRange(startDate, daysCount) {
       const cnt = Math.max(1, Number(daysCount || 1));
       if (!isValidIso(startDate)) {
-        return cnt === 1 ? '일정 미정 · 당일치기' : `일정 미정 · ${cnt - 1}박 ${cnt}일`;
+        return cnt === 1 ? '일정 미정 - 당일치기' : `일정 미정 - ${cnt - 1}박 ${cnt}일`;
       }
       const endDate = addDaysIso(startDate, cnt - 1);
       const fmtFull = (iso, withYear) => {
@@ -2524,9 +2597,9 @@
         const dd = String(d).padStart(2, '0');
         return withYear ? `${y}.${mm}.${dd} (${w})` : `${mm}.${dd} (${w})`;
       };
-      if (cnt === 1) return `${fmtFull(startDate, true)} · 당일치기`;
+      if (cnt === 1) return `${fmtFull(startDate, true)} - 당일치기`;
       const sameYear = startDate.slice(0, 4) === endDate.slice(0, 4);
-      return `${fmtFull(startDate, true)} ~ ${fmtFull(endDate, !sameYear)} · ${cnt - 1}박 ${cnt}일`;
+      return `${fmtFull(startDate, true)} ~ ${fmtFull(endDate, !sameYear)} - ${cnt - 1}박 ${cnt}일`;
     }
     function normalizeMetaCurrencies(meta) {
       if (!meta) return [];
@@ -2652,6 +2725,14 @@
       const s = String(id || '');
       return s === TB_OV_KEYS.hotel || s === TB_OV_KEYS.transits || s === TB_OV_KEYS.checklist || s === TB_OV_KEYS.tips;
     }
+    const DAY_NOTICE_PREFIX = '__day_notice:';
+    function makeDayNoticeOverrideId(dayId) { return `${DAY_NOTICE_PREFIX}${dayId}`; }
+    function isDayNoticeOverrideId(id) { return String(id || '').startsWith(DAY_NOTICE_PREFIX); }
+    function extractDayIdFromNoticeOv(id) { return String(id || '').slice(DAY_NOTICE_PREFIX.length); }
+    function normalizeDayNotice(val) {
+      if (Array.isArray(val)) return val.map(x => String(x || '').trim()).filter(Boolean).join('\n');
+      return String(val ?? '').replace(/\r\n/g, '\n').trim();
+    }
     function makePlanBOverrideId(dayId, idx) { return `planb-${dayId}-${idx}`; }
     function cleanTransitText(str) {
       return String(str || '')
@@ -2722,6 +2803,13 @@
         }
         return false;
       }
+      if (isDayNoticeOverrideId(ov.spotId)) {
+        if (rawTripData._isSkeleton) return false;
+        const dayId = ov.dayId || extractDayIdFromNoticeOv(ov.spotId);
+        const rawDay = rawTripData.days.find(d => d.id === dayId);
+        if (!rawDay) return true;
+        return normalizeDayNotice(p.notice) === normalizeDayNotice(rawDay.notice);
+      }
       if (p.isPlanB || String(ov.spotId || '').startsWith('planb-')) {
         const m = String(ov.spotId || '').match(/^planb-(.+)-(\d+)$/);
         const dayId = ov.dayId || (m ? m[1] : '');
@@ -2782,7 +2870,7 @@
       if (!cutoffStr) return false;
       const cutoffMs = Date.parse(cutoffStr);
       if (!isFinite(cutoffMs)) return false;
-      if (isTripbookOverrideId(ov.spotId)) return false;
+      if (isTripbookOverrideId(ov.spotId) || isDayNoticeOverrideId(ov.spotId)) return false;
       const isTargetOp = ov.op === 'edit' || (ov.op === 'add' && isOverrideMergedInRaw(ov));
       if (!isTargetOp) return false;
       const ts = ov.updatedAt || ov.payload?._savedAt || '';
@@ -2904,7 +2992,7 @@
       });
 
       overrides.forEach(ov => {
-        if (!ov || ov.op !== 'add' || isTripbookOverrideId(ov.spotId)) return;
+        if (!ov || ov.op !== 'add' || isTripbookOverrideId(ov.spotId) || isDayNoticeOverrideId(ov.spotId)) return;
         const p = ov.payload || {};
         const targetDay = (ov.dayId && dayBucket[ov.dayId]) ? ov.dayId : (cloned.days[0]?.id || '');
         if (!targetDay || isOverrideMergedInRaw(ov)) return;
@@ -2936,6 +3024,12 @@
       });
 
       cloned.days.forEach(d => {
+        d.notice = normalizeDayNotice(d.notice);
+        const dnOv = ovMap[makeDayNoticeOverrideId(d.id)];
+        if (dnOv && dnOv.payload && dnOv.payload.notice !== undefined) {
+          d.notice = normalizeDayNotice(dnOv.payload.notice);
+          d._noticeEdited = !isOverrideMergedInRaw(dnOv);
+        }
         d.spots = (dayBucket[d.id] || []).sort((a, b) => String(a.time || '99:99').localeCompare(String(b.time || '99:99')));
         (d.planB || []).forEach((p, idx) => {
           const pid = makePlanBOverrideId(d.id, idx);
@@ -3089,11 +3183,12 @@
     function getSlimBannerLabel(s) {
       if (s?.slimLabel) return s.slimLabel;
       const cat = String(s?.category || '').trim();
-      if (cat === '쇼핑') return '🛍️ 선택 · 쇼핑';
-      if (cat === '간식' || cat === '카페') return '⚡ 짧은 들름';
-      if (cat === '이동') return '🎒 경유 · 안내';
-      if (cat === '식사') return '🍽️ 선택 · 들름';
-      return '⚡ 짧은 들름';
+      if (cat === '쇼핑') return '🛍️ 쇼핑';
+      if (cat === '간식' || cat === '카페') return '☕ 카페/간식';
+      if (cat === '이동') return '🚇 경유/이동';
+      if (cat === '식사') return '🍽️ 식사';
+      if (cat === '관광') return '🌿 관람/산책';
+      return '📍 들름';
     }
     function isHotelAnchorSpot(s, idx) {
       if (!s || isAreaDocentSpot(s) || isSlimBannerSpot(s) || s.guide) return false;
@@ -3125,7 +3220,7 @@
     window.addEventListener('offline', syncOfflineBadge);
 
     // =========================================================================
-    // 허브(/) 3단 자동 분류 (진행·예정 / 기획 중 · 일정 미정 / 다녀온 아카이브)
+    // 허브(/) 3단 자동 분류 (진행/예정 / 기획 중 - 일정 미정 / 다녀온 아카이브)
     // =========================================================================
     function classifyTripForHub(t) {
       if (!isValidIso(t.startDate)) {
@@ -3208,7 +3303,7 @@
           </a>
           <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
             ${highlight ? `<button class="btn-chip accent" style="padding:5px 8px;" onclick="copyTripSlugLink('${esc(t.slug)}')" title="전용 공유 링크 복사">🔗</button>` : ''}
-            <button class="btn-chip" style="padding:5px 8px;" onclick="openTripEditModal('${esc(t.slug)}')" title="제목·일정 수정">✏️</button>
+            <button class="btn-chip" style="padding:5px 8px;" onclick="openTripEditModal('${esc(t.slug)}')" title="제목/일정 수정">✏️</button>
           </div>
         </div>
       `;
@@ -3223,18 +3318,18 @@
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
             <div style="min-width:0;flex:1;">
               <div style="font-size:19px;font-weight:800;letter-spacing:-0.02em;">내 여행 허브</div>
-              <div style="font-size:12px;color:var(--text-muted);">총 ${trips.length}개 여행 · 동행에겐 각 전용 링크만 공유</div>
+              <div style="font-size:12px;color:var(--text-muted);">총 ${trips.length}개 여행 - 동행에겐 각 전용 링크만 공유</div>
             </div>
             <button class="btn-chip solid" style="padding:8px 12px;flex-shrink:0;" onclick="openTripEditModal(null)">+ 새 여행</button>
           </div>
 
           ${activeList.length ? `
-            <div class="hub-sec-label"><span>🔥 진행 중 · 출발 확정 (${activeList.length})</span></div>
+            <div class="hub-sec-label"><span>🔥 진행 중 - 출발 확정 (${activeList.length})</span></div>
             ${activeList.map(x => renderCard(x, true)).join('')}
           ` : ''}
 
           ${draftList.length ? `
-            <div class="hub-sec-label"><span>📝 기획 중 · 일정 미정 (${draftList.length})</span></div>
+            <div class="hub-sec-label"><span>📝 기획 중 - 일정 미정 (${draftList.length})</span></div>
             ${draftList.map(x => renderCard(x, false)).join('')}
           ` : ''}
 
@@ -3283,7 +3378,7 @@
     function toggleEditMode() {
       if (!state.isAdmin) return;
       state.editMode = !state.editMode;
-      showToast(state.editMode ? '✏️ 편집 모드 ON (일정·가이드·내역 수정 가능)' : '👁️ 열람 모드 (깔끔한 보기)');
+      showToast(state.editMode ? '✏️ 편집 모드 ON (일정/가이드/내역 수정 가능)' : '👁️ 열람 모드 (깔끔한 보기)');
       render();
     }
     function openPinModal() {
@@ -3499,7 +3594,7 @@
       const daysCnt = Math.max(1, Number(existing?.daysCount || 5));
       state.tripEditLastDays = daysCnt;
 
-      document.getElementById('trip-edit-heading').textContent = existing ? '✏️ 여행 제목 · 일정 수정' : '+ 새 여행 만들기';
+      document.getElementById('trip-edit-heading').textContent = existing ? '✏️ 여행 제목 / 일정 수정' : '+ 새 여행 만들기';
       document.getElementById('trip-edit-title').value = existing ? cleanHubTitle(existing.title) : '';
       document.getElementById('trip-edit-start').value = hasStart ? existing.startDate : todayIso();
       document.getElementById('trip-edit-end').value = addDaysIso(hasStart ? existing.startDate : todayIso(), daysCnt - 1);
@@ -3612,7 +3707,7 @@
       if (!slug) return;
       const target = getMergedTrips().find(t => t.slug === slug);
       if (!target || target.isStatic) return;
-      openConfirm('수기 여행을 삭제할까요?', `<b>${esc(cleanHubTitle(target.title))}</b><br/>허브 목록에서 제거됩니다. (시트의 경비·일정 내역은 유지됩니다)`, async () => {
+      openConfirm('수기 여행을 삭제할까요?', `<b>${esc(cleanHubTitle(target.title))}</b><br/>허브 목록에서 제거됩니다. (시트의 경비/일정 내역은 유지됩니다)`, async () => {
         if (isCloudMode()) {
           const res = await callGas({ action: 'deleteTrip', token: getAdminToken(), slug });
           if (Array.isArray(res.trips)) saveCloudTrips(res.trips);
@@ -3627,9 +3722,9 @@
       });
     }
     // =========================================================================
-    // 서바이벌 현지어 카드 (복사 · 숙소 원탭 전환 · 좌우 스와이프)
+    // 서바이벌 현지어 카드 (복사 / 숙소 원탭 전환 / 좌우 스와이프)
     // =========================================================================
-    // 현지어 버튼 언어권 자동 감지 미니 배지 (한자권 漢 / 일본어 가나 あ / 영어·유럽권 Aa / 기타 🌐)
+    // 현지어 버튼 언어권 자동 감지 미니 배지 (한자권 漢 / 일본어 가나 あ / 영어/유럽권 Aa / 기타 🌐)
     function getLocalLangBadgeHtml(target) {
       const sample = [
         target?.localName,
@@ -3669,7 +3764,7 @@
     function renderTaxiScreen() {
       const cur = state.taxiCurrent;
       document.getElementById('taxi-label').textContent = state.taxiMode === 'hotel'
-        ? '🏨 거점 숙소 · 기사님께 보여주세요'
+        ? '🏨 거점 숙소 - 기사님께 보여주세요'
         : '🚕 기사님 / 현지인에게 보여주세요';
       document.getElementById('taxi-local').textContent = cur.local || cur.kr || '';
       document.getElementById('taxi-addr').textContent = cur.addr || '';
@@ -3811,7 +3906,7 @@
     })();
 
     // =========================================================================
-    // 동행 코멘트 시스템 (방식 A: 선택한 이름 일치 · 기기정보 수집 0% · 스팟+일차)
+    // 동행 코멘트 시스템 (방식 A: 선택한 이름 일치 / 기기정보 수집 0% / 스팟+일차)
     // =========================================================================
     function getCommentsForTarget(targetId) {
       return (loadTripState().comments || []).filter(c => c.targetId === targetId);
@@ -3832,7 +3927,7 @@
       state.commentSub = sub;
       state.editingCommentId = null;
       document.getElementById('cm-heading').textContent = `💭 ${title}`;
-      document.getElementById('cm-sub').textContent = sub || '동행과 일정 의견·메모를 자유롭게 남기세요';
+      document.getElementById('cm-sub').textContent = sub || '동행과 일정 의견/메모를 자유롭게 남기세요';
       document.getElementById('cm-input').value = '';
       document.getElementById('cm-custom-author-wrap').style.display = 'none';
       renderCommentModalBody();
@@ -3901,7 +3996,7 @@
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
                 <div style="display:flex;align-items:center;gap:6px;min-width:0;">
                   <strong style="font-size:12.5px;color:${isMine ? 'var(--accent)' : 'var(--text)'};">${esc(c.author)}</strong>
-                  <span style="font-size:10.5px;color:var(--text-muted);">${esc(formatCommentTime(c.updatedAt || c.createdAt))}${edited ? ' · 수정됨' : ''}</span>
+                  <span style="font-size:10.5px;color:var(--text-muted);">${esc(formatCommentTime(c.updatedAt || c.createdAt))}${edited ? ' - 수정됨' : ''}</span>
                 </div>
                 ${canManage ? `
                   <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
@@ -4072,7 +4167,7 @@
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
               <div style="display:flex;align-items:center;gap:6px;min-width:0;">
                 <strong style="font-size:12px;color:${isMine ? 'var(--accent)' : 'var(--text)'};">${esc(c.author)}</strong>
-                <span style="font-size:10.5px;color:var(--text-muted);">${esc(formatCommentTime(c.updatedAt || c.createdAt))}${edited ? ' · 수정됨' : ''}</span>
+                <span style="font-size:10.5px;color:var(--text-muted);">${esc(formatCommentTime(c.updatedAt || c.createdAt))}${edited ? ' - 수정됨' : ''}</span>
               </div>
               ${canDel ? `<button type="button" class="btn-chip danger xs" onclick="askDeleteComment('${esc(c.id)}','${esc(targetId)}')">삭제</button>` : ''}
             </div>
@@ -4124,7 +4219,7 @@
           <section class="card" style="padding:11px 12px;display:flex;flex-direction:column;gap:8px;">
             <div style="font-size:12px;font-weight:800;color:var(--text-sub);display:flex;align-items:center;gap:6px;">
               <span class="btn-chip solid xs" style="cursor:default;">${esc(d.label)}</span>
-              <span>${d.date ? `${esc(formatDateKr(d.date))} · ` : ''}${esc(d.title || '')}</span>
+              <span>${d.date ? `${esc(formatDateKr(d.date))} - ` : ''}${esc(d.title || '')}</span>
             </div>
             ${innerParts.join('')}
           </section>
@@ -4157,7 +4252,7 @@
           list: comments.filter(c => c.targetId === s.id)
         })).filter(x => x.list.length > 0);
         if (!dayComments.length && !spotEntries.length) return;
-        lines.push(`\n## ${d.label}${d.date ? ` (${formatDateKr(d.date)})` : ''} · ${d.title}`);
+        lines.push(`\n## ${d.label}${d.date ? ` (${formatDateKr(d.date)})` : ''} - ${d.title}`);
         if (dayComments.length) {
           lines.push(`- [일차 공통 의견]`);
           dayComments.forEach(c => {
@@ -4384,15 +4479,15 @@
           </div>
         `;
       } else {
-        actionHtml = `<button class="act-btn act-guide" style="margin-left:0;" ${isOtherBusy ? 'disabled' : ''} onclick="downloadTripAudioOffline()">📥 여행 오디오 전체 저장 (${sum.spotCount}곳 · ${fmtAudioMb(sum.totalBytes)})</button>`;
+        actionHtml = `<button class="act-btn act-guide" style="margin-left:0;" ${isOtherBusy ? 'disabled' : ''} onclick="downloadTripAudioOffline()">📥 여행 오디오 전체 저장 (${sum.spotCount}곳 / ${fmtAudioMb(sum.totalBytes)})</button>`;
       }
       return `
         <section class="card" style="display:flex;flex-direction:column;gap:8px;background:var(--surface-tint);border-color:var(--accent-line);">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
             <div style="font-size:12.5px;font-weight:800;color:var(--accent);">🎧 현장 오디오 가이드 오프라인 저장</div>
-            <span style="font-size:11px;color:var(--text-muted);">총 ${totalMin}분 · ${sum.cachedCount}/${sum.fileCount}</span>
+            <span style="font-size:11px;color:var(--text-muted);">총 ${totalMin}분 / ${sum.cachedCount}/${sum.fileCount}</span>
           </div>
-          <div style="font-size:12px;color:var(--text-sub);line-height:1.5;">출국 전 와이파이에서 미리 저장해 두면 해외 실내·음영지역에서도 버퍼링 없이 들을 수 있습니다.</div>
+          <div style="font-size:12px;color:var(--text-sub);line-height:1.5;">출국 전 와이파이에서 미리 저장해 두면 해외 실내/음영지역에서도 버퍼링 없이 들을 수 있습니다.</div>
           <div>${actionHtml}</div>
         </section>
       `;
@@ -4556,7 +4651,7 @@
             <div class="mini-audio-info" onclick="openGuide('${esc(spot.id)}')">
               <span style="font-size:15px;">🎧</span>
               <div style="min-width:0;">
-                <div style="font-size:11px;font-weight:800;color:var(--warm-text);">스텝 ${String(stepIdx + 1).padStart(2, '0')} 완료 · 이동 후 재생</div>
+                <div style="font-size:11px;font-weight:800;color:var(--warm-text);">스텝 ${String(stepIdx + 1).padStart(2, '0')} 완료 - 이동 후 재생</div>
                 <div style="font-size:11.5px;color:var(--text);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">다음: ${String(stepIdx + 2).padStart(2, '0')}. ${esc(nextStep.title)}</div>
               </div>
             </div>
@@ -4573,7 +4668,7 @@
               <span class="audio-eq ${audioState.isPlaying ? '' : 'paused'}"><span></span><span></span><span></span></span>
               <div style="min-width:0;">
                 <div style="font-size:11.5px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(spot.name)}</div>
-                <div style="font-size:10.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${String(stepIdx + 1).padStart(2, '0')}/${String(meta.count).padStart(2, '0')} · ${esc(step.title)}</div>
+                <div style="font-size:10.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${String(stepIdx + 1).padStart(2, '0')}/${String(meta.count).padStart(2, '0')} - ${esc(step.title)}</div>
               </div>
             </div>
             <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
@@ -4722,7 +4817,7 @@
           <div class="audio-top-row">
             <div class="audio-step-label">
               <span class="audio-eq ${isPlaying ? '' : 'paused'}"><span></span><span></span><span></span></span>
-              <span class="audio-step-title"><span style="color:var(--accent);">${String(stepIdx + 1).padStart(2, '0')}/${String(meta.count).padStart(2, '0')}</span> · ${esc(step.title)}</span>
+              <span class="audio-step-title"><span style="color:var(--accent);">${String(stepIdx + 1).padStart(2, '0')}/${String(meta.count).padStart(2, '0')}</span> - ${esc(step.title)}</span>
             </div>
             ${offlineBtn}
           </div>
@@ -4749,7 +4844,7 @@
           ${isThisSpot && audioState.stepEndedPrompt && nextStep ? `
             <div class="audio-next-banner">
               <div style="min-width:0;">
-                <div style="font-size:11px;font-weight:800;color:var(--warm-text);">스텝 ${String(stepIdx + 1).padStart(2, '0')} 완료 · 이동 후 눌러주세요</div>
+                <div style="font-size:11px;font-weight:800;color:var(--warm-text);">스텝 ${String(stepIdx + 1).padStart(2, '0')} 완료 - 이동 후 눌러주세요</div>
                 <div style="font-size:11px;color:var(--text-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">다음: ${String(stepIdx + 2).padStart(2, '0')}. ${esc(nextStep.title)}</div>
               </div>
               <button class="act-btn act-guide" style="margin-left:0;padding:6px 10px;font-size:11px;flex-shrink:0;" onclick="selectAudioStep('${esc(spot.id)}', ${stepIdx + 1}, true)">▶ 다음 듣기</button>
@@ -4829,7 +4924,7 @@
         document.getElementById('guide-modal-sub').textContent = [
           spot.localName,
           hasAud ? `오디오 ${meta.count}스텝 (${fmtAudioTime(meta.totalSec)})` : ''
-        ].filter(Boolean).join(' · ');
+        ].filter(Boolean).join(' / ');
         const tagEl = document.getElementById('guide-modal-tagline');
         const subTxt = String(spot.guide.subtitle || '').trim();
         tagEl.textContent = subTxt;
@@ -5225,7 +5320,7 @@
       return `
         <details style="margin-top:2px;">
           <summary style="list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:10px;background:var(--warm-bg);border:1px solid var(--warm-border);font-size:11.5px;font-weight:800;color:var(--warm-text);">
-            <span>💡 대체 · 후보 (${totalAltCount}곳)</span><span>▾</span>
+            <span>💡 대체 / 후보 (${totalAltCount}곳)</span><span>▾</span>
           </summary>
           <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
             ${origRevertHtml}
@@ -5320,10 +5415,26 @@
       const latestDayC = dayComments[dayComments.length - 1] || null;
       const dateTxt = isValidIso(day.date) ? formatDateKr(day.date) : '';
 
+      const dayNotice = normalizeDayNotice(day.notice);
+      const dayNoticeHtml = dayNotice ? `
+        <div class="day-notice-card">
+          <div class="day-notice-head">
+            <span class="day-notice-title">📌 오늘 챙길 것 / 주의사항</span>
+            ${canEdit ? `<button type="button" class="btn-chip warm xs" onclick="openDayNoticeModal('${esc(day.id)}')">✏️ 수정</button>` : ''}
+          </div>
+          <div class="day-notice-body">${esc(dayNotice)}</div>
+        </div>
+      ` : (canEdit ? `
+        <button type="button" class="day-notice-add-btn" onclick="openDayNoticeModal('${esc(day.id)}')">
+          <span>📌 오늘 챙길 것 / 주의사항 추가</span>
+          <span>+ 추가</span>
+        </button>
+      ` : '');
+
       const headerHtml = `
         <div class="day-head-strip">
           <div class="day-head-title">
-            ${dateTxt ? `<span style="color:var(--accent);">${esc(dateTxt)}</span><span>·</span>` : ''}
+            ${dateTxt ? `<span style="color:var(--accent);">${esc(dateTxt)}</span><span>-</span>` : ''}
             <span>${esc(day.title || day.label)}</span>
           </div>
           <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
@@ -5331,9 +5442,10 @@
             ${(allTripComments.length > 0 || state.isAdmin) ? `<button type="button" class="btn-chip ${allTripComments.length ? 'accent' : ''} xs" onclick="openAllCommentsModal()">📋 전체 댓글${allTripComments.length ? ` ${allTripComments.length}` : ''}</button>` : ''}
           </div>
         </div>
+        ${dayNoticeHtml}
         ${latestDayC ? `
           <button type="button" class="day-comment-banner" onclick="openCommentModal('${esc(dayKey)}','${esc(day.label)} 공통 의견','${esc(day.title || '')}')">
-            <span class="scp-text" style="font-size:12px;">💬 <b style="color:var(--accent);">${esc(day.label)} 댓글 (${dayComments.length})</b> · <b>${esc(latestDayC.author)}</b>: ${esc(latestDayC.body.replace(/\n/g, ' '))}</span>
+            <span class="scp-text" style="font-size:12px;">💬 <b style="color:var(--accent);">${esc(day.label)} 댓글 (${dayComments.length})</b> - <b>${esc(latestDayC.author)}</b>: ${esc(latestDayC.body.replace(/\n/g, ' '))}</span>
             <span style="font-size:12px;color:var(--accent);font-weight:800;flex-shrink:0;">▸</span>
           </button>
         ` : ''}
@@ -5361,7 +5473,7 @@
               <div class="tl-edge-rail"></div>
               <div class="area-docent-card">
                 <div style="min-width:0;">
-                  <div style="font-size:10.5px;font-weight:800;color:var(--accent);">🎧 구역 워킹 도슨트${mins ? ` · ${mins}분` : ''}</div>
+                  <div style="font-size:10.5px;font-weight:800;color:var(--accent);">🎧 구역 워킹 도슨트${mins ? ` - ${mins}분` : ''}</div>
                   <div style="font-size:13px;font-weight:800;margin-top:1px;">${esc(s.name)}</div>
                 </div>
                 <button class="btn-chip solid xs" style="padding:6px 10px;" onclick="openGuide('${esc(s.id)}')">${am.count ? '▶ 듣기' : '📖 보기'}</button>
@@ -5371,7 +5483,7 @@
           return;
         }
 
-        // 1-b) 슬림배너 (짧은 들름 · 선택 쇼핑 · 스킵 가능 장소 — 번호 핀 미차지, 좌표 있으면 지도 보조 핀)
+        // 1-b) 슬림배너 (짧은 들름 / 선택 쇼핑 / 스킵 가능 장소 — 번호 핀 미차지, 좌표 있으면 지도 보조 핀)
         if (isSlimBannerSpot(s)) {
           const hasPin = typeof s.lat === 'number' && typeof s.lng === 'number';
           const mapHref = (s.mapUrl || hasPin) ? resolveSpotMapUrl(s) : '';
@@ -5480,7 +5592,7 @@
       return `
         <details class="card" style="padding:10px 14px;background:var(--surface-sub);">
           <summary style="list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;color:var(--text-sub);">
-            <span>💡 오늘 전체 대안 · 여유 후보 (${dayWide.length}곳)</span>
+            <span>💡 오늘 전체 대안 / 여유 후보 (${dayWide.length}곳)</span>
             <span style="color:var(--text-muted);">▾</span>
           </summary>
           <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border-soft);">
@@ -5495,14 +5607,14 @@
       return `
         <details class="card" style="padding:10px 14px;background:var(--surface-sub);">
           <summary style="list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:var(--text-muted);">
-            <span>🗑️ 숨긴 일정 (${hiddenSpots.length}개 · 복원 가능)</span><span>▾</span>
+            <span>🗑️ 숨긴 일정 (${hiddenSpots.length}개 - 복원 가능)</span><span>▾</span>
           </summary>
           <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border-soft);">
             ${hiddenSpots.map(s => `
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
                 <div style="min-width:0;">
                   <div style="font-size:12px;font-weight:700;color:var(--text-sub);">${esc(s.icon)} ${esc(s.name)}</div>
-                  <div style="font-size:11px;color:var(--text-muted);">${esc(s._origDayLabel)} · ${esc(s.time)}</div>
+                  <div style="font-size:11px;color:var(--text-muted);">${esc(s._origDayLabel)} - ${esc(s.time)}</div>
                 </div>
                 <button class="btn-chip accent" onclick="restoreHiddenSpot('${esc(s.id)}', this)">↩️ 복원</button>
               </div>
@@ -5524,7 +5636,7 @@
       if (ovs.length) {
         html += `
           <button onclick="copyManualSchedule()" class="card" style="width:100%;padding:10px 14px;background:var(--surface-sub);border-style:dashed;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:var(--text-sub);">
-            <span>📋 수기 일정 복사 (${ovs.length}건 · 정식 합치기용)</span>
+            <span>📋 수기 일정 복사 (${ovs.length}건 - 정식 합치기용)</span>
             <span style="color:var(--accent);">복사 →</span>
           </button>
         `;
@@ -5532,7 +5644,7 @@
       if (cleanable.length) {
         html += `
           <button onclick="askCleanupSpotOverrides()" class="card" style="width:100%;padding:10px 14px;background:var(--warm-bg);border:1px dashed var(--warm-border);cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:var(--warm-text);">
-            <span>↩️ 수기 수정 기록 일괄 정리 · 원본 복원 (${cleanable.length}건)</span>
+            <span>↩️ 수기 수정 기록 일괄 정리 - 원본 복원 (${cleanable.length}건)</span>
             <span>정리 →</span>
           </button>
         `;
@@ -5573,6 +5685,11 @@
         lines.push(`\n## ${d.label}${d.date ? ` (${d.date})` : ''}`);
         items.sort((a, b) => String(a.payload?.time || '99:99').localeCompare(String(b.payload?.time || '99:99'))).forEach(o => {
           const p = o.payload || {};
+          if (isDayNoticeOverrideId(o.spotId)) {
+            const txt = normalizeDayNotice(p.notice).replace(/\n/g, '\n  ');
+            lines.push(`- [일차 브리핑] ${txt ? `\n  ${txt}` : '(비움)'}`);
+            return;
+          }
           if (p.isPlanB || String(o.spotId || '').startsWith('planb-')) {
             const secCnt = p.guide?.sections?.length || 0;
             lines.push(`- [대안 가이드] ${p.name || ''}${p.localName ? ` (${p.localName})` : ''} — ${secCnt ? `섹션 ${secCnt}개` : '가이드 비움'}`);
@@ -5610,7 +5727,7 @@
         });
       }
       navigator.clipboard?.writeText(lines.join('\n'))
-        .then(() => showToast('📋 수기 일정·트립북 수정 내역이 복사되었습니다'))
+        .then(() => showToast('📋 수기 일정/트립북 수정 내역이 복사되었습니다'))
         .catch(() => showToast('클립보드 복사에 실패했습니다'));
     }
 
@@ -5795,7 +5912,7 @@
         if (bounds) bounds.extend(coord);
         const el = document.createElement('div');
         el.className = 'map-pin slim';
-        el.title = `${getSlimBannerLabel(s)} · ${s.name}`;
+        el.title = `${getSlimBannerLabel(s)} - ${s.name}`;
         el.addEventListener('click', (ev) => {
           ev.stopPropagation();
           openSlimPinPopup(s, { panTo: false });
@@ -5860,7 +5977,7 @@
         rightCard.innerHTML = `
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
             <div style="min-width:0;">
-              <div style="font-size:11px;font-weight:700;color:var(--accent);">${activeIdx + 1}번 · ${esc(spot.time || '')} ${esc(spot.category || '')}</div>
+              <div style="font-size:11px;font-weight:700;color:var(--accent);">${activeIdx + 1}번 - ${esc(spot.time || '')} ${esc(spot.category || '')}</div>
               <div style="font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(spot.name)}</div>
             </div>
             <div style="display:flex;gap:5px;flex-shrink:0;">
@@ -5953,7 +6070,7 @@
       const anchorSpotId = orig.replacedSpotId || orig.id;
       openConfirm(
         '이 일정을 대안으로 교체할까요?',
-        `<b>${esc(orig.name)}</b> → <b style="color:var(--accent);">${esc(alt.name)}</b><br/>교체 후에도 카드 아래 <b>대체·후보</b>에서 원래 일정과 다른 대안을 바로 다시 고를 수 있습니다.`,
+        `<b>${esc(orig.name)}</b> → <b style="color:var(--accent);">${esc(alt.name)}</b><br/>교체 후에도 카드 아래 <b>대체/후보</b>에서 원래 일정과 다른 대안을 바로 다시 고를 수 있습니다.`,
         async () => {
           const newOv = {
             spotId: 'custom-' + Date.now(), op: 'add', dayId,
@@ -5995,7 +6112,7 @@
       if (!origHidden || !curFound) return;
       openConfirm(
         '원래 일정으로 되돌릴까요?',
-        `<b>${esc(curFound.spot.name)}</b> → <b style="color:var(--accent);">${esc(origHidden.name)}</b><br/>원래 일정(가이드·좌표 포함)으로 바로 복귀합니다.`,
+        `<b>${esc(curFound.spot.name)}</b> → <b style="color:var(--accent);">${esc(origHidden.name)}</b><br/>원래 일정(가이드/좌표 포함)으로 바로 복귀합니다.`,
         async () => {
           if (isCloudMode()) {
             await callGas({ action: 'deleteSpotOverride', tripId: state.slug, token: getAdminToken(), spotId: customSpotId });
@@ -6048,7 +6165,7 @@
       setSpotLookupBanner('', '');
       document.getElementById('spot-lookup-wrap').style.display = isCloudMode() ? '' : 'none';
       const daySel = document.getElementById('spot-day');
-      daySel.innerHTML = tripData.days.map(d => `<option value="${esc(d.id)}">${esc(d.label)} · ${esc(d.title)}</option>`).join('');
+      daySel.innerHTML = tripData.days.map(d => `<option value="${esc(d.id)}">${esc(d.label)} - ${esc(d.title)}</option>`).join('');
       const guideBtn = document.getElementById('spot-guide-edit-btn');
       const revertBtn = document.getElementById('spot-revert-btn');
 
@@ -6123,8 +6240,8 @@
       if (otherRow && otherLbl) {
         if (linked.length > 0) {
           otherRow.style.display = 'flex';
-          const dayNames = [...new Set(linked.map(x => x.dayLabel))].join(' · ');
-          otherLbl.textContent = `다른 날 동일 숙소 카드(${linked.length}개 · ${dayNames})도 함께 변경`;
+          const dayNames = [...new Set(linked.map(x => x.dayLabel))].join(' / ');
+          otherLbl.textContent = `다른 날 동일 숙소 카드(${linked.length}개 / ${dayNames})도 함께 변경`;
           const otherChk = document.getElementById('spot-sync-other-days');
           if (otherChk) otherChk.checked = true;
         } else {
@@ -6146,12 +6263,12 @@
     function extractHotelCoreName(name) {
       let s = String(name || '').trim();
       s = s.replace(/\s*\([^)]*\)\s*/g, ' ').trim();
-      s = s.replace(/\s*(?:→.*|(?:체크인|체크아웃|출발|도착|복귀|귀가|짐\s*보관|로비|이동)(?:\s|$|·).*)$/g, '').trim();
+      s = s.replace(/\s*(?:→.*|(?:체크인|체크아웃|출발|도착|복귀|귀가|짐\s*보관|로비|이동)(?:\s|$|[-/·]).*)$/g, '').trim();
       return s;
     }
     function extractSpotActionSuffix(spotName) {
       const s = String(spotName || '').trim();
-      const m = s.match(/(\s*(?:→.*|(?:체크인|체크아웃|출발|도착|복귀|귀가|짐\s*보관|로비|이동)(?:\s|$|·).*))$/);
+      const m = s.match(/(\s*(?:→.*|(?:체크인|체크아웃|출발|도착|복귀|귀가|짐\s*보관|로비|이동)(?:\s|$|[-/·]).*))$/);
       return m ? m[1] : '';
     }
     function isEmptyPlaceholderHotelName(name) {
@@ -6393,7 +6510,7 @@
           await saveOverridesBatch(overridesToSave, btn, '숙소 연동 저장 중');
           state.dayId = dayId;
           const msg = syncToTripbook
-            ? `🏨 숙소 일정·트립북${syncedOtherCount ? `·다른 날 ${syncedOtherCount}곳` : ''} 동시 반영 완료`
+            ? `🏨 숙소 일정/트립북${syncedOtherCount ? `/다른 날 ${syncedOtherCount}곳` : ''} 동시 반영 완료`
             : (isEdit ? '일정이 수정되었습니다' : '새 일정이 추가되었습니다');
           showToast(msg);
           closeModal('spot');
@@ -6405,7 +6522,7 @@
       await saveOverridesBatch(overridesToSave, null);
       state.dayId = dayId;
       showToast(syncToTripbook
-        ? `🏨 숙소 일정·트립북${syncedOtherCount ? `·다른 날 ${syncedOtherCount}곳` : ''} 동시 반영 완료`
+        ? `🏨 숙소 일정/트립북${syncedOtherCount ? `/다른 날 ${syncedOtherCount}곳` : ''} 동시 반영 완료`
         : (isEdit ? '일정이 수정되었습니다' : '새 일정이 추가되었습니다'));
       closeModal('spot');
       render();
@@ -6414,11 +6531,93 @@
     function getCleanableSpotOverrides() {
       if (!rawTripData || rawTripData._isSkeleton) return [];
       return loadScheduleOverrides().filter(o => {
-        if (!o || !o.spotId || isTripbookOverrideId(o.spotId) || isOverrideStaleByJson(o)) return false;
+        if (!o || !o.spotId || isTripbookOverrideId(o.spotId) || isDayNoticeOverrideId(o.spotId) || isOverrideStaleByJson(o)) return false;
         if (o.op === 'edit') return true;
         if (o.op === 'add' && isOverrideMergedInRaw(o)) return true;
         return false;
       });
+    }
+
+    // 일차별 상단 브리핑(준비물/주의사항) 편집 모달
+    function openDayNoticeModal(dayId) {
+      if (!state.isAdmin) return;
+      const day = tripData?.days?.find(d => d.id === dayId);
+      if (!day) return;
+      state.editingNoticeDayId = dayId;
+      document.getElementById('dn-sheet-title').textContent = `📌 ${day.label} 챙길 것 / 주의사항`;
+      const curText = normalizeDayNotice(day.notice);
+      document.getElementById('dn-body').value = curText;
+      const ovId = makeDayNoticeOverrideId(dayId);
+      const hasOv = Boolean(loadScheduleOverrides().find(x => x.spotId === ovId));
+      const rawDay = rawTripData?.days?.find(d => d.id === dayId);
+      const hasRaw = Boolean(rawDay && normalizeDayNotice(rawDay.notice));
+      const revertBtn = document.getElementById('dn-revert-btn');
+      const clearBtn = document.getElementById('dn-clear-btn');
+      if (revertBtn) revertBtn.style.display = (hasOv && hasRaw && curText !== normalizeDayNotice(rawDay.notice)) ? '' : 'none';
+      if (clearBtn) clearBtn.style.display = curText ? '' : 'none';
+      openModal('day-notice');
+    }
+    function clearDayNoticeInput() {
+      const el = document.getElementById('dn-body');
+      if (el) { el.value = ''; el.focus(); }
+    }
+    async function saveDayNoticeModal() {
+      if (!state.isAdmin || state.isBusy || !state.editingNoticeDayId) return;
+      const dayId = state.editingNoticeDayId;
+      const ovId = makeDayNoticeOverrideId(dayId);
+      const nextText = normalizeDayNotice(document.getElementById('dn-body').value);
+      const rawDay = rawTripData?.days?.find(d => d.id === dayId);
+      const rawText = normalizeDayNotice(rawDay?.notice);
+      const shouldDeleteOv = nextText === rawText;
+      const btn = document.getElementById('dn-save-btn');
+      if (isCloudMode()) {
+        state.isBusy = true;
+        setBtnLoading(btn, true, '저장 중...');
+        try {
+          const res = shouldDeleteOv
+            ? await callGas({ action: 'deleteSpotOverride', tripId: state.slug, token: getAdminToken(), spotId: ovId })
+            : await callGas({ action: 'saveSpotOverride', tripId: state.slug, token: getAdminToken(), override: { spotId: ovId, op: 'edit', dayId, payload: { notice: nextText } } });
+          applyCloudPayload(res.data);
+          state.syncStatus = 'synced';
+          showToast(nextText ? '📌 일차 상단 안내가 저장되었습니다' : '일차 상단 안내를 비웠습니다');
+          closeModal('day-notice');
+          render();
+        } catch (err) { showToast(err.message || '저장 실패'); }
+        finally { state.isBusy = false; setBtnLoading(btn, false); }
+        return;
+      }
+      const list = loadScheduleOverrides().filter(x => x.spotId !== ovId);
+      if (!shouldDeleteOv) list.push({ spotId: ovId, op: 'edit', dayId, payload: { notice: nextText } });
+      saveScheduleOverrides(list);
+      rebuildTripData();
+      showToast(nextText ? '📌 일차 상단 안내가 저장되었습니다' : '일차 상단 안내를 비웠습니다');
+      closeModal('day-notice');
+      render();
+    }
+    async function revertDayNoticeToOriginal() {
+      if (!state.isAdmin || state.isBusy || !state.editingNoticeDayId) return;
+      const dayId = state.editingNoticeDayId;
+      const ovId = makeDayNoticeOverrideId(dayId);
+      const btn = document.getElementById('dn-revert-btn');
+      if (isCloudMode()) {
+        state.isBusy = true;
+        setBtnLoading(btn, true, '복원 중...');
+        try {
+          const res = await callGas({ action: 'deleteSpotOverride', tripId: state.slug, token: getAdminToken(), spotId: ovId });
+          applyCloudPayload(res.data);
+          state.syncStatus = 'synced';
+          showToast('↩️ 원본 일차 안내로 복원되었습니다');
+          closeModal('day-notice');
+          render();
+        } catch (err) { showToast(err.message || '복원 실패'); }
+        finally { state.isBusy = false; setBtnLoading(btn, false); }
+        return;
+      }
+      saveScheduleOverrides(loadScheduleOverrides().filter(x => x.spotId !== ovId));
+      rebuildTripData();
+      showToast('↩️ 원본 일차 안내로 복원되었습니다');
+      closeModal('day-notice');
+      render();
     }
 
     function askRevertSpotToOriginal() {
@@ -6428,7 +6627,7 @@
       const label = found?.spot?.name || '이 일정';
       openConfirm(
         '원본 일정으로 복원할까요?',
-        `<b>${esc(label)}</b>의 수기 수정 기록을 삭제하고 최신 정식 배포본(시간·메모·가이드 포함)으로 되돌립니다.`,
+        `<b>${esc(label)}</b>의 수기 수정 기록을 삭제하고 최신 정식 배포본(시간/메모/가이드 포함)으로 되돌립니다.`,
         async () => {
           if (isCloudMode()) {
             const res = await callGas({ action: 'deleteSpotOverride', tripId: state.slug, token: getAdminToken(), spotId });
@@ -6474,7 +6673,7 @@
             rebuildTripData();
             destroyMap();
           }
-          showToast(`↩️ 수기 수정 기록 ${targets.length}건 정리 · 원본 복원 완료`);
+          showToast(`↩️ 수기 수정 기록 ${targets.length}건 정리 - 원본 복원 완료`);
           render();
         },
         '일괄 정리'
@@ -6530,7 +6729,7 @@
       render();
     }
     // =========================================================================
-    // 탭 2: 트립북 (숙소·교통 | 가이드북 | 체크·팁)
+    // 탭 2: 트립북 (숙소/교통 | 가이드북 | 체크/팁)
     // =========================================================================
     function toggleCheck(id) {
       const ts = loadTripState();
@@ -6610,7 +6809,7 @@
         <section class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;">
           <div style="min-width:0;">
             <div style="font-size:12.5px;font-weight:800;">🔗 동행 공유 전용 링크</div>
-            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">이 여행 일정·가이드·가계부만 안전하게 공유</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">이 여행 일정/가이드/가계부만 안전하게 공유</div>
           </div>
           <button class="btn-chip accent" onclick="copyShareLink()">링크 복사</button>
         </section>
@@ -6674,13 +6873,13 @@
       ` : '';
       return `
         <div style="display:flex;flex-direction:column;gap:8px;">
-          <input type="search" value="${esc(state.guidebookQuery)}" placeholder="가이드·맛집·메뉴 검색 (전체 ${allGuides.length}곳)" class="field-input" style="background:var(--surface);" oninput="onGuidebookSearch(this.value)" />
+          <input type="search" value="${esc(state.guidebookQuery)}" placeholder="가이드/맛집/메뉴 검색 (전체 ${allGuides.length}곳)" class="field-input" style="background:var(--surface);" oninput="onGuidebookSearch(this.value)" />
           ${dayChipsHtml}
           <div class="filter-strip no-scrollbar">
             <button class="filter-chip ${state.guidebookFilter === 'all' ? 'active' : ''}" onclick="setGuidebookFilter('all')">전체 (${total})</button>
             ${audioCnt ? `<button class="filter-chip ${state.guidebookFilter === 'audio' ? 'active' : ''}" onclick="setGuidebookFilter('audio')">🎧 오디오 (${audioCnt})</button>` : ''}
-            <button class="filter-chip ${state.guidebookFilter === 'sight' ? 'active' : ''}" onclick="setGuidebookFilter('sight')">🏛️ 관광·체험</button>
-            <button class="filter-chip ${state.guidebookFilter === 'food' ? 'active' : ''}" onclick="setGuidebookFilter('food')">🍽️ 식사·카페</button>
+            <button class="filter-chip ${state.guidebookFilter === 'sight' ? 'active' : ''}" onclick="setGuidebookFilter('sight')">🏛️ 관광/체험</button>
+            <button class="filter-chip ${state.guidebookFilter === 'food' ? 'active' : ''}" onclick="setGuidebookFilter('food')">🍽️ 식사/카페</button>
             <button class="filter-chip ${state.guidebookFilter === 'etc' ? 'active' : ''}" onclick="setGuidebookFilter('etc')">🛍️ 기타</button>
           </div>
           <div id="guidebook-list-wrap" style="display:flex;flex-direction:column;gap:9px;">
@@ -6803,8 +7002,8 @@
         syncWrap.style.display = 'flex';
         syncChk.checked = true;
         syncLbl.textContent = `일정 탭 숙소 카드(${linked.length}개)에도 함께 반영`;
-        const dayNames = [...new Set(linked.map(x => x.dayLabel))].join(' · ');
-        syncHint.textContent = `${dayNames}의 숙소명·현지어·주소·좌표가 함께 최신화됩니다. (출발/체크아웃 문맥·별도 터미널 주소 보존)`;
+        const dayNames = [...new Set(linked.map(x => x.dayLabel))].join(' / ');
+        syncHint.textContent = `${dayNames}의 숙소명/현지어/주소/좌표가 함께 최신화됩니다. (출발/체크아웃 문맥/별도 터미널 주소 보존)`;
       } else {
         syncWrap.style.display = 'none';
         syncChk.checked = false;
@@ -6885,7 +7084,7 @@
       if (isCloudMode()) setBtnLoading(btn, true, overridesToSave.length > 1 ? `숙소 연동 저장 중 (1/${overridesToSave.length})...` : '저장 중...');
       try {
         await saveOverridesBatch(overridesToSave, isCloudMode() ? btn : null, '숙소 연동 저장 중');
-        showToast(syncedCount ? `🏨 거점 숙소 · 일정 카드 ${syncedCount}곳 반영 완료` : '🏨 거점 숙소가 수정되었습니다');
+        showToast(syncedCount ? `🏨 거점 숙소 - 일정 카드 ${syncedCount}곳 반영 완료` : '🏨 거점 숙소가 수정되었습니다');
         closeModal('tb-hotel');
         render();
       } catch (err) {
@@ -7061,7 +7260,7 @@
     }
     function exportExpensesCsv() {
       const { exchanges, expenses, deposits, members } = loadTripState();
-      if (!expenses.length && !exchanges.length && !deposits.length) { showToast('내보낼 경비·입금·환전 내역이 없습니다'); return; }
+      if (!expenses.length && !exchanges.length && !deposits.length) { showToast('내보낼 경비/입금/환전 내역이 없습니다'); return; }
       const st = calcExpenseSummary();
       const rows = [];
       rows.push(['[여행 경비 요약]', cleanHubTitle(tripData.title)]);
@@ -7166,7 +7365,7 @@
       const list = Array.isArray(days) ? days : allIds;
       if (!allIds.length || list.length >= allIds.length) return '전체';
       if (!list.length) return '미참여';
-      return list.map(id => { const idx = allIds.indexOf(id); return idx >= 0 ? `D${idx + 1}` : id.toUpperCase(); }).join('·');
+      return list.map(id => { const idx = allIds.indexOf(id); return idx >= 0 ? `D${idx + 1}` : id.toUpperCase(); }).join('/');
     }
     function changePeople(delta) { state.people = Math.max(1, Math.min(15, state.people + delta)); render(); }
     function toggleAllExpenseDays(open) { document.querySelectorAll('.exp-day-acc').forEach(el => { el.open = open; }); }
@@ -7186,8 +7385,8 @@
       const itemsHtml = exchanges.length ? [...exchanges].sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(x => `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--surface-sub);border:1px solid var(--border-soft);">
           <div>
-            <div style="font-size:12.5px;font-weight:700;">${formatDateKr(x.date) || esc(x.date)} · ${fmtAmt(x.foreign)} ${esc(x.currency)}</div>
-            <div style="font-size:11px;color:var(--text-muted);">환율 ${(x.krw / x.foreign).toFixed(2)}원${x.memo ? ` · ${esc(x.memo)}` : ''}</div>
+            <div style="font-size:12.5px;font-weight:700;">${formatDateKr(x.date) || esc(x.date)} / ${fmtAmt(x.foreign)} ${esc(x.currency)}</div>
+            <div style="font-size:11px;color:var(--text-muted);">환율 ${(x.krw / x.foreign).toFixed(2)}원${x.memo ? ` / ${esc(x.memo)}` : ''}</div>
           </div>
           <b class="num" style="font-size:13px;">₩${fmtNum(x.krw)}</b>
         </div>
@@ -7356,7 +7555,7 @@
               </div>
               ${firstCur ? `
                 <div class="num" style="font-size:15px;font-weight:800;color:var(--accent);">${fmtAmt(firstCur.cashLeft)} ${esc(firstCur.code)}</div>
-                <div class="num" style="font-size:10.5px;color:var(--text-muted);line-height:1.35;">≈ ₩${fmtNum(firstCur.krwEq)} · ${firstCur.avgRate.toFixed(2)}원</div>
+                <div class="num" style="font-size:10.5px;color:var(--text-muted);line-height:1.35;">≈ ₩${fmtNum(firstCur.krwEq)} / ${firstCur.avgRate.toFixed(2)}원</div>
               ` : `<div style="font-size:12px;color:var(--text-muted);">원화(KRW) 전용</div>`}
             </div>
           </div>
@@ -7427,7 +7626,7 @@
       document.getElementById('cat-detail-head').innerHTML = `
         <span style="width:10px;height:10px;border-radius:50%;flex-shrink:0;background:${color};"></span>
         <strong style="font-size:15px;">${esc(cat)}</strong>
-        <span style="font-size:11.5px;color:var(--text-muted);">${items.length}건 · ${pct}%</span>
+        <span style="font-size:11.5px;color:var(--text-muted);">${items.length}건 / ${pct}%</span>
       `;
       document.getElementById('cat-detail-body').innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:6px;border-bottom:1px solid var(--border-soft);">
@@ -7510,7 +7709,7 @@
             ${st.deposits.length ? [...st.deposits].sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(d => `
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;border-radius:9px;background:var(--surface-sub);border:1px solid var(--border-soft);">
                 <div>
-                  <div style="font-size:12.5px;font-weight:700;">${formatDateKr(d.date) || esc(d.date)} · ${esc(d.member)}</div>
+                  <div style="font-size:12.5px;font-weight:700;">${formatDateKr(d.date) || esc(d.date)} / ${esc(d.member)}</div>
                   ${d.memo ? `<div style="font-size:11px;color:var(--text-muted);">${esc(d.memo)}</div>` : ''}
                 </div>
                 <b class="num" style="font-size:13px;color:var(--accent);">₩${fmtNum(d.amountKrw)}</b>
@@ -7632,7 +7831,7 @@
                 <strong style="font-size:13px;">${esc(m.name)}</strong>
                 <span style="font-size:11px;padding:1px 6px;border-radius:5px;background:var(--pill-bg);color:var(--text-sub);font-weight:600;">${esc(dayRangeLabel(m.days))}</span>
               </div>
-              <div class="num" style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">${parts.join(' · ')}</div>
+              <div class="num" style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">${parts.join(' / ')}</div>
             </div>
             <div style="flex-shrink:0;">${badgeHtml}</div>
           </div>
@@ -7649,7 +7848,7 @@
               <strong style="font-size:13px;color:var(--accent);">👑 ${esc(tStat.name)} (총무)</strong>
               <span style="font-size:11px;padding:1px 6px;border-radius:5px;background:#fff;color:var(--accent);font-weight:600;">${esc(dayRangeLabel(tStat.days))}</span>
             </div>
-            <div class="num" style="font-size:11.5px;color:var(--text-sub);margin-top:3px;">${tParts.join(' · ')}</div>
+            <div class="num" style="font-size:11.5px;color:var(--text-sub);margin-top:3px;">${tParts.join(' / ')}</div>
           </div>
           <div style="text-align:right;flex-shrink:0;">
             <div style="font-size:11px;color:var(--text-sub);font-weight:600;">정산 완료 후</div>
@@ -7695,8 +7894,8 @@
             <strong class="num" style="font-size:18px;font-weight:800;">₩${fmtNum(st.totalKrw)}</strong>
           </div>
           ${st.totalPool > 0
-            ? `<div class="num" style="font-size:11.5px;color:var(--text-sub);">💰 공금 <b>₩${fmtNum(st.totalPool)}</b> · <b style="color:${poolDiff < 0 ? 'var(--danger)' : 'var(--accent)'};">${poolDiff < 0 ? `₩${fmtNum(Math.abs(poolDiff))} 초과` : `₩${fmtNum(poolDiff)} 남음`}</b></div>`
-            : `<div style="font-size:11.5px;color:var(--text-muted);">공금 없음 · 개인 결제 정산</div>`}
+            ? `<div class="num" style="font-size:11.5px;color:var(--text-sub);">💰 공금 <b>₩${fmtNum(st.totalPool)}</b> / <b style="color:${poolDiff < 0 ? 'var(--danger)' : 'var(--accent)'};">${poolDiff < 0 ? `₩${fmtNum(Math.abs(poolDiff))} 초과` : `₩${fmtNum(poolDiff)} 남음`}</b></div>`
+            : `<div style="font-size:11.5px;color:var(--text-muted);">공금 없음 - 개인 결제 정산</div>`}
         </section>
       `;
       const mainHtml = slimTop + buildSettlementCardHtml(st);
@@ -7736,7 +7935,7 @@
       const partStr = state.expParticipants.length >= members.length
         ? `👥 전원 (${members.length}명)`
         : `👥 ${state.expParticipants.join(', ')}`;
-      document.getElementById('exp-default-summary').textContent = `📅 ${dateStr} · ${payerStr} · ${partStr}`;
+      document.getElementById('exp-default-summary').textContent = `📅 ${dateStr} / ${payerStr} / ${partStr}`;
     }
     function onExpDateChange() {
       if (!state.editingExpenseId && !state.expPartsTouched) {
@@ -7983,7 +8182,7 @@
       if (!hasNew && !hasExisting) {
         box.innerHTML = `
           <button type="button" onclick="triggerExpReceiptPick()" style="width:100%;padding:9px 12px;border-radius:11px;border:1px dashed var(--accent-line);background:var(--surface-tint);color:var(--accent);font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">
-            📷 영수증 찍어 즉시 AI 자동 채우기 <span style="font-weight:500;color:var(--text-muted);">(선택 · 수기 입력 가능)</span>
+            📷 영수증 찍어 즉시 AI 자동 채우기 <span style="font-weight:500;color:var(--text-muted);">(선택 - 수기 입력 가능)</span>
           </button>
         `;
         return;
@@ -7991,7 +8190,7 @@
       const thumbSrc = hasNew ? state.expReceiptPreview : getDriveThumbUrl(state.expReceiptFileId, 320);
       const statusText = state.expReceiptAiBusy
         ? '✨ AI가 영수증을 읽는 중...'
-        : (hasNew ? `영수증 첨부됨 (${state.expReceiptSizeKb}KB · 저장 시 업로드)` : '구글 드라이브에 영수증 저장됨');
+        : (hasNew ? `영수증 첨부됨 (${state.expReceiptSizeKb}KB - 저장 시 업로드)` : '구글 드라이브에 영수증 저장됨');
       const aiMsgHtml = state.expReceiptAiMsg ? `
         <div style="margin-top:6px;padding:7px 9px;border-radius:8px;font-size:11.5px;line-height:1.45;font-weight:600;${state.expReceiptAiType === 'ok'
           ? 'background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-line);'
@@ -8099,7 +8298,7 @@
       const item = loadTripState().expenses.find(e => e.id === id);
       if (!item) return;
       const amtTxt = item.currency === 'KRW' ? `₩${fmtNum(item.amount)}` : `${fmtAmt(item.amount)} ${item.currency}`;
-      openConfirm('지출 항목을 삭제할까요?', `<b>${esc(item.title)}</b><br/>${formatDateKr(item.date) || esc(item.date)} · ${amtTxt}`, async () => {
+      openConfirm('지출 항목을 삭제할까요?', `<b>${esc(item.title)}</b><br/>${formatDateKr(item.date) || esc(item.date)} / ${amtTxt}`, async () => {
         if (isCloudMode()) {
           const res = await callGas({ action: 'deleteExpense', tripId: state.slug, token: getAdminToken(), id });
           applyCloudPayload(res.data);
@@ -8113,7 +8312,7 @@
     }
 
     // =========================================================================
-    // ⚙️ 관리자 설정 (환전/환율 | 멤버·공금 | 공통 카테고리)
+    // ⚙️ 관리자 설정 (환전/환율 | 멤버/공금 | 공통 카테고리)
     // =========================================================================
     function openSettingsModal(tab = 'members') {
       if (!state.isAdmin) return;
@@ -8143,9 +8342,9 @@
 
         body.innerHTML = `
           <details class="tg-acc" id="acc-trip-members"${state.membersAccOpen ? ' open' : ''} ontoggle="state.membersAccOpen=this.open">
-            <summary><span>🗓️ 멤버 · 참여 일차 · 총무 (${members.length}명)</span><span style="color:var(--text-muted);font-size:12px;">▾</span></summary>
+            <summary><span>🗓️ 멤버 / 참여 일차 / 총무 (${members.length}명)</span><span style="color:var(--text-muted);font-size:12px;">▾</span></summary>
             <div class="tg-acc-body">
-              <div style="font-size:11px;color:var(--text-muted);">👑 총무를 지정하고 일차 칩으로 중도 귀국·후발 합류를 설정하세요.</div>
+              <div style="font-size:11px;color:var(--text-muted);">👑 총무를 지정하고 일차 칩으로 중도 귀국/후발 합류를 설정하세요.</div>
               <div style="display:flex;gap:6px;">
                 <input id="new-mem-name" type="text" placeholder="멤버 이름 (쉼표 일괄: 동훈,준창,의선)" class="field-input" onkeydown="if(event.key==='Enter') addTripMember()" />
                 <button id="new-mem-btn" class="btn-chip solid" onclick="addTripMember()">+ 추가</button>
@@ -8167,7 +8366,7 @@
                     </div>
                   </div>
                 `;
-              }).join('') : `<div style="font-size:11.5px;color:var(--text-muted);text-align:center;padding:8px;">멤버를 추가하면 정산·공금 입금·코멘트 작성자 칩이 활성화됩니다.</div>`}
+              }).join('') : `<div style="font-size:11.5px;color:var(--text-muted);text-align:center;padding:8px;">멤버를 추가하면 정산/공금 입금/코멘트 작성자 칩이 활성화됩니다.</div>`}
             </div>
           </details>
 
@@ -8187,11 +8386,11 @@
                 </div>
               ` : `<div style="font-size:11.5px;color:var(--text-muted);text-align:center;padding:6px;">위에서 멤버를 먼저 추가해 주세요.</div>`}
               ${ts.deposits.length ? `
-                <div style="font-size:11px;font-weight:700;color:var(--text-muted);padding-top:4px;border-top:1px solid var(--border-soft);">등록된 입금 내역 (${ts.deposits.length}건 · 터치 수정)</div>
+                <div style="font-size:11px;font-weight:700;color:var(--text-muted);padding-top:4px;border-top:1px solid var(--border-soft);">등록된 입금 내역 (${ts.deposits.length}건 - 터치 수정)</div>
                 <div style="display:flex;flex-direction:column;gap:6px;">
                   ${[...ts.deposits].sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(d => `
                     <div class="exp-row editable" style="padding:7px 9px;background:var(--surface-sub);border:1px solid var(--border-soft);" onclick="editDeposit('${esc(d.id)}')">
-                      <div><div style="font-size:12.5px;font-weight:700;">${formatDateKr(d.date) || esc(d.date)} · ${esc(d.member)}</div>${d.memo ? `<div style="font-size:11px;color:var(--text-muted);">${esc(d.memo)}</div>` : ''}</div>
+                      <div><div style="font-size:12.5px;font-weight:700;">${formatDateKr(d.date) || esc(d.date)} / ${esc(d.member)}</div>${d.memo ? `<div style="font-size:11px;color:var(--text-muted);">${esc(d.memo)}</div>` : ''}</div>
                       <div style="display:flex;align-items:center;gap:6px;"><b class="num" style="font-size:12.5px;color:var(--accent);">₩${fmtNum(d.amountKrw)}</b><button class="del-btn" onclick="event.stopPropagation();askDeleteDeposit('${esc(d.id)}')">×</button></div>
                     </div>
                   `).join('')}
@@ -8231,12 +8430,12 @@
             <input id="ex-memo" type="text" value="${editItem ? esc(editItem.memo || '') : ''}" placeholder="메모 (예: 은행 환전, ATM)" class="field-input" />
             <button id="ex-save-btn" class="btn-primary" onclick="saveExchange()">${editItem ? '수정 저장' : '환전 추가'}</button>
           </div>
-          <div style="font-size:11px;font-weight:700;color:var(--text-muted);padding:2px 4px;">등록된 환전 내역 (${ts.exchanges.length}건 · 터치 수정)</div>
+          <div style="font-size:11px;font-weight:700;color:var(--text-muted);padding:2px 4px;">등록된 환전 내역 (${ts.exchanges.length}건 - 터치 수정)</div>
           ${ts.exchanges.map(x => `
             <div class="card exp-row editable" style="padding:10px 12px;" onclick="editExchange('${esc(x.id)}')">
               <div>
-                <div style="font-size:13px;font-weight:700;">${formatDateKr(x.date) || esc(x.date)} · ${fmtAmt(x.foreign)} ${esc(x.currency)}</div>
-                <div class="num" style="font-size:11px;color:var(--text-muted);margin-top:2px;">₩${fmtNum(x.krw)} (환율 ${(x.krw / x.foreign).toFixed(2)}원)${x.memo ? ' · ' + esc(x.memo) : ''}</div>
+                <div style="font-size:13px;font-weight:700;">${formatDateKr(x.date) || esc(x.date)} / ${fmtAmt(x.foreign)} ${esc(x.currency)}</div>
+                <div class="num" style="font-size:11px;color:var(--text-muted);margin-top:2px;">₩${fmtNum(x.krw)} (환율 ${(x.krw / x.foreign).toFixed(2)}원)${x.memo ? ' / ' + esc(x.memo) : ''}</div>
               </div>
               <button class="del-btn" onclick="event.stopPropagation();askDeleteExchange('${esc(x.id)}')">×</button>
             </div>
@@ -8313,7 +8512,7 @@
     function askRemoveTripMember(mIdx) {
       const ts = loadTripState();
       const target = ts.members[mIdx]; if (!target) return;
-      openConfirm('멤버를 삭제할까요?', `<b>${esc(target.name)}</b> 멤버를 삭제합니다. (기존 지출·입금 내역 유지)`, async () => {
+      openConfirm('멤버를 삭제할까요?', `<b>${esc(target.name)}</b> 멤버를 삭제합니다. (기존 지출/입금 내역 유지)`, async () => {
         const nextM = ts.members.filter((_, i) => i !== mIdx);
         const nextT = ts.treasurer === target.name ? (nextM[0]?.name || '') : ts.treasurer;
         state.depMembers = state.depMembers.filter(x => x !== target.name);
@@ -8381,7 +8580,7 @@
     }
     function askDeleteDeposit(id) {
       const d = loadTripState().deposits.find(x => x.id === id); if (!d) return;
-      openConfirm('공금 입금 내역을 삭제할까요?', `<b>${formatDateKr(d.date) || esc(d.date)} · ${esc(d.member)}</b><br/>₩${fmtNum(d.amountKrw)}`, async () => {
+      openConfirm('공금 입금 내역을 삭제할까요?', `<b>${formatDateKr(d.date) || esc(d.date)} / ${esc(d.member)}</b><br/>₩${fmtNum(d.amountKrw)}`, async () => {
         if (isCloudMode()) {
           const res = await callGas({ action: 'deleteDeposit', tripId: state.slug, token: getAdminToken(), id });
           applyCloudPayload(res.data); state.syncStatus = 'synced';
@@ -8407,7 +8606,7 @@
         try {
           const res = await callGas({ action: 'saveExchange', tripId: state.slug, token: getAdminToken(), exchange: exObj });
           applyCloudPayload(res.data); state.syncStatus = 'synced'; state.editingExchangeId = null;
-          showToast('환전 반영 · 총평균환율 갱신'); renderSettingsBody(); render();
+          showToast('환전 반영 - 총평균환율 갱신'); renderSettingsBody(); render();
         } catch (err) { showToast(err.message || '환전 저장 실패'); }
         finally { state.isBusy = false; setBtnLoading(btn, false); }
         return;
@@ -8416,11 +8615,11 @@
       if (isEdit) { const i = exchanges.findIndex(x => x.id === state.editingExchangeId); if (i >= 0) exchanges[i] = { ...exchanges[i], ...exObj }; }
       else exchanges.push(exObj);
       saveTripField('exchanges', exchanges); state.editingExchangeId = null;
-      showToast('환전 반영 · 총평균환율 갱신'); renderSettingsBody(); render();
+      showToast('환전 반영 - 총평균환율 갱신'); renderSettingsBody(); render();
     }
     function askDeleteExchange(id) {
       const x = loadTripState().exchanges.find(i => i.id === id); if (!x) return;
-      openConfirm('환전 내역을 삭제할까요?', `<b>${formatDateKr(x.date) || esc(x.date)} · ${fmtAmt(x.foreign)} ${esc(x.currency)}</b><br/>₩${fmtNum(x.krw)}`, async () => {
+      openConfirm('환전 내역을 삭제할까요?', `<b>${formatDateKr(x.date) || esc(x.date)} / ${fmtAmt(x.foreign)} ${esc(x.currency)}</b><br/>₩${fmtNum(x.krw)}`, async () => {
         if (isCloudMode()) {
           const res = await callGas({ action: 'deleteExchange', tripId: state.slug, token: getAdminToken(), id });
           applyCloudPayload(res.data); state.syncStatus = 'synced';
@@ -8506,7 +8705,7 @@
         <div style="display:flex;flex-direction:column;gap:10px;">
           <div style="padding-bottom:10px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
             <div style="min-width:0;">
-              <div style="font-size:11px;font-weight:800;color:var(--accent);">${hasAud ? `🎧 오디오 가이드 · ${am.count}스텝 (${fmtAudioTime(am.totalSec)})` : '📖 가이드'}</div>
+              <div style="font-size:11px;font-weight:800;color:var(--accent);">${hasAud ? `🎧 오디오 가이드 - ${am.count}스텝 (${fmtAudioTime(am.totalSec)})` : '📖 가이드'}</div>
               <div style="font-size:16px;font-weight:800;margin-top:2px;">${esc(spot.name)}</div>
               ${spot.localName ? `<div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${esc(spot.localName)}</div>` : ''}
               ${spot.guide.subtitle ? `<div style="font-size:12.5px;font-weight:700;color:var(--accent);margin-top:4px;line-height:1.4;">${esc(spot.guide.subtitle)}</div>` : ''}
@@ -8579,7 +8778,7 @@
     }
 
     // =========================================================================
-    // 탭 · 헤더 · 스와이프 · 초기화
+    // 탭 / 헤더 / 스와이프 / 초기화
     // =========================================================================
     function setTab(tab) {
       state.tab = tab;
@@ -8636,7 +8835,7 @@
       if (state.tab === 'tripbook') {
         const isWide = window.innerWidth >= 640;
         const logBtn = document.getElementById('btn-tb-log');
-        logBtn.textContent = isWide ? '🏨 숙소·교통 · 체크·팁' : '🏨 숙소·교통';
+        logBtn.textContent = isWide ? '🏨 숙소/교통 - 체크/팁' : '🏨 숙소/교통';
         logBtn.classList.toggle('active', isWide ? state.tripbookSub !== 'guides' : state.tripbookSub === 'logistics');
         document.getElementById('btn-tb-guide').classList.toggle('active', state.tripbookSub === 'guides');
         document.getElementById('btn-tb-tip').classList.toggle('active', state.tripbookSub === 'tips');
@@ -8656,7 +8855,7 @@
       syncBottomClearance();
     }
 
-    // 창 크기 전환(폴드7 접기/펼치기) 시 지도·패널 자동 동기화 + 모바일 가이드 모달 자동 전환
+    // 창 크기 전환(폴드7 접기/펼치기) 시 지도/패널 자동 동기화 + 모바일 가이드 모달 자동 전환
     let lastIsWide = window.innerWidth >= 640;
     window.addEventListener('resize', () => {
       const nowWide = window.innerWidth >= 640;
