@@ -233,7 +233,7 @@
           "address": "台北市萬華區康定路173巷",
           "lat": 25.036838,
           "lng": 121.502165,
-          "transit": "시먼 홍러우에서 도보 12분 (또는 4인 택시 4분)",
+          "transit": "도보 15분 1km, (또는 4인 택시 5분)",
           "note": "실내 전시실 18:00 마감이라 용산사보다 선방문 · 입장 무료 · 매주 월요일 전면 휴관",
           "mapUrl": "https://maps.app.goo.gl/j6L6SJ6eBmosxhp59",
           "guide": {
@@ -382,7 +382,7 @@
           "lat": 25.035402,
           "lng": 121.500698,
           "transit": "용산사에서 도보 3분 (용산사역 1번 출구 인근)",
-          "note": "15~20분 컷 · 시내 위스키·카발란 시세 확인 & DAY 4 증류소 가격 비교 기준",
+          "note": "인근 풍격양주 보다 더 좋은 평가",
           "mapUrl": "https://maps.app.goo.gl/rfGhjeFmLR78saX69",
           "guide": {
             "subtitle": "완화구 대표 위스키 리커샵 · 15분 시세 체크",
@@ -409,7 +409,7 @@
           "address": "台北市萬華區桂林路1號",
           "lat": 25.037892,
           "lng": 121.505859,
-          "note": "완화 리커샵→진천미 길목 · 생수·간식·카발란·18일 생맥주·기념품 · 2,000 TWD↑ 여권 택스리펀",
+          "note": "2,000 TWD↑택스리펀 가능, 생수, 간식, 카발란, 18일 생맥주, 기념품",
           "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%AE%B6%E6%A8%82%E7%A6%8F+%E6%A1%82%E6%9E%97%E5%BA%97+Taipei",
           "guide": {
             "subtitle": "까르푸 필수 기념품 & 택스리펀 · 반입 주의",
@@ -423,8 +423,33 @@
           }
         },
         {
-          "id": "jinchenmei",
+          "id": "jiavin-ximen",
           "time": "18:30",
+          "category": "쇼핑",
+          "icon": "🍪",
+          "display": "slim",
+          "slimLabel": "🍪 선택 · 누가크래커",
+          "name": "佳賓餅家 - 西門町店 (가빈명가 시먼딩점)",
+          "localName": "佳賓餅家 - 西門町店",
+          "address": "台北市萬華區西寧南路76之3號",
+          "lat": 25.043016,
+          "lng": 121.505886,
+          "note": "12:00~19:30 (마감 주의)",
+          "mapUrl": "https://maps.app.goo.gl/4Q5swDVuziDchs2bA",
+          "guide": {
+            "subtitle": "",
+            "sections": [
+              {
+                "title": "인기상품, 주의사항",
+                "open": true,
+                "body": "추천 : 커피 누가 크래커 >  크랜베리 누가 크래커\n펑리수는 평타\n3box 이상 구매시 할인 적용"
+              }
+            ]
+          }
+        },
+        {
+          "id": "jinchenmei",
+          "time": "19:00",
           "category": "식사",
           "icon": "🍽️",
           "name": "진천미 1점 (저녁 메인)",
@@ -452,21 +477,6 @@
           }
         },
         {
-          "id": "jiavin-ximen",
-          "time": "19:45",
-          "category": "쇼핑",
-          "icon": "🍪",
-          "display": "slim",
-          "slimLabel": "🍪 선택 · 누가크래커",
-          "name": "佳賓餅家 - 西門町店 (가빈명가 시먼딩점)",
-          "localName": "佳賓餅家 - 西門町店",
-          "address": "台北市萬華區西寧南路76之3號",
-          "lat": 25.043016,
-          "lng": 121.505886,
-          "note": "12:00~19:30 (마감 주의) · 커피 누가크래커 > 크랜베리 강추 · 3박스 이상 구매 시 할인",
-          "mapUrl": "https://maps.app.goo.gl/4Q5swDVuziDchs2bA"
-        },
-        {
           "id": "donki-ximen",
           "time": "20:00",
           "category": "쇼핑",
@@ -478,7 +488,7 @@
           "address": "台北市萬華區西寧南路123號1-3樓",
           "lat": 25.044465,
           "lng": 121.50663,
-          "note": "24시간 영업 · 3F(과자·뷰티·잡화)→2F(초밥·야식·주류)→1F(계산·즉석먹거리) 일방통행 · 심야 방문 쾌적 · 여권 택스리펀",
+          "note": "24H, 텍스리펀, 3F(과자·뷰티·잡화)→2F(초밥·야식·주류)→1F(계산·즉석먹거리) 일방통행",
           "mapUrl": "https://maps.app.goo.gl/Np1hoUSVNB7ijvf78",
           "guide": {
             "subtitle": "시먼딩 24시간 일본 잡화·야식 마켓 · 층별 동선 팁",
