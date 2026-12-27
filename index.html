@@ -472,7 +472,7 @@
     }
 
     /* 구역/거리 오디오 도슨트 전용 배너 */
-    .area-docent-banner {
+    .area-docent-banner, .slim-banner {
       display: grid;
       grid-template-columns: 38px 16px minmax(0, 1fr);
       gap: 0 5px;
@@ -488,6 +488,57 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+    }
+    /* 슬림배너 (짧은 들름 · 선택 쇼핑 · 스킵 가능 스팟) */
+    .slim-banner-card {
+      min-width: 0;
+      background: #FAF7F0;
+      border: 1px dashed #D1C2A8;
+      border-radius: 13px;
+      padding: 8px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+    .slim-banner-card.has-pin { cursor: pointer; }
+    .slim-banner-card.focused {
+      background: #F7F1E3;
+      border-style: solid;
+      border-color: #B98234;
+      box-shadow: 0 0 0 1px rgba(185, 130, 52, 0.35), var(--shadow-xs);
+    }
+    .slim-banner-info { min-width: 0; flex: 1; }
+    .slim-banner-label {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--warm-text);
+      line-height: 1.25;
+    }
+    .slim-banner-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text);
+      margin-top: 1px;
+      line-height: 1.3;
+      word-break: keep-all;
+    }
+    .slim-banner-note {
+      font-size: 11px;
+      color: var(--text-sub);
+      margin-top: 2px;
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .slim-banner-acts {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
     }
 
     /* 스팟 카드 (v2 정제판) */
@@ -621,7 +672,7 @@
     }
     @media (max-width: 639px) {
       .tl-list { margin-left: -10px; }
-      .tl-row, .tl-edge, .area-docent-banner {
+      .tl-row, .tl-edge, .area-docent-banner, .slim-banner {
         grid-template-columns: 33px 14px minmax(0, 1fr);
         gap: 0 4px;
       }
@@ -733,6 +784,40 @@
       background: var(--warm-bg);
       border-color: #B4782B;
       color: var(--warm-text);
+    }
+    .map-pin.slim {
+      width: 17px;
+      height: 17px;
+      background: #FDF8EF;
+      border: 2px solid #B98234;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+      font-size: 0;
+    }
+    .map-pin.slim::after {
+      content: '';
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #B98234;
+    }
+    .map-pin.slim.active {
+      background: #B98234;
+      border-color: #fff;
+      transform: scale(1.25);
+      box-shadow: 0 0 0 4px rgba(185, 130, 52, 0.28);
+    }
+    .map-pin.slim.active::after { background: #fff; }
+    .maplibregl-popup-content {
+      border-radius: 12px !important;
+      padding: 9px 11px !important;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.16) !important;
+      border: 1px solid var(--border) !important;
+      font-family: inherit !important;
+    }
+    .maplibregl-popup-close-button {
+      font-size: 15px !important;
+      color: var(--text-muted) !important;
+      padding: 2px 6px !important;
     }
     .map-jump-strip {
       display: flex;
@@ -1865,6 +1950,15 @@
           <label class="field-label">메모 / 팁 (선택)</label>
           <input id="spot-note" type="text" placeholder="예: 예약 필수, 우천 시 대체 일정" class="field-input" />
         </div>
+        <div id="spot-slim-wrap" style="padding:9px 11px;border-radius:10px;background:#FAF7F0;border:1px dashed #D1C2A8;display:flex;flex-direction:column;gap:7px;">
+          <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:12px;font-weight:700;color:var(--warm-text);line-height:1.4;">
+            <input id="spot-slim" type="checkbox" onchange="updateSpotSlimBox()" style="margin-top:2px;accent-color:#B98234;" />
+            <span>⚡ 슬림배너로 표시 (짧은 들름 · 선택 쇼핑 · 번호 제외)</span>
+          </label>
+          <div id="spot-slim-label-row" style="display:none;padding-left:22px;">
+            <input id="spot-slim-label" type="text" placeholder="상단 라벨 (예: ⚡ 짧은 들름, 🛍️ 선택 · 기념품 — 비우면 자동)" class="field-input" style="font-size:12px;padding:7px 9px;" />
+          </div>
+        </div>
         <div id="spot-hotel-sync-wrap" style="display:none;padding:9px 11px;border-radius:10px;background:var(--accent-soft);border:1px solid var(--accent-line);flex-direction:column;gap:6px;">
           <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:12px;font-weight:700;color:var(--accent);line-height:1.4;">
             <input id="spot-sync-tb-hotel" type="checkbox" checked onchange="updateSpotHotelSyncSub()" style="margin-top:2px;accent-color:var(--accent);" />
@@ -2047,6 +2141,8 @@
     let mapInstance = null;
     let mapMarkers = {};
     let mapPlanBMarkers = [];
+    let mapSlimMarkers = [];
+    let activeMapPopup = null;
     let mountedMapDayId = null;
     let mountedMapContainerId = null;
     let mapDayBounds = null;
@@ -2766,6 +2862,8 @@
               mapUrl: p.mapUrl ?? orig.mapUrl,
               lat: (typeof p.lat === 'number' && isFinite(p.lat)) ? p.lat : orig.lat,
               lng: (typeof p.lng === 'number' && isFinite(p.lng)) ? p.lng : orig.lng,
+              display: p.display !== undefined ? p.display : orig.display,
+              slimLabel: p.slimLabel !== undefined ? p.slimLabel : orig.slimLabel,
               guide: p.guide !== undefined ? p.guide : orig.guide,
               _isCustom: false,
               _edited: !isOverrideMergedInRaw(ov),
@@ -2799,6 +2897,8 @@
           mapUrl: p.mapUrl || '',
           lat: (typeof p.lat === 'number' && isFinite(p.lat)) ? p.lat : undefined,
           lng: (typeof p.lng === 'number' && isFinite(p.lng)) ? p.lng : undefined,
+          display: p.display || '',
+          slimLabel: p.slimLabel || '',
           guide: p.guide || null,
           replacedSpotId: p.replacedSpotId || '',
           replacedPlanBIdx: p.replacedPlanBIdx ?? null,
@@ -2929,8 +3029,23 @@
     function isAreaDocentSpot(s) {
       return Boolean(s && (s.scope === 'area' || s.guide?.scope === 'area'));
     }
+    function isSlimBannerSpot(s) {
+      return Boolean(s && !isAreaDocentSpot(s) && (s.display === 'slim' || s.slim === true));
+    }
+    function isNumberedSpot(s) {
+      return Boolean(s && !isAreaDocentSpot(s) && !isSlimBannerSpot(s));
+    }
+    function getSlimBannerLabel(s) {
+      if (s?.slimLabel) return s.slimLabel;
+      const cat = String(s?.category || '').trim();
+      if (cat === '쇼핑') return '🛍️ 선택 · 쇼핑';
+      if (cat === '간식' || cat === '카페') return '⚡ 짧은 들름';
+      if (cat === '이동') return '🎒 경유 · 안내';
+      if (cat === '식사') return '🍽️ 선택 · 들름';
+      return '⚡ 짧은 들름';
+    }
     function isHotelAnchorSpot(s, idx) {
-      if (!s || isAreaDocentSpot(s) || s.guide) return false;
+      if (!s || isAreaDocentSpot(s) || isSlimBannerSpot(s) || s.guide) return false;
       return s.category === '숙소' || (idx === 0 && /체크인|숙소|호텔/i.test(s.name || ''));
     }
     function getCurrencyStats(code) {
@@ -5126,13 +5241,24 @@
       state.selectedMapSpotId = spotId;
       if (window.innerWidth >= 640 && state.tab === 'schedule' && state.rightPaneMode === 'map' && mapInstance) {
         const day = tripData?.days.find(d => d.id === state.dayId);
-        const numbered = (day?.spots || []).filter(s => !isAreaDocentSpot(s));
+        const numbered = (day?.spots || []).filter(s => isNumberedSpot(s));
         const idx = numbered.findIndex(s => s.id === spotId);
         if (idx >= 0) updateMapSelection(day, spotId, idx, { panTo: true });
       }
       document.querySelectorAll('[data-spot-card]').forEach(el => {
         el.classList.toggle('focused', el.getAttribute('data-spot-card') === spotId);
       });
+    }
+    function onSlimBannerTap(spotId) {
+      const day = tripData?.days.find(d => d.id === state.dayId);
+      const spot = day?.spots.find(s => s.id === spotId);
+      if (!spot) return;
+      document.querySelectorAll('[data-spot-card]').forEach(el => {
+        el.classList.toggle('focused', el.getAttribute('data-spot-card') === spotId);
+      });
+      if (window.innerWidth >= 640 && state.tab === 'schedule' && state.rightPaneMode === 'map' && mapInstance && typeof spot.lat === 'number' && typeof spot.lng === 'number') {
+        openSlimPinPopup(spot, { panTo: true });
+      }
     }
 
     function buildDayTimelineHtml(day) {
@@ -5188,6 +5314,36 @@
                   <div style="font-size:13px;font-weight:800;margin-top:1px;">${esc(s.name)}</div>
                 </div>
                 <button class="btn-chip solid xs" style="padding:6px 10px;" onclick="openGuide('${esc(s.id)}')">${am.count ? '▶ 듣기' : '📖 보기'}</button>
+              </div>
+            </div>
+          `);
+          return;
+        }
+
+        // 1-b) 슬림배너 (짧은 들름 · 선택 쇼핑 · 스킵 가능 장소 — 번호 핀 미차지, 좌표 있으면 지도 보조 핀)
+        if (isSlimBannerSpot(s)) {
+          const hasPin = typeof s.lat === 'number' && typeof s.lng === 'number';
+          const mapHref = (s.mapUrl || hasPin) ? resolveSpotMapUrl(s) : '';
+          const hasGuide = Boolean(s.guide);
+          const labelTxt = getSlimBannerLabel(s);
+          rowsHtml.push(`
+            <div class="slim-banner">
+              <div></div>
+              <div class="tl-edge-rail"></div>
+              <div class="slim-banner-card ${hasPin ? 'has-pin' : ''}" data-spot-card="${esc(s.id)}" onclick="onSlimBannerTap('${esc(s.id)}')">
+                <div class="slim-banner-info">
+                  <div class="slim-banner-label">${esc(labelTxt)}</div>
+                  <div class="slim-banner-name">${esc(s.name)}</div>
+                  ${s.note ? `<div class="slim-banner-note">${esc(s.note)}</div>` : ''}
+                </div>
+                <div class="slim-banner-acts" onclick="event.stopPropagation()">
+                  ${mapHref ? `<a class="btn-chip xs" style="padding:5px 8px;" href="${esc(mapHref)}" target="_blank" rel="noopener" title="구글지도 열기">🗺️${hasGuide ? '' : ' 지도'}</a>` : ''}
+                  ${hasGuide ? `<button class="btn-chip warm xs" style="padding:5px 9px;" onclick="openGuide('${esc(s.id)}')">${hasSpotAudio(s) ? '🎧' : '📖 보기'}</button>` : ''}
+                  ${canEdit ? `
+                    <button class="btn-chip xs" onclick="openSpotModal('${esc(s.id)}')" title="일정 수정">✏️</button>
+                    <button class="del-btn" style="width:22px;height:22px;font-size:12px;" onclick="askDeleteSpot('${esc(s.id)}')" title="일정 삭제">×</button>
+                  ` : ''}
+                </div>
               </div>
             </div>
           `);
@@ -5415,7 +5571,7 @@
       }
 
       // 모바일 지도 같이보기 (상단 41% 지도 + 번호 점프 칩 + 가로 스와이프 카드 스트립)
-      const numberedSpots = day.spots.filter(s => !isAreaDocentSpot(s));
+      const numberedSpots = day.spots.filter(s => isNumberedSpot(s));
       if (!numberedSpots.length) {
         destroyMap();
         pane.innerHTML = `<div class="card" style="text-align:center;padding:24px 16px;color:var(--text-muted);font-size:12px;">이 일차에 지도로 표시할 일정이 없습니다.</div>`;
@@ -5532,8 +5688,72 @@
       });
     }
 
+    function clearSlimMapPins() {
+      mapSlimMarkers.forEach(item => item.marker.remove());
+      mapSlimMarkers = [];
+      if (activeMapPopup) { activeMapPopup.remove(); activeMapPopup = null; }
+    }
+    function openSlimPinPopup(spot, { panTo = false } = {}) {
+      if (!mapInstance || !spot || typeof spot.lat !== 'number' || typeof spot.lng !== 'number') return;
+      if (activeMapPopup) { activeMapPopup.remove(); activeMapPopup = null; }
+      mapSlimMarkers.forEach(item => {
+        const isAct = item.id === spot.id;
+        item.el.classList.toggle('active', isAct);
+        item.marker.getElement().style.zIndex = isAct ? '12' : '3';
+      });
+      const labelTxt = getSlimBannerLabel(spot);
+      const mapHref = resolveSpotMapUrl(spot);
+      const html = `
+        <div style="min-width:165px;max-width:225px;display:flex;flex-direction:column;gap:4px;">
+          <div style="font-size:10px;font-weight:800;color:var(--warm-text);">${esc(labelTxt)}</div>
+          <div style="font-size:13px;font-weight:800;color:var(--text);line-height:1.3;">${esc(spot.name)}</div>
+          ${spot.note ? `<div style="font-size:11px;color:var(--text-sub);line-height:1.35;">${esc(spot.note)}</div>` : ''}
+          <div style="display:flex;gap:5px;margin-top:3px;">
+            ${mapHref ? `<a class="btn-chip xs" href="${esc(mapHref)}" target="_blank" rel="noopener" style="padding:4px 8px;">🗺️ 지도</a>` : ''}
+            ${spot.guide ? `<button class="btn-chip warm xs" style="padding:4px 8px;" onclick="openGuide('${esc(spot.id)}')">📖 가이드</button>` : ''}
+          </div>
+        </div>
+      `;
+      activeMapPopup = new maplibregl.Popup({ offset: 12, maxWidth: '250px' })
+        .setLngLat([spot.lng, spot.lat])
+        .setHTML(html)
+        .addTo(mapInstance);
+      activeMapPopup.on('close', () => {
+        mapSlimMarkers.forEach(item => {
+          item.el.classList.remove('active');
+          item.marker.getElement().style.zIndex = '3';
+        });
+      });
+      if (panTo) mapInstance.easeTo({ center: [spot.lng, spot.lat], duration: 320 });
+    }
+    function renderSlimMapPins(day, bounds = null) {
+      clearSlimMapPins();
+      if (!mapInstance) return;
+      const slimSpots = (day?.spots || []).filter(s => isSlimBannerSpot(s) && typeof s.lat === 'number' && typeof s.lng === 'number');
+      slimSpots.forEach(s => {
+        const coord = [s.lng, s.lat];
+        if (bounds) bounds.extend(coord);
+        const el = document.createElement('div');
+        el.className = 'map-pin slim';
+        el.title = `${getSlimBannerLabel(s)} · ${s.name}`;
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          openSlimPinPopup(s, { panTo: false });
+          const cardEl = document.querySelector(`[data-spot-card="${CSS.escape(s.id)}"]`);
+          if (cardEl) {
+            document.querySelectorAll('[data-spot-card]').forEach(x => x.classList.toggle('focused', x === cardEl));
+            cardEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        });
+        const marker = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(coord).addTo(mapInstance);
+        marker.getElement().style.zIndex = '3';
+        mapSlimMarkers.push({ id: s.id, marker, el });
+      });
+    }
+
     function destroyMap() {
       clearPlanBMapPins();
+      clearSlimMapPins();
       if (mapInstance) { mapInstance.remove(); mapInstance = null; }
       mapMarkers = {};
       mountedMapDayId = null;
@@ -5544,7 +5764,8 @@
       if (mapInstance && mapDayBounds) mapInstance.fitBounds(mapDayBounds, { padding: 44, maxZoom: 15, duration: 380 });
     }
     function updateMapSelection(day, activeId, activeIdx, { panTo = false } = {}) {
-      const numbered = (day?.spots || []).filter(s => !isAreaDocentSpot(s));
+      const numbered = (day?.spots || []).filter(s => isNumberedSpot(s));
+      if (activeMapPopup) { activeMapPopup.remove(); activeMapPopup = null; }
       numbered.forEach((s, i) => {
         const entry = mapMarkers[s.id];
         if (!entry) return;
@@ -5597,7 +5818,7 @@
       const container = document.getElementById(containerId);
       if (!container) return;
 
-      const numbered = (day?.spots || []).filter(s => !isAreaDocentSpot(s));
+      const numbered = (day?.spots || []).filter(s => isNumberedSpot(s));
       const validSpots = numbered.filter(s => typeof s.lat === 'number' && typeof s.lng === 'number');
       const firstCoord = validSpots.length ? [validSpots[0].lng, validSpots[0].lat] : [121.517, 25.047];
 
@@ -5639,7 +5860,8 @@
         mapMarkers[s.id] = { marker, el: pinEl };
       });
 
-      if (coords.length > 0) {
+      renderSlimMapPins(day, bounds);
+      if (!bounds.isEmpty()) {
         mapDayBounds = bounds;
         mapInstance.fitBounds(bounds, { padding: 44, maxZoom: 15, duration: 0 });
       }
@@ -5786,6 +6008,8 @@
         document.getElementById('spot-addr').value = spot.address || '';
         document.getElementById('spot-note').value = spot.note || '';
         document.getElementById('spot-mapurl').value = spot.mapUrl || '';
+        document.getElementById('spot-slim').checked = isSlimBannerSpot(spot);
+        document.getElementById('spot-slim-label').value = spot.slimLabel || '';
         state.spotLat = (typeof spot.lat === 'number' && isFinite(spot.lat)) ? spot.lat : null;
         state.spotLng = (typeof spot.lng === 'number' && isFinite(spot.lng)) ? spot.lng : null;
       } else {
@@ -5801,11 +6025,21 @@
         document.getElementById('spot-addr').value = '';
         document.getElementById('spot-note').value = '';
         document.getElementById('spot-mapurl').value = '';
+        document.getElementById('spot-slim').checked = false;
+        document.getElementById('spot-slim-label').value = '';
         state.spotLat = null;
         state.spotLng = null;
       }
       openModal('spot');
       updateSpotHotelSyncBox();
+      updateSpotSlimBox();
+    }
+
+    function updateSpotSlimBox() {
+      const chk = document.getElementById('spot-slim');
+      const row = document.getElementById('spot-slim-label-row');
+      if (!chk || !row) return;
+      row.style.display = chk.checked ? '' : 'none';
     }
 
     function updateSpotHotelSyncBox() {
@@ -6031,6 +6265,8 @@
       const note = document.getElementById('spot-note').value.trim();
       const rawMapUrl = document.getElementById('spot-mapurl').value.trim();
       const mapUrl = extractFirstHttpUrl(rawMapUrl) || rawMapUrl;
+      const isSlim = Boolean(document.getElementById('spot-slim')?.checked);
+      const slimLabel = isSlim ? (document.getElementById('spot-slim-label')?.value.trim() || '') : '';
       if (!name) { showToast('장소명을 입력해 주세요'); return; }
 
       const existing = state.editingSpotId ? findSpotWithDay(state.editingSpotId)?.spot : null;
@@ -6039,7 +6275,7 @@
       const spotId = isEdit ? existing.id : ('custom-' + Date.now());
       const icon = (isEdit && existing.category === category && existing.icon) ? existing.icon : (SPOT_CAT_ICONS[category] || '📍');
       const prevOv = isEdit ? loadScheduleOverrides().find(x => x.spotId === spotId) : null;
-      const payload = { time, category, icon, name, localName, address, transit, note, mapUrl };
+      const payload = { time, category, icon, name, localName, address, transit, note, mapUrl, display: isSlim ? 'slim' : '', slimLabel };
       if (typeof state.spotLat === 'number' && typeof state.spotLng === 'number' && isFinite(state.spotLat) && isFinite(state.spotLng)) {
         payload.lat = state.spotLat; payload.lng = state.spotLng;
       }
@@ -8150,7 +8386,7 @@
       if (state.tab === 'schedule') {
         const day = tripData.days.find(d => d.id === state.dayId) || tripData.days[0];
         if (state.rightPaneMode === 'map') {
-          const numbered = (day?.spots || []).filter(s => !isAreaDocentSpot(s));
+          const numbered = (day?.spots || []).filter(s => isNumberedSpot(s));
           const activeSpot = numbered.find(s => s.id === state.selectedMapSpotId) || numbered[0] || null;
           const activeIdx = activeSpot ? numbered.findIndex(s => s.id === activeSpot.id) : -1;
           if (activeSpot) state.selectedMapSpotId = activeSpot.id;
@@ -8215,7 +8451,7 @@
     function setDay(dayId) {
       state.dayId = dayId;
       const day = tripData.days.find(d => d.id === dayId);
-      const firstSpot = (day?.spots || []).find(s => !isAreaDocentSpot(s));
+      const firstSpot = (day?.spots || []).find(s => isNumberedSpot(s));
       state.selectedMapSpotId = firstSpot?.id || null;
       state.selectedGuideId = day?.spots.find(s => s.guide)?.id || null;
       destroyMap();
@@ -8227,7 +8463,7 @@
       state.scheduleView = state.scheduleView === 'map' ? 'list' : 'map';
       if (state.scheduleView === 'map') {
         const day = tripData.days.find(d => d.id === state.dayId);
-        const first = (day?.spots || []).find(s => !isAreaDocentSpot(s));
+        const first = (day?.spots || []).find(s => isNumberedSpot(s));
         if (first && !state.selectedMapSpotId) state.selectedMapSpotId = first.id;
       }
       render();
@@ -8410,7 +8646,7 @@
         const todayDay = tripData.days.find(d => d.date === today && d.spots.length > 0);
         state.dayId = todayDay?.id || tripData.days[0]?.id || null;
         const curDay = tripData.days.find(d => d.id === state.dayId);
-        state.selectedMapSpotId = (curDay?.spots || []).find(s => !isAreaDocentSpot(s))?.id || null;
+        state.selectedMapSpotId = (curDay?.spots || []).find(s => isNumberedSpot(s))?.id || null;
         state.selectedGuideId = (curDay?.spots || []).find(s => s.guide)?.id || allSpots().find(s => s.guide)?.id || null;
         state.people = tripData.defaultPeople || 2;
         state.expCurrency = tripData.currencies[0]?.code || 'KRW';
