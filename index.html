@@ -963,6 +963,25 @@
       border-color: var(--accent);
       color: #fff;
     }
+    .map-jump-chip.slim {
+      background: var(--warm-bg);
+      border-color: var(--warm-border);
+      color: var(--warm-text);
+    }
+    .map-jump-chip.slim.active {
+      background: #B98234;
+      border-color: #B98234;
+      color: #fff;
+    }
+    .spot-card.slim-map-card {
+      background: #FDFBF7;
+      border: 1px dashed var(--warm-border);
+    }
+    .spot-card.slim-map-card.focused {
+      border-style: solid;
+      border-color: #B98234;
+      box-shadow: 0 0 0 2px rgba(185, 130, 52, 0.16);
+    }
     .map-carousel {
       display: flex;
       gap: 10px;
@@ -5420,12 +5439,17 @@
         return `<button class="act-btn act-guide" onclick="event.stopPropagation();openGuide('${esc(s.id)}')">📖 가이드</button>`;
       })() : '';
 
+      const isSlim = isSlimBannerSpot(s);
+      const slimPillHtml = isSlim
+        ? `<span style="font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;background:var(--warm-bg);color:var(--warm-text);border:1px solid var(--warm-border);">${esc(getSlimBannerLabel(s))}</span>`
+        : `<span class="tl-node" style="box-shadow:none;">${num}</span>`;
+
       return `
-        <article class="spot-card ${focused ? 'focused' : ''}" data-spot-card="${esc(s.id)}" onclick="onTimelineSpotTap('${esc(s.id)}')">
+        <article class="spot-card ${isSlim ? 'slim-map-card ' : ''}${focused ? 'focused' : ''}" data-spot-card="${esc(s.id)}" onclick="onTimelineSpotTap('${esc(s.id)}')">
           <div class="spot-head">
             <div class="spot-meta-left">
-              ${showTimeBadge ? `<span class="tl-node" style="box-shadow:none;">${num}</span><span class="btn-chip xs num" style="cursor:default;">${esc(s.time || '')}</span>` : ''}
-              ${catText ? `<span class="cat-badge" style="background:${catStyle.bg};color:${catStyle.fg};">${esc(catText)}</span>` : ''}
+              ${showTimeBadge ? `${slimPillHtml}${s.time ? `<span class="btn-chip xs num" style="cursor:default;">${esc(s.time)}</span>` : ''}` : ''}
+              ${(!isSlim && catText) ? `<span class="cat-badge" style="background:${catStyle.bg};color:${catStyle.fg};">${esc(catText)}</span>` : ''}
               ${s._isCustom ? `<span style="font-size:10px;font-weight:700;padding:1px 5px;border-radius:5px;background:var(--accent-soft);color:var(--accent);">추가</span>` : ''}
             </div>
             <div class="spot-quick-right" onclick="event.stopPropagation()">
@@ -5863,27 +5887,45 @@
         return;
       }
 
-      // 모바일 지도 같이보기 (상단 41% 지도 + 번호 점프 칩 + 가로 스와이프 카드 스트립)
-      const numberedSpots = day.spots.filter(s => isNumberedSpot(s));
-      if (!numberedSpots.length) {
+      // 모바일 지도 같이보기 (상단 41% 지도 + 점프 칩 + 가로 스와이프 카드 스트립 — 정식 스팟 + 슬림배너 시간순 통합)
+      let flowSeq = 0;
+      const flowSpots = (day.spots || [])
+        .filter(s => !isAreaDocentSpot(s))
+        .map(s => {
+          const isSlim = isSlimBannerSpot(s);
+          const num = isSlim ? null : (++flowSeq);
+          return { spot: s, isSlim, num };
+        });
+      if (!flowSpots.length) {
         destroyMap();
         pane.innerHTML = `<div class="card" style="text-align:center;padding:24px 16px;color:var(--text-muted);font-size:12px;">이 일차에 지도로 표시할 일정이 없습니다.</div>`;
         return;
       }
-      const activeSpot = numberedSpots.find(s => s.id === state.selectedMapSpotId) || numberedSpots[0];
-      const activeIdx = numberedSpots.findIndex(s => s.id === activeSpot.id);
+      const activeEntry = flowSpots.find(x => x.spot.id === state.selectedMapSpotId) || flowSpots[0];
+      const activeSpot = activeEntry.spot;
+      const activeIdx = flowSpots.indexOf(activeEntry);
       state.selectedMapSpotId = activeSpot.id;
+
+      const buildFlowCarouselHtml = () => flowSpots.map(({ spot: s, num }) => `
+        <div class="map-carousel-item" data-carousel-spot="${esc(s.id)}">
+          ${buildSpotCardInnerHtml(s, num, day, { showTimeBadge: true, focused: s.id === activeSpot.id })}
+        </div>
+      `).join('');
+
+      const buildFlowJumpHtml = () => flowSpots.map(({ spot: s, isSlim, num }, idx) => {
+        const shortName = s.name.length > 9 ? s.name.slice(0, 9) + '…' : s.name;
+        const label = isSlim ? `${s.icon || '📍'} ${shortName}` : `${num}. ${shortName}`;
+        return `<button class="map-jump-chip ${isSlim ? 'slim ' : ''}${s.id === activeSpot.id ? 'active' : ''}" data-jump-spot="${esc(s.id)}" onclick="selectMobileMapSpot('${esc(s.id)}', ${idx}, true)">${esc(label)}</button>`;
+      }).join('');
 
       const hasPlanBCoords = (day.planB || []).some(p => typeof p.lat === 'number' && typeof p.lng === 'number');
       if (mapInstance && mountedMapDayId === day.id && mountedMapContainerId === 'day-map-mobile' && document.getElementById('day-map-mobile')) {
+        const strip = document.getElementById('map-jump-strip');
+        if (strip) strip.innerHTML = buildFlowJumpHtml();
         const car = document.getElementById('map-carousel');
         if (car) {
           const prevScroll = car.scrollLeft;
-          car.innerHTML = numberedSpots.map((s, i) => `
-            <div class="map-carousel-item" data-carousel-spot="${esc(s.id)}">
-              ${buildSpotCardInnerHtml(s, i + 1, day, { showTimeBadge: true, focused: s.id === activeSpot.id })}
-            </div>
-          `).join('');
+          car.innerHTML = buildFlowCarouselHtml();
           car.scrollLeft = prevScroll;
         }
         updateMapSelection(day, activeSpot.id, activeIdx, { panTo: false });
@@ -5899,23 +5941,17 @@
           </div>
         </div>
         <div id="map-jump-strip" class="map-jump-strip no-scrollbar">
-          ${numberedSpots.map((s, i) => `
-            <button class="map-jump-chip ${s.id === activeSpot.id ? 'active' : ''}" onclick="selectMobileMapSpot('${esc(s.id)}', ${i}, true)">${i + 1}. ${esc(s.name.length > 9 ? s.name.slice(0, 9) + '…' : s.name)}</button>
-          `).join('')}
+          ${buildFlowJumpHtml()}
         </div>
         <div id="map-carousel" class="map-carousel no-scrollbar">
-          ${numberedSpots.map((s, i) => `
-            <div class="map-carousel-item" data-carousel-spot="${esc(s.id)}">
-              ${buildSpotCardInnerHtml(s, i + 1, day, { showTimeBadge: true, focused: s.id === activeSpot.id })}
-            </div>
-          `).join('')}
+          ${buildFlowCarouselHtml()}
         </div>
       `;
       mountDayMap(day, activeSpot.id, 'day-map-mobile');
-      bindMobileCarouselSync(day, numberedSpots);
+      bindMobileCarouselSync(day, flowSpots);
     }
 
-    function bindMobileCarouselSync(day, numberedSpots) {
+    function bindMobileCarouselSync(day, flowSpots) {
       const car = document.getElementById('map-carousel');
       if (!car) return;
       let timer = null;
@@ -5930,7 +5966,7 @@
             const dist = Math.abs((el.offsetLeft + el.clientWidth / 2) - center);
             if (dist < bestDist) { bestDist = dist; bestIdx = idx; }
           });
-          const sp = numberedSpots[bestIdx];
+          const sp = flowSpots[bestIdx]?.spot;
           if (sp && sp.id !== state.selectedMapSpotId) {
             state.selectedMapSpotId = sp.id;
             updateMapSelection(day, sp.id, bestIdx, { panTo: true });
@@ -6085,6 +6121,10 @@
         el.title = `${getSlimBannerLabel(s)} - ${s.name}`;
         el.addEventListener('click', (ev) => {
           ev.stopPropagation();
+          if (mountedMapContainerId === 'day-map-mobile') {
+            selectMobileMapSpot(s.id, -1, true);
+            return;
+          }
           openSlimPinPopup(s, { panTo: false });
           const cardEl = document.querySelector(`[data-spot-card="${CSS.escape(s.id)}"]`);
           if (cardEl) {
@@ -6112,28 +6152,36 @@
     }
     function updateMapSelection(day, activeId, activeIdx, { panTo = false } = {}) {
       const numbered = (day?.spots || []).filter(s => isNumberedSpot(s));
+      const spot = (day?.spots || []).find(s => s.id === activeId) || numbered[activeIdx] || null;
+      const isSlim = isSlimBannerSpot(spot);
+      const numIdx = isSlim ? -1 : numbered.findIndex(s => s.id === spot?.id);
       if (activeMapPopup) { activeMapPopup.remove(); activeMapPopup = null; }
-      numbered.forEach((s, i) => {
+      numbered.forEach((s) => {
         const entry = mapMarkers[s.id];
         if (!entry) return;
-        const isAct = s.id === activeId;
+        const isAct = !isSlim && s.id === activeId;
         entry.el.classList.toggle('active', isAct);
         entry.marker.getElement().style.zIndex = isAct ? '10' : '1';
       });
-      document.querySelectorAll('#map-jump-strip .map-jump-chip').forEach((ch, i) => {
-        ch.classList.toggle('active', numbered[i]?.id === activeId);
-        if (numbered[i]?.id === activeId) ch.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      mapSlimMarkers.forEach(item => {
+        const isAct = isSlim && item.id === activeId;
+        item.el.classList.toggle('active', isAct);
+        item.marker.getElement().style.zIndex = isAct ? '12' : '3';
+      });
+      document.querySelectorAll('#map-jump-strip .map-jump-chip').forEach((ch) => {
+        const isAct = ch.getAttribute('data-jump-spot') === activeId;
+        ch.classList.toggle('active', isAct);
+        if (isAct) ch.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
       });
       document.querySelectorAll('#map-carousel [data-spot-card]').forEach(el => {
         el.classList.toggle('focused', el.getAttribute('data-spot-card') === activeId);
       });
-      const spot = numbered[activeIdx];
       if (panTo && mapInstance && spot && typeof spot.lat === 'number' && typeof spot.lng === 'number') {
         mapInstance.easeTo({ center: [spot.lng, spot.lat], duration: 320 });
       }
-      // 직전 → 현재 구간 라인 하이라이트
+      // 직전 → 현재 구간 라인 하이라이트 (정식 번호 스팟 한정)
       if (mapInstance && mapInstance.getSource('active-seg')) {
-        const prev = activeIdx > 0 ? numbered[activeIdx - 1] : null;
+        const prev = numIdx > 0 ? numbered[numIdx - 1] : null;
         const segCoords = (prev && spot && typeof prev.lat === 'number' && typeof spot.lat === 'number')
           ? [[prev.lng, prev.lat], [spot.lng, spot.lat]]
           : [];
@@ -6144,10 +6192,13 @@
       }
       const rightCard = document.getElementById('wide-map-spot-summary');
       if (rightCard && spot) {
+        const subLine = isSlim
+          ? `${getSlimBannerLabel(spot)}${spot.time ? ` - ${spot.time}` : ''}`
+          : `${numIdx + 1}번 - ${spot.time || ''} ${spot.category || ''}`;
         rightCard.innerHTML = `
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
             <div style="min-width:0;">
-              <div style="font-size:11px;font-weight:700;color:var(--accent);">${activeIdx + 1}번 - ${esc(spot.time || '')} ${esc(spot.category || '')}</div>
+              <div style="font-size:11px;font-weight:700;color:${isSlim ? 'var(--warm-text)' : 'var(--accent)'};">${esc(subLine)}</div>
               <div style="font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(spot.name)}</div>
             </div>
             <div style="display:flex;gap:5px;flex-shrink:0;">
@@ -6221,7 +6272,7 @@
           mapInstance.addSource('active-seg', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'LineString', coordinates: [] } } });
           mapInstance.addLayer({ id: 'active-seg-line', type: 'line', source: 'active-seg', paint: { 'line-color': '#2F5B4C', 'line-width': 4, 'line-opacity': 0.92 } });
           const actIdx = numbered.findIndex(s => s.id === activeId);
-          if (actIdx >= 0) updateMapSelection(day, activeId, actIdx, { panTo: false });
+          if (activeId) updateMapSelection(day, activeId, actIdx, { panTo: false });
         }
       });
 
