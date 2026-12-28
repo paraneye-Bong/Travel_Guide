@@ -718,17 +718,18 @@
       margin-left: auto;
     }
     .planb-group {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
+      display: block;
     }
     .planb-group-hdr {
+      list-style: none;
+      cursor: pointer;
+      user-select: none;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 5px 10px;
-      border-radius: 8px;
+      padding: 7px 10px;
+      border-radius: 9px;
       font-size: 11.5px;
       font-weight: 800;
       letter-spacing: -0.01em;
@@ -736,19 +737,35 @@
       border: 1px solid var(--accent-line);
       color: var(--accent);
     }
+    .planb-group-hdr::-webkit-details-marker { display: none; }
     .planb-group-hdr.rain {
       background: #EDF2F6;
       border-color: #C7D6E2;
       color: #2E4E68;
     }
+    .planb-group-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
     .planb-group-cnt {
       font-size: 10.5px;
       font-weight: 700;
       opacity: 0.78;
-      white-space: nowrap;
-      flex-shrink: 0;
+    }
+    .planb-group-chev {
+      display: inline-block;
+      font-size: 11px;
+      opacity: 0.78;
+      transition: transform 0.18s ease;
+    }
+    .planb-group[open] .planb-group-chev {
+      transform: rotate(180deg);
     }
     .planb-group-list {
+      margin-top: 7px;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -5651,18 +5668,22 @@
           }
           groupMap.get(gName).items.push(entry);
         });
+        const autoOpenAttr = groups.length === 1 ? ' open' : '';
         bodyHtml = `
-          <div style="display:flex;flex-direction:column;gap:12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border-soft);">
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border-soft);">
             ${groups.map(g => `
-              <div class="planb-group">
-                <div class="planb-group-hdr${g.isRain ? ' rain' : ''}">
+              <details class="planb-group"${autoOpenAttr}>
+                <summary class="planb-group-hdr${g.isRain ? ' rain' : ''}">
                   <span>${esc(g.name)}</span>
-                  <span class="planb-group-cnt">${g.items.length}곳</span>
-                </div>
+                  <span class="planb-group-right">
+                    <span class="planb-group-cnt">${g.items.length}곳</span>
+                    <span class="planb-group-chev">▾</span>
+                  </span>
+                </summary>
                 <div class="planb-group-list">
                   ${g.items.map(({ p, idx }) => buildPlanBItemHtml(p, day.id, idx, null)).join('')}
                 </div>
-              </div>
+              </details>
             `).join('')}
           </div>
         `;
