@@ -858,6 +858,11 @@
       border-color: var(--warm-border);
       color: var(--warm-text);
     }
+    .map-ctrl-btn.gmap-on {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
     .map-pin {
       width: 28px;
       height: 28px;
@@ -940,6 +945,45 @@
       font-size: 15px !important;
       color: var(--text-muted) !important;
       padding: 2px 6px !important;
+    }
+    .gm-pin-wrap {
+      transform: translateY(50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .gm-style .gm-style-iw-c {
+      border-radius: 12px !important;
+      padding: 10px 12px !important;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16) !important;
+      border: 1px solid var(--border) !important;
+      font-family: inherit !important;
+      outline: none !important;
+    }
+    .gm-style .gm-style-iw-d {
+      overflow: auto !important;
+      padding: 0 22px 0 0 !important;
+    }
+    .gm-style .gm-style-iw-chr {
+      position: absolute !important;
+      top: 4px !important;
+      right: 4px !important;
+      height: 26px !important;
+      z-index: 2;
+    }
+    .gm-style .gm-style-iw-chr button.gm-ui-hover-effect {
+      width: 26px !important;
+      height: 26px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      border-radius: 50% !important;
+      outline: none !important;
+    }
+    .gm-style .gm-style-iw-chr button.gm-ui-hover-effect > span {
+      margin: 0 !important;
+      width: 16px !important;
+      height: 16px !important;
     }
     .map-jump-strip {
       display: flex;
@@ -2303,6 +2347,7 @@
     let tripData = null;
     let hiddenSpots = [];
     let mapInstance = null;
+    let mapEngine = 'none'; // 'none' | 'google' | 'maplibre'
     let mapMarkers = {};
     let mapPlanBMarkers = [];
     let mapSlimMarkers = [];
@@ -2310,6 +2355,18 @@
     let mountedMapDayId = null;
     let mountedMapContainerId = null;
     let mapDayBounds = null;
+    let gmapFallbackActive = false;
+    let gmapFallbackNotified = false;
+    let gmapLoadPromise = null;
+    let gmapLibs = null;
+    let gmapReusableInstance = null;
+    let gmapReusableHost = null;
+    let gmapRouteLine = null;
+    let gmapActiveSegLine = null;
+    let gmapInfoWindow = null;
+    let gmapErrObserver = null;
+    let gmapMountSeq = 0;
+    const GMAP_CFG_STORAGE_KEY = 'tg_gmap_cfg_v1';
     let confirmCallback = null;
 
     let state = {
@@ -2320,6 +2377,7 @@
       scheduleView: 'list', // 모바일 전용 list | map
       rightPaneMode: 'map', // 폴드7/PC 일정 탭 우측 패널: map | guide
       showPlanBPins: false,
+      mapProvider: 'default', // default(OpenFreeMap) | google(선택 시 로드)
       tripbookSub: 'logistics', // logistics | guides | tips
       guidebookDay: 'all', // all | d1 | d2 ...
       guidebookFilter: 'all', // all | audio | sight | food | etc
@@ -3143,6 +3201,25 @@
 
     function applyCloudPayload(data) {
       if (!data) return;
+      if (Object.prototype.hasOwnProperty.call(data, 'googleMaps')) {
+        const prevCfg = loadCachedGoogleMapsConfig();
+        const nextCfg = (data.googleMaps && data.googleMaps.apiKey)
+          ? { apiKey: String(data.googleMaps.apiKey).trim(), mapId: String(data.googleMaps.mapId || '').trim() }
+          : null;
+        const cfgChanged = (prevCfg?.apiKey || '') !== (nextCfg?.apiKey || '') || (prevCfg?.mapId || '') !== (nextCfg?.mapId || '');
+        saveCachedGoogleMapsConfig(nextCfg);
+        if (cfgChanged) {
+          if (nextCfg?.apiKey) {
+            gmapFallbackActive = false;
+            gmapFallbackNotified = false;
+          } else {
+            state.mapProvider = 'default';
+          }
+          teardownGoogleMapsReusable();
+          if (state.mapProvider === 'google' || mapEngine === 'google') destroyMap();
+        }
+        syncMapProviderBtnUi();
+      }
       if (Array.isArray(data.categories) && data.categories.length) saveGlobalCategories(data.categories);
       if (state.slug) {
         if (data.tripMeta) {
@@ -5937,6 +6014,7 @@
           <div id="day-map-mobile" class="map-box"></div>
           <div class="map-overlay-ctrls">
             ${hasPlanBCoords ? `<button id="map-planb-btn" class="map-ctrl-btn ${state.showPlanBPins ? 'on' : ''}" onclick="toggleMapPlanBPins()">💡 대안</button>` : ''}
+            <button id="map-provider-btn" class="map-ctrl-btn ${canUseGoogleMaps() && state.mapProvider === 'google' ? 'gmap-on' : ''}" style="${canUseGoogleMaps() ? '' : 'display:none;'}" onclick="toggleMapProvider()">${canUseGoogleMaps() && state.mapProvider === 'google' ? '🗺️ 구글' : '🗺️ 구글'}</button>
             <button class="map-ctrl-btn" onclick="resetMapBounds()">⌖ 전체</button>
           </div>
         </div>
@@ -5994,25 +6072,282 @@
       renderPlanBMapPins(day);
     }
 
+    // 구글지도 + OpenFreeMap 하이브리드 엔진 (일일 한도 초과·오프라인·차단 시 자동 폴백)
+    function loadCachedGoogleMapsConfig() {
+      try {
+        const raw = localStorage.getItem(GMAP_CFG_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.apiKey === 'string' && parsed.apiKey.trim()) {
+          return { apiKey: parsed.apiKey.trim(), mapId: String(parsed.mapId || '').trim() };
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function saveCachedGoogleMapsConfig(cfg) {
+      try {
+        if (cfg && cfg.apiKey) {
+          localStorage.setItem(GMAP_CFG_STORAGE_KEY, JSON.stringify({ apiKey: cfg.apiKey, mapId: cfg.mapId || '' }));
+        } else {
+          localStorage.removeItem(GMAP_CFG_STORAGE_KEY);
+        }
+      } catch (_) {}
+    }
+
+    function canUseGoogleMaps() {
+      if (gmapFallbackActive || !navigator.onLine) return false;
+      return Boolean(loadCachedGoogleMapsConfig()?.apiKey);
+    }
+
+    function getActiveGoogleMapsConfig() {
+      if (state.mapProvider !== 'google' || !canUseGoogleMaps()) return null;
+      return loadCachedGoogleMapsConfig();
+    }
+
+    function syncMapProviderBtnUi() {
+      const available = canUseGoogleMaps();
+      const isGoogle = available && state.mapProvider === 'google';
+      document.querySelectorAll('#map-provider-btn').forEach(b => {
+        b.style.display = available ? '' : 'none';
+        b.classList.toggle('gmap-on', isGoogle);
+        b.textContent = isGoogle ? '🗺️ 구글' : '🗺️ 구글';
+        b.title = isGoogle ? '기본 지도로 돌아가기' : '구글지도로 전환';
+      });
+    }
+
+    function toggleMapProvider() {
+      if (!canUseGoogleMaps()) {
+        showToast('구글지도를 사용할 수 없는 상태입니다');
+        return;
+      }
+      state.mapProvider = state.mapProvider === 'google' ? 'default' : 'google';
+      syncMapProviderBtnUi();
+      const day = tripData?.days.find(d => d.id === state.dayId);
+      const containerId = mountedMapContainerId;
+      if (day && containerId && document.getElementById(containerId)) {
+        const numbered = (day.spots || []).filter(s => isNumberedSpot(s));
+        const activeId = state.selectedMapSpotId || numbered[0]?.id || '';
+        mountDayMap(day, activeId, containerId);
+      }
+    }
+
+    function teardownGoogleMapsReusable() {
+      if (gmapErrObserver) { gmapErrObserver.disconnect(); gmapErrObserver = null; }
+      if (gmapRouteLine) { gmapRouteLine.setMap(null); gmapRouteLine = null; }
+      if (gmapActiveSegLine) { gmapActiveSegLine.setMap(null); gmapActiveSegLine = null; }
+      if (gmapInfoWindow) { gmapInfoWindow.close(); gmapInfoWindow = null; }
+      if (gmapReusableHost) { gmapReusableHost.remove(); gmapReusableHost = null; }
+      gmapReusableInstance = null;
+    }
+
+    function triggerGoogleMapsFallback(reason) {
+      if (gmapFallbackActive) return;
+      gmapFallbackActive = true;
+      state.mapProvider = 'default';
+      syncMapProviderBtnUi();
+      const curDayId = mountedMapDayId;
+      const curContainerId = mountedMapContainerId;
+      const curSpotId = state.selectedMapSpotId;
+      destroyMap();
+      teardownGoogleMapsReusable();
+      if (!gmapFallbackNotified) {
+        gmapFallbackNotified = true;
+        showToast(reason || '🗺️ 기본 지도로 자동 전환되었습니다');
+      }
+      if (curDayId && curContainerId && document.getElementById(curContainerId)) {
+        const day = tripData?.days.find(d => d.id === curDayId);
+        if (day) {
+          const numbered = (day.spots || []).filter(s => isNumberedSpot(s));
+          const activeId = curSpotId || numbered[0]?.id || '';
+          mountDayMapLibre(day, activeId, curContainerId);
+        }
+      }
+    }
+
+    window.gm_authFailure = () => {
+      triggerGoogleMapsFallback('🗺️ 구글지도 한도/인증 제한 — 기본 지도로 전환합니다');
+    };
+
+    function loadGoogleMapsSdk(apiKey) {
+      if (gmapLibs) return Promise.resolve(gmapLibs);
+      if (gmapLoadPromise) return gmapLoadPromise;
+      gmapLoadPromise = new Promise((resolve, reject) => {
+        let settled = false;
+        const finishErr = (err) => {
+          if (settled) return;
+          settled = true;
+          gmapLoadPromise = null;
+          reject(err);
+        };
+        const timer = setTimeout(() => finishErr(new Error('Google Maps load timeout')), 6500);
+        const onReady = async () => {
+          try {
+            const [mapsLib, markerLib] = await Promise.all([
+              google.maps.importLibrary('maps'),
+              google.maps.importLibrary('marker')
+            ]);
+            clearTimeout(timer);
+            if (settled) return;
+            settled = true;
+            gmapLibs = {
+              Map: mapsLib.Map,
+              Polyline: mapsLib.Polyline,
+              InfoWindow: mapsLib.InfoWindow,
+              AdvancedMarkerElement: markerLib.AdvancedMarkerElement
+            };
+            resolve(gmapLibs);
+          } catch (e) {
+            clearTimeout(timer);
+            finishErr(e);
+          }
+        };
+        if (window.google?.maps?.importLibrary) {
+          onReady();
+          return;
+        }
+        window.__tgGmapInit = onReady;
+        const script = document.createElement('script');
+        script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&language=ko&region=KR&v=weekly&loading=async&callback=__tgGmapInit`;
+        script.async = true;
+        script.defer = true;
+        script.onerror = () => {
+          clearTimeout(timer);
+          finishErr(new Error('Google Maps script error'));
+        };
+        document.head.appendChild(script);
+      });
+      return gmapLoadPromise;
+    }
+
+    function createMapPinMarker(el, lat, lng, zIndex, onClick) {
+      if (mapEngine === 'google' && mapInstance && gmapLibs?.AdvancedMarkerElement) {
+        const wrap = document.createElement('div');
+        wrap.className = 'gm-pin-wrap';
+        wrap.appendChild(el);
+        const marker = new gmapLibs.AdvancedMarkerElement({
+          map: mapInstance,
+          position: { lat, lng },
+          content: wrap,
+          zIndex,
+          gmpClickable: true
+        });
+        marker._isGoogle = true;
+        marker.addListener('gmp-click', () => {
+          if (onClick) onClick();
+        });
+        return marker;
+      }
+      if (mapEngine === 'maplibre' && mapInstance && typeof maplibregl !== 'undefined') {
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          if (onClick) onClick();
+        });
+        const marker = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([lng, lat]).addTo(mapInstance);
+        marker.getElement().style.zIndex = String(zIndex);
+        return marker;
+      }
+      return null;
+    }
+
+    function setMapPinZIndex(marker, zIndex) {
+      if (!marker) return;
+      if (mapEngine === 'google') {
+        marker.zIndex = Number(zIndex);
+      } else if (typeof marker.getElement === 'function') {
+        marker.getElement().style.zIndex = String(zIndex);
+      }
+    }
+
+    function removeMapPinMarker(marker) {
+      if (!marker) return;
+      try {
+        if (marker._isGoogle || ('position' in marker && 'map' in marker)) {
+          marker.map = null;
+        } else if (typeof marker.remove === 'function') {
+          marker.remove();
+        }
+      } catch (_) {}
+    }
+
+    function closeActiveMapPopup() {
+      if (gmapInfoWindow) {
+        try {
+          if (window.google?.maps?.event) google.maps.event.clearListeners(gmapInfoWindow, 'closeclick');
+          gmapInfoWindow.close();
+        } catch (_) {}
+      }
+      if (activeMapPopup) {
+        try {
+          if (typeof activeMapPopup.remove === 'function') activeMapPopup.remove();
+        } catch (_) {}
+        activeMapPopup = null;
+      }
+    }
+
+    function openMapPopupAt(lat, lng, html, kind, onClose) {
+      closeActiveMapPopup();
+      if (mapEngine === 'google' && mapInstance && gmapLibs?.InfoWindow) {
+        if (!gmapInfoWindow) gmapInfoWindow = new gmapLibs.InfoWindow({ maxWidth: 260, pixelOffset: new google.maps.Size(0, -14) });
+        gmapInfoWindow.setContent(html);
+        gmapInfoWindow.setPosition({ lat, lng });
+        gmapInfoWindow.open({ map: mapInstance });
+        if (onClose && window.google?.maps?.event) {
+          google.maps.event.addListenerOnce(gmapInfoWindow, 'closeclick', onClose);
+        }
+        activeMapPopup = { _kind: kind, _isGoogle: true, remove: () => gmapInfoWindow?.close() };
+        return;
+      }
+      if (mapEngine === 'maplibre' && mapInstance && typeof maplibregl !== 'undefined') {
+        const popup = new maplibregl.Popup({ offset: kind === 'planb' ? 14 : 12, maxWidth: kind === 'planb' ? '255px' : '250px' })
+          .setLngLat([lng, lat])
+          .setHTML(html)
+          .addTo(mapInstance);
+        popup._kind = kind;
+        if (onClose) popup.on('close', onClose);
+        activeMapPopup = popup;
+      }
+    }
+
+    function panMapTo(lat, lng) {
+      if (!mapInstance) return;
+      if (mapEngine === 'google') {
+        mapInstance.panTo({ lat, lng });
+      } else if (mapEngine === 'maplibre') {
+        mapInstance.easeTo({ center: [lng, lat], duration: 320 });
+      }
+    }
+
+    function fitGoogleMapBounds(bounds) {
+      if (!gmapReusableInstance || !bounds || bounds.isEmpty()) return;
+      gmapReusableInstance.fitBounds(bounds, { top: 48, right: 44, bottom: 44, left: 48 });
+      if (window.google?.maps?.event) {
+        google.maps.event.addListenerOnce(gmapReusableInstance, 'idle', () => {
+          if (gmapReusableInstance && gmapReusableInstance.getZoom() > 15) {
+            gmapReusableInstance.setZoom(15);
+          }
+        });
+      }
+    }
+
     function clearPlanBMapPins() {
-      mapPlanBMarkers.forEach(item => (item.marker || item).remove());
+      mapPlanBMarkers.forEach(item => removeMapPinMarker(item.marker || item));
       mapPlanBMarkers = [];
       if (activeMapPopup && activeMapPopup._kind === 'planb') {
-        activeMapPopup.remove();
-        activeMapPopup = null;
+        closeActiveMapPopup();
       }
     }
     function openPlanBPinPopup(day, p, idx, targetMeta) {
       if (!mapInstance || !p || typeof p.lat !== 'number' || typeof p.lng !== 'number') return;
-      if (activeMapPopup) { activeMapPopup.remove(); activeMapPopup = null; }
+      closeActiveMapPopup();
       mapSlimMarkers.forEach(item => {
         item.el.classList.remove('active');
-        item.marker.getElement().style.zIndex = '3';
+        setMapPinZIndex(item.marker, 3);
       });
       mapPlanBMarkers.forEach(item => {
         const isAct = item.idx === idx;
         item.el.classList.toggle('active', isAct);
-        item.marker.getElement().style.zIndex = isAct ? '13' : '4';
+        setMapPinZIndex(item.marker, isAct ? 13 : 4);
       });
       const isRain = p.groupTone === 'rain' || /☔|우천/.test(String(p.group || p.tag || ''));
       const badgeColor = isRain ? '#2E4E68' : 'var(--warm-text)';
@@ -6033,15 +6368,10 @@
           </div>
         </div>
       `;
-      activeMapPopup = new maplibregl.Popup({ offset: 14, maxWidth: '255px' })
-        .setLngLat([p.lng, p.lat])
-        .setHTML(html)
-        .addTo(mapInstance);
-      activeMapPopup._kind = 'planb';
-      activeMapPopup.on('close', () => {
+      openMapPopupAt(p.lat, p.lng, html, 'planb', () => {
         mapPlanBMarkers.forEach(item => {
           item.el.classList.remove('active');
-          item.marker.getElement().style.zIndex = '4';
+          setMapPinZIndex(item.marker, 4);
         });
       });
     }
@@ -6061,28 +6391,23 @@
         el.className = targetMeta ? 'map-pin planb numbered' : 'map-pin planb';
         el.textContent = targetMeta ? `${targetMeta.num}B` : 'B';
         el.title = targetMeta ? `${targetMeta.num}번 대안: ${p.name}` : `대안: ${p.name}`;
-        el.addEventListener('click', (ev) => {
-          ev.stopPropagation();
-          openPlanBPinPopup(day, p, idx, targetMeta);
-        });
-        const marker = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([p.lng, p.lat]).addTo(mapInstance);
-        marker.getElement().style.zIndex = '4';
-        mapPlanBMarkers.push({ idx, marker, el });
+        const marker = createMapPinMarker(el, p.lat, p.lng, 4, () => openPlanBPinPopup(day, p, idx, targetMeta));
+        if (marker) mapPlanBMarkers.push({ idx, marker, el });
       });
     }
 
     function clearSlimMapPins() {
-      mapSlimMarkers.forEach(item => item.marker.remove());
+      mapSlimMarkers.forEach(item => removeMapPinMarker(item.marker));
       mapSlimMarkers = [];
-      if (activeMapPopup) { activeMapPopup.remove(); activeMapPopup = null; }
+      closeActiveMapPopup();
     }
     function openSlimPinPopup(spot, { panTo = false } = {}) {
       if (!mapInstance || !spot || typeof spot.lat !== 'number' || typeof spot.lng !== 'number') return;
-      if (activeMapPopup) { activeMapPopup.remove(); activeMapPopup = null; }
+      closeActiveMapPopup();
       mapSlimMarkers.forEach(item => {
         const isAct = item.id === spot.id;
         item.el.classList.toggle('active', isAct);
-        item.marker.getElement().style.zIndex = isAct ? '12' : '3';
+        setMapPinZIndex(item.marker, isAct ? 12 : 3);
       });
       const labelTxt = getSlimBannerLabel(spot);
       const mapHref = resolveSpotMapUrl(spot);
@@ -6097,30 +6422,27 @@
           </div>
         </div>
       `;
-      activeMapPopup = new maplibregl.Popup({ offset: 12, maxWidth: '250px' })
-        .setLngLat([spot.lng, spot.lat])
-        .setHTML(html)
-        .addTo(mapInstance);
-      activeMapPopup.on('close', () => {
+      openMapPopupAt(spot.lat, spot.lng, html, 'slim', () => {
         mapSlimMarkers.forEach(item => {
           item.el.classList.remove('active');
-          item.marker.getElement().style.zIndex = '3';
+          setMapPinZIndex(item.marker, 3);
         });
       });
-      if (panTo) mapInstance.easeTo({ center: [spot.lng, spot.lat], duration: 320 });
+      if (panTo) panMapTo(spot.lat, spot.lng);
     }
     function renderSlimMapPins(day, bounds = null) {
       clearSlimMapPins();
       if (!mapInstance) return;
       const slimSpots = (day?.spots || []).filter(s => isSlimBannerSpot(s) && typeof s.lat === 'number' && typeof s.lng === 'number');
       slimSpots.forEach(s => {
-        const coord = [s.lng, s.lat];
-        if (bounds) bounds.extend(coord);
+        if (bounds) {
+          if (mapEngine === 'google') bounds.extend({ lat: s.lat, lng: s.lng });
+          else bounds.extend([s.lng, s.lat]);
+        }
         const el = document.createElement('div');
         el.className = 'map-pin slim';
         el.title = `${getSlimBannerLabel(s)} - ${s.name}`;
-        el.addEventListener('click', (ev) => {
-          ev.stopPropagation();
+        const marker = createMapPinMarker(el, s.lat, s.lng, 3, () => {
           if (mountedMapContainerId === 'day-map-mobile') {
             selectMobileMapSpot(s.id, -1, true);
             return;
@@ -6132,41 +6454,59 @@
             cardEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
           }
         });
-        const marker = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(coord).addTo(mapInstance);
-        marker.getElement().style.zIndex = '3';
-        mapSlimMarkers.push({ id: s.id, marker, el });
+        if (marker) mapSlimMarkers.push({ id: s.id, marker, el });
       });
     }
 
+    function clearNumberedMapPins() {
+      Object.values(mapMarkers).forEach(entry => removeMapPinMarker(entry?.marker));
+      mapMarkers = {};
+    }
+
     function destroyMap() {
+      gmapMountSeq++;
       clearPlanBMapPins();
       clearSlimMapPins();
-      if (mapInstance) { mapInstance.remove(); mapInstance = null; }
-      mapMarkers = {};
+      clearNumberedMapPins();
+      if (mapEngine === 'google') {
+        if (gmapRouteLine) { gmapRouteLine.setMap(null); gmapRouteLine = null; }
+        if (gmapActiveSegLine) { gmapActiveSegLine.setMap(null); gmapActiveSegLine = null; }
+        if (gmapReusableHost) gmapReusableHost.remove();
+        mapInstance = null;
+      } else if (mapInstance) {
+        mapInstance.remove();
+        mapInstance = null;
+      }
+      mapEngine = 'none';
       mountedMapDayId = null;
       mountedMapContainerId = null;
       mapDayBounds = null;
     }
     function resetMapBounds() {
-      if (mapInstance && mapDayBounds) mapInstance.fitBounds(mapDayBounds, { padding: 44, maxZoom: 15, duration: 380 });
+      if (!mapInstance || !mapDayBounds) return;
+      if (mapEngine === 'google') {
+        fitGoogleMapBounds(mapDayBounds);
+      } else {
+        mapInstance.fitBounds(mapDayBounds, { padding: 44, maxZoom: 15, duration: 380 });
+      }
     }
     function updateMapSelection(day, activeId, activeIdx, { panTo = false } = {}) {
       const numbered = (day?.spots || []).filter(s => isNumberedSpot(s));
       const spot = (day?.spots || []).find(s => s.id === activeId) || numbered[activeIdx] || null;
       const isSlim = isSlimBannerSpot(spot);
       const numIdx = isSlim ? -1 : numbered.findIndex(s => s.id === spot?.id);
-      if (activeMapPopup) { activeMapPopup.remove(); activeMapPopup = null; }
+      closeActiveMapPopup();
       numbered.forEach((s) => {
         const entry = mapMarkers[s.id];
         if (!entry) return;
         const isAct = !isSlim && s.id === activeId;
         entry.el.classList.toggle('active', isAct);
-        entry.marker.getElement().style.zIndex = isAct ? '10' : '1';
+        setMapPinZIndex(entry.marker, isAct ? 10 : 1);
       });
       mapSlimMarkers.forEach(item => {
         const isAct = isSlim && item.id === activeId;
         item.el.classList.toggle('active', isAct);
-        item.marker.getElement().style.zIndex = isAct ? '12' : '3';
+        setMapPinZIndex(item.marker, isAct ? 12 : 3);
       });
       document.querySelectorAll('#map-jump-strip .map-jump-chip').forEach((ch) => {
         const isAct = ch.getAttribute('data-jump-spot') === activeId;
@@ -6177,14 +6517,15 @@
         el.classList.toggle('focused', el.getAttribute('data-spot-card') === activeId);
       });
       if (panTo && mapInstance && spot && typeof spot.lat === 'number' && typeof spot.lng === 'number') {
-        mapInstance.easeTo({ center: [spot.lng, spot.lat], duration: 320 });
+        panMapTo(spot.lat, spot.lng);
       }
       // 직전 → 현재 구간 라인 하이라이트 (정식 번호 스팟 한정)
-      if (mapInstance && mapInstance.getSource('active-seg')) {
-        const prev = numIdx > 0 ? numbered[numIdx - 1] : null;
-        const segCoords = (prev && spot && typeof prev.lat === 'number' && typeof spot.lat === 'number')
-          ? [[prev.lng, prev.lat], [spot.lng, spot.lat]]
-          : [];
+      const prev = numIdx > 0 ? numbered[numIdx - 1] : null;
+      const hasSeg = Boolean(prev && spot && typeof prev.lat === 'number' && typeof spot.lat === 'number');
+      if (mapEngine === 'google' && gmapActiveSegLine) {
+        gmapActiveSegLine.setPath(hasSeg ? [{ lat: prev.lat, lng: prev.lng }, { lat: spot.lat, lng: spot.lng }] : []);
+      } else if (mapEngine === 'maplibre' && mapInstance && mapInstance.getSource('active-seg')) {
+        const segCoords = hasSeg ? [[prev.lng, prev.lat], [spot.lng, spot.lat]] : [];
         mapInstance.getSource('active-seg').setData({
           type: 'Feature',
           geometry: { type: 'LineString', coordinates: segCoords }
@@ -6210,8 +6551,140 @@
       }
     }
 
+    function handleNumberedPinClick(day, spot, idx, containerId) {
+      state.selectedMapSpotId = spot.id;
+      if (containerId === 'day-map-mobile') {
+        selectMobileMapSpot(spot.id, idx, true);
+      } else {
+        updateMapSelection(day, spot.id, idx, { panTo: false });
+        const cardEl = document.querySelector(`[data-spot-card="${CSS.escape(spot.id)}"]`);
+        if (cardEl) {
+          document.querySelectorAll('[data-spot-card]').forEach(el => el.classList.toggle('focused', el === cardEl));
+          cardEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }
+    }
+
     function mountDayMap(day, activeId, containerId) {
       destroyMap();
+      const container = document.getElementById(containerId);
+      if (!container) return;
+
+      const gmapCfg = getActiveGoogleMapsConfig();
+      if (gmapCfg && gmapCfg.apiKey) {
+        mountDayGoogleMap(day, activeId, containerId, gmapCfg);
+        return;
+      }
+      mountDayMapLibre(day, activeId, containerId);
+    }
+
+    async function mountDayGoogleMap(day, activeId, containerId, gmapCfg) {
+      const seq = ++gmapMountSeq;
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      mountedMapDayId = day.id;
+      mountedMapContainerId = containerId;
+      if (!gmapReusableInstance) {
+        container.innerHTML = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:12px;">🗺️ 지도 불러오는 중...</div>';
+      }
+      let libs;
+      try {
+        libs = await loadGoogleMapsSdk(gmapCfg.apiKey);
+      } catch (_) {
+        if (seq !== gmapMountSeq) return;
+        triggerGoogleMapsFallback('🗺️ 구글지도 연결 불가 — 기본 지도로 전환합니다');
+        return;
+      }
+      if (seq !== gmapMountSeq || gmapFallbackActive) return;
+      const liveContainer = document.getElementById(containerId);
+      if (!liveContainer) return;
+
+      const numbered = (day?.spots || []).filter(s => isNumberedSpot(s));
+      const validSpots = numbered.filter(s => typeof s.lat === 'number' && typeof s.lng === 'number');
+      const firstCenter = validSpots.length ? { lat: validSpots[0].lat, lng: validSpots[0].lng } : { lat: 25.047, lng: 121.517 };
+
+      if (!gmapReusableHost) {
+        gmapReusableHost = document.createElement('div');
+        gmapReusableHost.style.width = '100%';
+        gmapReusableHost.style.height = '100%';
+      }
+      liveContainer.innerHTML = '';
+      liveContainer.appendChild(gmapReusableHost);
+
+      if (!gmapReusableInstance) {
+        gmapReusableInstance = new libs.Map(gmapReusableHost, {
+          center: firstCenter,
+          zoom: 12,
+          mapId: gmapCfg.mapId || 'DEMO_MAP_ID',
+          mapTypeControl: false,
+          streetViewControl: false,
+          fullscreenControl: false,
+          clickableIcons: true,
+          gestureHandling: 'greedy',
+          zoomControl: true,
+          zoomControlOptions: { position: google.maps.ControlPosition.TOP_LEFT }
+        });
+        gmapReusableInstance.addListener('click', () => closeActiveMapPopup());
+        gmapErrObserver = new MutationObserver(() => {
+          if (gmapReusableHost && gmapReusableHost.querySelector('.gm-err-container')) {
+            triggerGoogleMapsFallback('🗺️ 구글지도 한도 초과 — 기본 지도로 전환합니다');
+          }
+        });
+        gmapErrObserver.observe(gmapReusableHost, { childList: true, subtree: true });
+      }
+
+      mapInstance = gmapReusableInstance;
+      mapEngine = 'google';
+
+      const pathCoords = [];
+      const bounds = new google.maps.LatLngBounds();
+      numbered.forEach((s, i) => {
+        if (typeof s.lat !== 'number' || typeof s.lng !== 'number') return;
+        const pos = { lat: s.lat, lng: s.lng };
+        pathCoords.push(pos);
+        bounds.extend(pos);
+        const pinEl = document.createElement('div');
+        pinEl.className = `map-pin ${s.id === activeId ? 'active' : ''}`;
+        pinEl.textContent = String(i + 1);
+        const marker = createMapPinMarker(pinEl, s.lat, s.lng, s.id === activeId ? 10 : 1, () => handleNumberedPinClick(day, s, i, containerId));
+        if (marker) mapMarkers[s.id] = { marker, el: pinEl };
+      });
+
+      renderSlimMapPins(day, bounds);
+      if (!bounds.isEmpty()) {
+        mapDayBounds = bounds;
+        fitGoogleMapBounds(bounds);
+      }
+      renderPlanBMapPins(day);
+
+      if (pathCoords.length > 1) {
+        gmapRouteLine = new libs.Polyline({
+          path: pathCoords,
+          geodesic: true,
+          strokeOpacity: 0,
+          icons: [{
+            icon: { path: 'M 0,-1 0,1', strokeOpacity: 0.65, strokeColor: '#2F5B4C', strokeWeight: 2.4, scale: 3 },
+            offset: '0',
+            repeat: '12px'
+          }],
+          map: mapInstance,
+          zIndex: 1
+        });
+      }
+      gmapActiveSegLine = new libs.Polyline({
+        path: [],
+        geodesic: true,
+        strokeColor: '#2F5B4C',
+        strokeOpacity: 0.92,
+        strokeWeight: 4,
+        map: mapInstance,
+        zIndex: 2
+      });
+      const actIdx = numbered.findIndex(s => s.id === activeId);
+      if (activeId) updateMapSelection(day, activeId, actIdx, { panTo: false });
+    }
+
+    function mountDayMapLibre(day, activeId, containerId) {
       if (typeof maplibregl === 'undefined') return;
       const container = document.getElementById(containerId);
       if (!container) return;
@@ -6227,6 +6700,7 @@
         zoom: 12,
         attributionControl: false
       });
+      mapEngine = 'maplibre';
       mapInstance.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left');
 
       const coords = [];
@@ -6239,23 +6713,8 @@
         const pinEl = document.createElement('div');
         pinEl.className = `map-pin ${s.id === activeId ? 'active' : ''}`;
         pinEl.textContent = String(i + 1);
-        pinEl.addEventListener('click', (ev) => {
-          ev.stopPropagation();
-          state.selectedMapSpotId = s.id;
-          if (containerId === 'day-map-mobile') {
-            selectMobileMapSpot(s.id, i, true);
-          } else {
-            updateMapSelection(day, s.id, i, { panTo: false });
-            const cardEl = document.querySelector(`[data-spot-card="${CSS.escape(s.id)}"]`);
-            if (cardEl) {
-              document.querySelectorAll('[data-spot-card]').forEach(el => el.classList.toggle('focused', el === cardEl));
-              cardEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            }
-          }
-        });
-        const marker = new maplibregl.Marker({ element: pinEl, anchor: 'center' }).setLngLat(coord).addTo(mapInstance);
-        marker.getElement().style.zIndex = s.id === activeId ? '10' : '1';
-        mapMarkers[s.id] = { marker, el: pinEl };
+        const marker = createMapPinMarker(pinEl, s.lat, s.lng, s.id === activeId ? 10 : 1, () => handleNumberedPinClick(day, s, i, containerId));
+        if (marker) mapMarkers[s.id] = { marker, el: pinEl };
       });
 
       renderSlimMapPins(day, bounds);
@@ -6265,12 +6724,13 @@
       }
       renderPlanBMapPins(day);
 
-      mapInstance.on('load', () => {
-        if (coords.length > 1 && mapInstance) {
-          mapInstance.addSource('day-route', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'LineString', coordinates: coords } } });
-          mapInstance.addLayer({ id: 'day-route-line', type: 'line', source: 'day-route', paint: { 'line-color': '#2F5B4C', 'line-width': 2.2, 'line-dasharray': [2.5, 2], 'line-opacity': 0.55 } });
-          mapInstance.addSource('active-seg', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'LineString', coordinates: [] } } });
-          mapInstance.addLayer({ id: 'active-seg-line', type: 'line', source: 'active-seg', paint: { 'line-color': '#2F5B4C', 'line-width': 4, 'line-opacity': 0.92 } });
+      const curMap = mapInstance;
+      curMap.on('load', () => {
+        if (coords.length > 1 && curMap === mapInstance) {
+          curMap.addSource('day-route', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'LineString', coordinates: coords } } });
+          curMap.addLayer({ id: 'day-route-line', type: 'line', source: 'day-route', paint: { 'line-color': '#2F5B4C', 'line-width': 2.2, 'line-dasharray': [2.5, 2], 'line-opacity': 0.55 } });
+          curMap.addSource('active-seg', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'LineString', coordinates: [] } } });
+          curMap.addLayer({ id: 'active-seg-line', type: 'line', source: 'active-seg', paint: { 'line-color': '#2F5B4C', 'line-width': 4, 'line-opacity': 0.92 } });
           const actIdx = numbered.findIndex(s => s.id === activeId);
           if (activeId) updateMapSelection(day, activeId, actIdx, { panTo: false });
         }
@@ -6278,7 +6738,7 @@
 
       mountedMapDayId = day.id;
       mountedMapContainerId = containerId;
-      setTimeout(() => mapInstance?.resize(), 90);
+      setTimeout(() => { if (curMap === mapInstance) curMap.resize(); }, 90);
     }
 
     // 일정 추가/수정/삭제/복원/대안교체 + AI 장소 자동 채우기
@@ -8959,6 +9419,7 @@
               <div id="day-map-wide" class="map-box"></div>
               <div class="map-overlay-ctrls">
                 ${hasPlanBCoords ? `<button id="map-planb-btn" class="map-ctrl-btn ${state.showPlanBPins ? 'on' : ''}" onclick="toggleMapPlanBPins()">💡 대안</button>` : ''}
+                <button id="map-provider-btn" class="map-ctrl-btn ${canUseGoogleMaps() && state.mapProvider === 'google' ? 'gmap-on' : ''}" style="${canUseGoogleMaps() ? '' : 'display:none;'}" onclick="toggleMapProvider()">🗺️ 구글</button>
                 <button class="map-ctrl-btn" onclick="resetMapBounds()">⌖ 전체</button>
               </div>
             </div>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'travel-guide-v2.3.6';
+const CACHE_NAME = 'travel-guide-v2.4.0';
 const AUDIO_CACHE_NAME = 'travel-guide-audio-v1';
 const CORE_ASSETS = [
   './',
@@ -28,6 +28,11 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
+  // 구글지도 API/타일 및 GAS 요청은 SW 개입 없이 브라우저 직접 처리
+  if (url.hostname.endsWith('googleapis.com') || url.hostname.endsWith('gstatic.com') || url.hostname.endsWith('google.com')) {
+    return;
+  }
+
   // 오디오 가이드 파일: 오프라인 캐시 우선 (앱 업데이트 시에도 유지)
   if (url.pathname.endsWith('.mp3')) {
     event.respondWith(
