@@ -582,16 +582,6 @@
           }
         },
         {
-          "tag": "🌙 용산사 연계 야시장",
-          "name": "멍지아 야시장",
-          "localName": "艋舺夜市",
-          "address": "台北市萬華區廣州街",
-          "lat": 25.0365,
-          "lng": 121.4988,
-          "note": "용산사 바로 옆 로컬 야시장 (현금 소액권) / 밤늦게 어두운 외곽 골목 단독 이동 주의",
-          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E8%89%8B%E8%88%BA%E5%A4%9C%E5%B8%82+Taipei"
-        },
-        {
           "tag": "🍗 시먼딩 간식 (지파이)",
           "name": "Monga 지파이",
           "localName": "艋舺雞排-西門店",
@@ -599,7 +589,8 @@
           "lat": 25.043889,
           "lng": 121.508295,
           "note": "두툼한 대만식 지파이 (키오스크 주문) / 기본 매운맛 추천, 1개 양이 많아 나눠 먹기 좋음",
-          "mapUrl": "https://maps.app.goo.gl/yC7LunNxCbakaKgK7"
+          "mapUrl": "https://maps.app.goo.gl/yC7LunNxCbakaKgK7",
+          "group": "☀️ 오후 - 시먼딩 간식 / 가성비"
         },
         {
           "tag": "🍚 시먼딩 가성비 (루로우판)",
@@ -609,37 +600,8 @@
           "lat": 25.044943,
           "lng": 121.50759,
           "note": "반숙 계란 루로우판(40~55 TWD)/굴전(85 TWD) / 현금 전용 / 매주 월요일 휴무",
-          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%A4%A9%E5%A4%A9%E5%88%A9%E7%BE%8E%E9%A3%9F%E5%9D%8A+Tian+Tian+Li+Ximending+Taipei"
-        },
-        {
-          "tag": "🍜 24시 야식 (족발덮밥)",
-          "name": "시먼누들 (24h)",
-          "localName": "西門麵店",
-          "address": "台北市萬華區內江街35號",
-          "lat": 25.041959,
-          "lng": 121.505804,
-          "note": "60년 전통 24시 족발덮밥(110~160 TWD) / 현금 필수 / 일 밤~월 새벽 휴무 / 포장 빠름",
-          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E8%A5%BF%E9%96%80%E9%BA%B5%E5%BA%97+%E5%8F%B0%E5%8C%97"
-        },
-        {
-          "tag": "🍜 24시 야식 (우육면)",
-          "name": "푸홍 우육면 (24h)",
-          "localName": "富宏牛肉麵",
-          "address": "台北市萬華區洛陽街67-69號",
-          "lat": 25.04759,
-          "lng": 121.507708,
-          "note": "24시 연중무휴 가성비 우육면(110~130 TWD) / 면/국물 1회 추가/탄산 무료 / 현금 전용",
-          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%AF%8C%E5%AE%8F%E7%89%9B%E8%82%89%E9%BA%B5+%E5%8F%B0%E5%8C%97"
-        },
-        {
-          "tag": "🍺 야식 맥주안주 (튀김)",
-          "name": "스위안 옌수지 시먼점",
-          "localName": "師園鹽酥雞 西門店",
-          "address": "台北市萬華區成都路28號",
-          "lat": 25.042487,
-          "lng": 121.506683,
-          "note": "마늘/바질향 치킨/오징어/베이비콘 튀김 / 따뜻할 때 숙소 맥주 안주 강추",
-          "mapUrl": "https://maps.app.goo.gl/xj4uhZ42Nv4dyQtw6"
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%A4%A9%E5%A4%A9%E5%88%A9%E7%BE%8E%E9%A3%9F%E5%9D%8A+Tian+Tian+Li+Ximending+Taipei",
+          "group": "☀️ 오후 - 시먼딩 간식 / 가성비"
         },
         {
           "tag": "🍮 시먼딩 디저트 (또우화)",
@@ -649,7 +611,8 @@
           "lat": 25.039359,
           "lng": 121.507056,
           "note": "카라멜밀크/전통 두화(75~85 TWD) / 12:00~21:00 영업 / 현금 위주",
-          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E6%9C%AC%E9%A1%98%E8%B1%86%E8%8A%B1%E5%BA%97+%E5%8F%B0%E5%8C%97%E8%A5%BF%E9%96%80"
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E6%9C%AC%E9%A1%98%E8%B1%86%E8%8A%B1%E5%BA%97+%E5%8F%B0%E5%8C%97%E8%A5%BF%E9%96%80",
+          "group": "☀️ 오후 - 시먼딩 간식 / 가성비"
         },
         {
           "tag": "🍩 시먼딩 간식 (도넛)",
@@ -657,7 +620,8 @@
           "localName": "一脆鮮奶脆皮甜甜圈總店",
           "address": "台北市萬華區成都路",
           "note": "겉바속촉 우유 분유 도넛 / 식기 전 즉시 섭취 권장",
-          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E4%B8%80%E8%84%86%E9%AE%AE%E5%A5%B6%E8%84%86%E7%9A%AE%E7%94%9C%E7%94%9C%E5%9C%88%E7%B8%BD%E5%BA%97+%E5%8F%B0%E5%8C%97"
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E4%B8%80%E8%84%86%E9%AE%AE%E5%A5%B6%E8%84%86%E7%9A%AE%E7%94%9C%E7%94%9C%E5%9C%88%E7%B8%BD%E5%BA%97+%E5%8F%B0%E5%8C%97",
+          "group": "☀️ 오후 - 시먼딩 간식 / 가성비"
         },
         {
           "tag": "🧋 시먼딩 음료 (밀크티)",
@@ -665,7 +629,52 @@
           "localName": "50嵐 西門町",
           "address": "台北市萬華區西寧南路",
           "note": "소펄 밀크티/아이스크림 밀크티 가성비 대용량 / 당도 30~50% 추천",
-          "mapUrl": "https://www.google.com/maps/search/?api=1&query=50%E5%B5%90+%E8%A5%BF%E9%96%80%E7%94%BA+%E5%8F%B0%E5%8C%97"
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=50%E5%B5%90+%E8%A5%BF%E9%96%80%E7%94%BA+%E5%8F%B0%E5%8C%97",
+          "group": "☀️ 오후 - 시먼딩 간식 / 가성비"
+        },
+        {
+          "tag": "🌙 용산사 연계 야시장",
+          "name": "멍지아 야시장",
+          "localName": "艋舺夜市",
+          "address": "台北市萬華區廣州街",
+          "lat": 25.0365,
+          "lng": 121.4988,
+          "note": "용산사 바로 옆 로컬 야시장 (현금 소액권) / 밤늦게 어두운 외곽 골목 단독 이동 주의",
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E8%89%8B%E8%88%BA%E5%A4%9C%E5%B8%82+Taipei",
+          "group": "🌙 저녁 - 용산사 인근 연계"
+        },
+        {
+          "tag": "🍜 24시 야식 (족발덮밥)",
+          "name": "시먼누들 (24h)",
+          "localName": "西門麵店",
+          "address": "台北市萬華區內江街35號",
+          "lat": 25.041959,
+          "lng": 121.505804,
+          "note": "60년 전통 24시 족발덮밥(110~160 TWD) / 현금 필수 / 일 밤~월 새벽 휴무 / 포장 빠름",
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E8%A5%BF%E9%96%80%E9%BA%B5%E5%BA%97+%E5%8F%B0%E5%8C%97",
+          "group": "🌃 밤 - 숙소 복귀 후 야식"
+        },
+        {
+          "tag": "🍜 24시 야식 (우육면)",
+          "name": "푸홍 우육면 (24h)",
+          "localName": "富宏牛肉麵",
+          "address": "台北市萬華區洛陽街67-69號",
+          "lat": 25.04759,
+          "lng": 121.507708,
+          "note": "24시 연중무휴 가성비 우육면(110~130 TWD) / 면/국물 1회 추가/탄산 무료 / 현금 전용",
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%AF%8C%E5%AE%8F%E7%89%9B%E8%82%89%E9%BA%B5+%E5%8F%B0%E5%8C%97",
+          "group": "🌃 밤 - 숙소 복귀 후 야식"
+        },
+        {
+          "tag": "🍺 야식 맥주안주 (튀김)",
+          "name": "스위안 옌수지 시먼점",
+          "localName": "師園鹽酥雞 西門店",
+          "address": "台北市萬華區成都路28號",
+          "lat": 25.042487,
+          "lng": 121.506683,
+          "note": "마늘/바질향 치킨/오징어/베이비콘 튀김 / 따뜻할 때 숙소 맥주 안주 강추",
+          "mapUrl": "https://maps.app.goo.gl/xj4uhZ42Nv4dyQtw6",
+          "group": "🌃 밤 - 숙소 복귀 후 야식"
         }
       ],
       "notice": "체크인 15:00 / 이전 도착 시 호텔 셀프 락커 짐 보관 가능"
@@ -1395,7 +1404,8 @@
           "localName": "多田榮吉故居",
           "address": "新北市淡水區馬偕街19號",
           "note": "소백궁 도보 2분 / 무료 입장 (양말 착용 시 실내 가능) / 단수이강 파노라마 뷰",
-          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%A4%9A%E7%94%B0%E6%A6%AE%E5%90%89%E6%95%85%E5%B1%85+%E6%B7%A1%E6%B0%B4"
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%A4%9A%E7%94%B0%E6%A6%AE%E5%90%89%E6%95%85%E5%B1%85+%E6%B7%A1%E6%B0%B4",
+          "group": "☀️ 오후 - 단수이 코스 여유 추가"
         },
         {
           "tag": "⛩️ 단수이 라오제 사찰",
@@ -1405,7 +1415,8 @@
           "lat": 25.170331,
           "lng": 121.439952,
           "note": "200년 역사 단수이 대표 마조 사원 / 라오제 큰길 산책 중 가볍게 경유",
-          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E6%B7%A1%E6%B0%B4%E7%A6%8F%E4%BD%91%E5%AE%AE+%E6%96%B0%E5%8C%97"
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E6%B7%A1%E6%B0%B4%E7%A6%8F%E4%BD%91%E5%AE%AE+%E6%96%B0%E5%8C%97",
+          "group": "☀️ 오후 - 단수이 코스 여유 추가"
         },
         {
           "tag": "⛴️ 단수이 강 건너편 여유",
@@ -1415,7 +1426,8 @@
           "lat": 25.159231,
           "lng": 121.435742,
           "note": "단수이 페리 10~15분 (왕복 80 TWD / 이지카드) / 쉬지아 대왕오징어튀김/강변 자전거",
-          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%85%AB%E9%87%8C%E6%B8%A1%E8%88%B9%E9%A0%AD+%E6%96%B0%E5%8C%97"
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%85%AB%E9%87%8C%E6%B8%A1%E8%88%B9%E9%A0%AD+%E6%96%B0%E5%8C%97",
+          "group": "☀️ 오후 - 단수이 코스 여유 추가"
         },
         {
           "tag": "🍵 빠리 뷰 찻집 (예약제)",
@@ -1423,7 +1435,8 @@
           "localName": "美好時光八里",
           "address": "新北市八里區渡船頭路",
           "note": "앤티크 강변 뷰 찻집 / 사전 온라인 예약 필수 / 우버 이동 필수 / 12세 미만 불가",
-          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E7%BE%8E%E5%A5%BD%E6%99%82%E5%85%89%E5%85%AB%E9%87%8C+%E6%96%B0%E5%8C%97"
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E7%BE%8E%E5%A5%BD%E6%99%82%E5%85%89%E5%85%AB%E9%87%8C+%E6%96%B0%E5%8C%97",
+          "group": "☀️ 오후 - 단수이 코스 여유 추가"
         },
         {
           "tag": "🖼️ 우천 실내 대안 (미술관)",
@@ -1433,7 +1446,9 @@
           "lat": 25.07203,
           "lng": 121.524661,
           "note": "위안산역 도보 10분 / 30 TWD (17시 이후 무료) / 매주 월요일 휴관",
-          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E8%87%BA%E5%8C%97%E5%B8%82%E7%AB%8B%E7%BE%8E%E8%A1%93%E9%A4%A8+Taipei"
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E8%87%BA%E5%8C%97%E5%B8%82%E7%AB%8B%E7%BE%8E%E8%A1%93%E9%A4%A8+Taipei",
+          "group": "☔ 오후 - 단수이 야외 우천 대체",
+          "groupTone": "rain"
         },
         {
           "tag": "🏯 궁전 랜드마크/터널 투어",
@@ -1443,7 +1458,8 @@
           "lat": 25.078765,
           "lng": 121.526206,
           "note": "위안산역 셔틀/택시 10분 / 로비 무료 / 지하 비밀터널 투어 유료(예약 권장)",
-          "mapUrl": "https://www.google.com/maps/search/?api=1&query=The+Grand+Hotel+%E5%9C%93%E5%B1%B1%E5%A4%A7%E9%A3%AF%E5%BA%97+Taipei"
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=The+Grand+Hotel+%E5%9C%93%E5%B1%B1%E5%A4%A7%E9%A3%AF%E5%BA%97+Taipei",
+          "group": "🌆 저녁 전 - 시내 복귀 경유 (원산역)"
         }
       ],
       "notice": "09:00 국립 고궁 박물원 오픈런 목표\n박물관 실내 냉방이 강하므로 얇은 겉옷 챙기기"
@@ -2290,8 +2306,9 @@
           "address": "台北市中正區金華街30-1號",
           "lat": 25.031326,
           "lng": 121.52118,
-          "note": "DAY 5 메인 조식집을 DAY 3 아침에 앞당겨 방문 가능 / 05:00~11:30 / 현금 전용",
-          "mapUrl": "https://maps.app.goo.gl/SH1uuSiiDoYVL5Hm8"
+          "note": "대만 전통 또우장/샤오빙 조식 노포 / 05:00~11:30 / 현금 전용",
+          "mapUrl": "https://maps.app.goo.gl/SH1uuSiiDoYVL5Hm8",
+          "group": "🌅 아침 - 출발 전 조식 추가"
         },
         {
           "forSpotId": "dianshuilou",
@@ -2343,7 +2360,8 @@
           "lat": 25.025883,
           "lng": 121.5135,
           "note": "숯불 대만 소시지(40 TWD / 생마늘 필수) + 옆집 금귤레몬주스 / 현금 / 월요일 휴무",
-          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E9%BB%83%E5%AE%B6%E9%A6%99%E8%85%B8+%E6%B3%89%E5%B7%9E%E8%A1%97+%E5%8F%B0%E5%8C%97"
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E9%BB%83%E5%AE%B6%E9%A6%99%E8%85%B8+%E6%B3%89%E5%B7%9E%E8%A1%97+%E5%8F%B0%E5%8C%97",
+          "group": "☀️ 오후 - 중정기념당 인근 간식"
         },
         {
           "tag": "🦪 디화제 로컬 노포",
@@ -2351,7 +2369,8 @@
           "localName": "源慶鮮蚵",
           "address": "台北市大同區迪化街一段28號",
           "note": "50년 굴국(90 TWD)/작은 오징어 비빔국수(110 TWD) 노포 / 합석 기본",
-          "mapUrl": "https://maps.app.goo.gl/Hj6adi2vpjFCWRKHA?g_st=akt"
+          "mapUrl": "https://maps.app.goo.gl/Hj6adi2vpjFCWRKHA?g_st=akt",
+          "group": "🌆 오후 - 디화제 로컬 추가"
         },
         {
           "forSpotId": "ningxia-nm",
@@ -2768,14 +2787,6 @@
           }
         },
         {
-          "tag": "🛍️ 신이구 스카이워크/백화점",
-          "name": "신이 쇼핑지구",
-          "localName": "信義商圈",
-          "address": "台北市信義區松壽路",
-          "note": "시정부역~101 공중 보행교(스카이워크) 직결 / 애플스토어/백화점 우천 산책 최적",
-          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E4%BF%A1%E7%BE%A9%E5%95%86%E5%9C%88+Taipei"
-        },
-        {
           "tag": "📸 101 배경 인생샷 권촌",
           "name": "쓰쓰난춘",
           "localName": "四四南村",
@@ -2783,7 +2794,17 @@
           "lat": 25.031545,
           "lng": 121.561881,
           "note": "101 바로 남쪽 옛 군인 마을 (무료 / 15~20분 컷) / 잔디 언덕 101 뷰포인트/주말 심플마켓",
-          "mapUrl": "https://maps.app.goo.gl/Jrib1vWMS8PqrDCY7"
+          "mapUrl": "https://maps.app.goo.gl/Jrib1vWMS8PqrDCY7",
+          "group": "☀️ 오후 - 쑹산~샹산 인근 여유 추가"
+        },
+        {
+          "tag": "🍍 펑리수 무료 시식 플래그십",
+          "name": "서니힐 민생공원점",
+          "localName": "微熱山丘 台北民生公園門市",
+          "address": "台北市松山區民生東路五段36巷4弄1號",
+          "note": "방문객 전원 펑리수 1개 + 우롱차 무료 시식 / 10입 약 420~500 TWD / 택시 이동 권장",
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%BE%AE%E7%86%B1%E5%B1%B1%E4%B8%98+%E5%8F%B0%E5%8C%97%E6%B0%91%E7%94%9F%E5%85%AC%E5%9C%92%E9%96%80%E5%B8%82+Taipei",
+          "group": "☀️ 오후 - 쑹산~샹산 인근 여유 추가"
         },
         {
           "tag": "🏟️ 우천 실내 대피/식당가",
@@ -2793,7 +2814,19 @@
           "lat": 25.042405,
           "lng": 121.559581,
           "note": "국부기념관역 직결 / 쑹산 문창 바로 앞 4만 석 돔구장/대형 실내 쇼핑몰/식당가",
-          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E8%87%BA%E5%8C%97%E5%A4%A7%E5%B7%A8%E8%9B%8B+Taipei"
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E8%87%BA%E5%8C%97%E5%A4%A7%E5%B7%A8%E8%9B%8B+Taipei",
+          "group": "☔ 오후 - 쑹산~샹산 우천 / 실내 대피",
+          "groupTone": "rain"
+        },
+        {
+          "tag": "🛍️ 신이구 스카이워크/백화점",
+          "name": "신이 쇼핑지구",
+          "localName": "信義商圈",
+          "address": "台北市信義區松壽路",
+          "note": "시정부역~101 공중 보행교(스카이워크) 직결 / 애플스토어/백화점 우천 산책 최적",
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E4%BF%A1%E7%BE%A9%E5%95%86%E5%9C%88+Taipei",
+          "group": "☔ 오후 - 쑹산~샹산 우천 / 실내 대피",
+          "groupTone": "rain"
         },
         {
           "tag": "🛍️ 동구 백화점/편집숍 상권",
@@ -2801,7 +2834,9 @@
           "localName": "忠孝復興-忠孝敦化",
           "address": "台北市大安區忠孝東路四段",
           "note": "SOGO 백화점/지하상가/동취 골목 편집숍/이자카야 / 우천 시 실내 대피 최적",
-          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%BF%A0%E5%AD%9D%E6%95%A6%E5%8C%96+Taipei"
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%BF%A0%E5%AD%9D%E6%95%A6%E5%8C%96+Taipei",
+          "group": "☔ 오후 - 동구 쇼핑 / 편집샵 코스 대체",
+          "groupTone": "rain"
         },
         {
           "tag": "🎒 UL 백패킹 성지 편집샵",
@@ -2811,7 +2846,9 @@
           "lat": 25.043596,
           "lng": 121.545349,
           "note": "중샤오푸싱 주택가 2층(입구 초인종) / 야마토미치 공식 거점/화이트 헬리녹스/릿지",
-          "mapUrl": "https://maps.app.goo.gl/14nKkZ49za91yn9C8?g_st=akt"
+          "mapUrl": "https://maps.app.goo.gl/14nKkZ49za91yn9C8?g_st=akt",
+          "group": "☔ 오후 - 동구 쇼핑 / 편집샵 코스 대체",
+          "groupTone": "rain"
         },
         {
           "tag": "🧥 어반 아웃도어 편집샵",
@@ -2819,15 +2856,9 @@
           "localName": "COW RECORDS",
           "address": "台北市大安區安東街40巷7號",
           "note": "샘플러스 도보 연계 / 몽벨 등 일본 인디 아웃도어 의류/기능성 소품 편집샵",
-          "mapUrl": "https://maps.app.goo.gl/VTi58xbh9aPUDyKT7?g_st=akt"
-        },
-        {
-          "tag": "🍍 펑리수 무료 시식 플래그십",
-          "name": "서니힐 민생공원점",
-          "localName": "微熱山丘 台北民生公園門市",
-          "address": "台北市松山區民生東路五段36巷4弄1號",
-          "note": "방문객 전원 펑리수 1개 + 우롱차 무료 시식 / 10입 약 420~500 TWD / 택시 이동 권장",
-          "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%BE%AE%E7%86%B1%E5%B1%B1%E4%B8%98+%E5%8F%B0%E5%8C%97%E6%B0%91%E7%94%9F%E5%85%AC%E5%9C%92%E9%96%80%E5%B8%82+Taipei"
+          "mapUrl": "https://maps.app.goo.gl/VTi58xbh9aPUDyKT7?g_st=akt",
+          "group": "☔ 오후 - 동구 쇼핑 / 편집샵 코스 대체",
+          "groupTone": "rain"
         }
       ],
       "notice": "★여권 원본 필수 지참 (카발란 2,000 TWD 이상 택스리펀)\n시정부 버스터미널 이지카드 태그 탑승\n샹산 야경용 편한 운동화 / 모기기피제 챙기기"
@@ -2837,7 +2868,7 @@
       "date": "",
       "label": "DAY 5",
       "title": "조식 / 마지막 쇼핑 / 귀국",
-      "summary": "鼎元豆漿 대만식 아침 → 까르푸 꾸이린점 (타오위안 편은 전날 밤 완료 권장) → 숙소 짐 픽업 → 공항 이동",
+      "summary": "젠홍 우육면 조식 → 루이탕 제과점 → 까르푸 꾸이린점 (타오위안 편은 전날 밤 완료 권장) → 숙소 짐 픽업 → 공항 이동",
       "spots": [
         {
           "id": "d5-hotel",
@@ -2878,6 +2909,32 @@
           }
         },
         {
+          "id": "ruyi-kaifeng",
+          "time": "08:45",
+          "category": "쇼핑",
+          "icon": "🥧",
+          "display": "slim",
+          "slimLabel": "🥧 태양병 / 기념품",
+          "name": "루이탕 제과점 (如邑堂 台北開封店)",
+          "localName": "如邑堂 台北開封店",
+          "address": "台北市萬華區開封街二段22號",
+          "lat": 25.046097,
+          "lng": 121.508484,
+          "transit": "젠홍 우육면에서 숙소 방향 도보 2~3분 (150m)",
+          "note": "08:00~22:00 / 타이중 태양병 챔피언 기념품샵 / 무료 시식 제공",
+          "mapUrl": "https://maps.app.goo.gl/Rk6hU66PqfehMJey5",
+          "guide": {
+            "subtitle": "타이중 태양병 챔피언 - 추천 기념품 & 시식 팁",
+            "sections": [
+              {
+                "title": "추천 메뉴 & 구매 팁",
+                "open": true,
+                "body": "• 대표 메뉴: 오리지널 태양병(經典原味太陽餅), 꿀/철관음/말차/치즈 태양병 (기존 대비 당도 55% 저감, 120겹 페이스트리).\n• 기타 인기템: 토봉리수(土鳳梨酥), 철관음 펑리수, 에그요크 페이스트리(餡金流蛋黃酥), 레몬케이크, 마카다미아 타르트.\n• 매장 내 무료 시식 가능하며, 젠홍 우육면에서 솔라리아 니시테츠 호텔로 돌아가는 길목이라 조식 후 바로 들르기 동선 최적."
+              }
+            ]
+          }
+        },
+        {
           "id": "carrefour-guilin",
           "time": "09:15",
           "category": "쇼핑",
@@ -2887,7 +2944,7 @@
           "address": "台北市萬華區桂林路1號",
           "lat": 25.037892,
           "lng": 121.505859,
-          "transit": "딩위안또우장에서 4인 택시 6분 (숙소 도보 7~10분)",
+          "transit": "루이탕 제과점 / 숙소에서 도보 8~10분 (4인 택시 4분)",
           "note": "★타오위안 편(10:00 출발)이면 DAY 4 밤에 미리 완료 권장 / 쑹산 편은 09:15~11:00 여유 쇼핑 / 여권 택스리펀",
           "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%AE%B6%E6%A8%82%E7%A6%8F+%E6%A1%82%E6%9E%97%E5%BA%97+Taipei",
           "guide": {

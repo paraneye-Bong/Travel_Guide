@@ -717,6 +717,45 @@
       color: #fff;
       margin-left: auto;
     }
+    .planb-group {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .planb-group-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-line);
+      color: var(--accent);
+    }
+    .planb-group-hdr.rain {
+      background: #EDF2F6;
+      border-color: #C7D6E2;
+      color: #2E4E68;
+    }
+    .planb-group-cnt {
+      font-size: 10.5px;
+      font-weight: 700;
+      opacity: 0.78;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .planb-group-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .planb-group-list > div {
+      background: var(--surface) !important;
+    }
     @media (max-width: 639px) {
       .tl-list { margin-left: -10px; }
       .tl-row, .tl-edge, .area-docent-banner, .slim-banner {
@@ -5589,15 +5628,52 @@
     function buildPlanBHtml(day) {
       const dayWide = (day.planB || []).map((p, idx) => ({ p, idx })).filter(({ p }) => !p.forSpotId);
       if (!dayWide.length) return '';
+      const hasGroups = dayWide.some(({ p }) => Boolean(p.group && String(p.group).trim()));
+      let bodyHtml = '';
+      if (!hasGroups) {
+        bodyHtml = `
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border-soft);">
+            ${dayWide.map(({ p, idx }) => buildPlanBItemHtml(p, day.id, idx, null)).join('')}
+          </div>
+        `;
+      } else {
+        const groups = [];
+        const groupMap = new Map();
+        dayWide.forEach(entry => {
+          const gName = (entry.p.group && String(entry.p.group).trim()) || '기타 여유 후보';
+          if (!groupMap.has(gName)) {
+            const isRain = entry.p.groupTone === 'rain' || /☔|우천/.test(gName);
+            const gObj = { name: gName, isRain, items: [] };
+            groupMap.set(gName, gObj);
+            groups.push(gObj);
+          } else if (entry.p.groupTone === 'rain') {
+            groupMap.get(gName).isRain = true;
+          }
+          groupMap.get(gName).items.push(entry);
+        });
+        bodyHtml = `
+          <div style="display:flex;flex-direction:column;gap:12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border-soft);">
+            ${groups.map(g => `
+              <div class="planb-group">
+                <div class="planb-group-hdr${g.isRain ? ' rain' : ''}">
+                  <span>${esc(g.name)}</span>
+                  <span class="planb-group-cnt">${g.items.length}곳</span>
+                </div>
+                <div class="planb-group-list">
+                  ${g.items.map(({ p, idx }) => buildPlanBItemHtml(p, day.id, idx, null)).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
       return `
         <details class="card" style="padding:10px 14px;background:var(--surface-sub);">
           <summary style="list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;color:var(--text-sub);">
             <span>💡 오늘 전체 대안 / 여유 후보 (${dayWide.length}곳)</span>
             <span style="color:var(--text-muted);">▾</span>
           </summary>
-          <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border-soft);">
-            ${dayWide.map(({ p, idx }) => buildPlanBItemHtml(p, day.id, idx, null)).join('')}
-          </div>
+          ${bodyHtml}
         </details>
       `;
     }
