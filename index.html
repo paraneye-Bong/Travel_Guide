@@ -888,6 +888,22 @@
       border-color: #B4782B;
       color: var(--warm-text);
     }
+    .map-pin.planb.numbered {
+      width: auto;
+      min-width: 26px;
+      height: 23px;
+      padding: 0 5px;
+      border-radius: 999px;
+      font-size: 9.5px;
+      letter-spacing: -0.03em;
+    }
+    .map-pin.planb.active {
+      background: #B4782B;
+      border-color: #fff;
+      color: #fff;
+      transform: scale(1.18);
+      box-shadow: 0 0 0 4px rgba(180, 120, 43, 0.28);
+    }
     .map-pin.slim {
       width: 17px;
       height: 17px;
@@ -5940,25 +5956,79 @@
     }
 
     function clearPlanBMapPins() {
-      mapPlanBMarkers.forEach(m => m.remove());
+      mapPlanBMarkers.forEach(item => (item.marker || item).remove());
       mapPlanBMarkers = [];
+      if (activeMapPopup && activeMapPopup._kind === 'planb') {
+        activeMapPopup.remove();
+        activeMapPopup = null;
+      }
+    }
+    function openPlanBPinPopup(day, p, idx, targetMeta) {
+      if (!mapInstance || !p || typeof p.lat !== 'number' || typeof p.lng !== 'number') return;
+      if (activeMapPopup) { activeMapPopup.remove(); activeMapPopup = null; }
+      mapSlimMarkers.forEach(item => {
+        item.el.classList.remove('active');
+        item.marker.getElement().style.zIndex = '3';
+      });
+      mapPlanBMarkers.forEach(item => {
+        const isAct = item.idx === idx;
+        item.el.classList.toggle('active', isAct);
+        item.marker.getElement().style.zIndex = isAct ? '13' : '4';
+      });
+      const isRain = p.groupTone === 'rain' || /☔|우천/.test(String(p.group || p.tag || ''));
+      const badgeColor = isRain ? '#2E4E68' : 'var(--warm-text)';
+      const badgeTxt = targetMeta
+        ? `💡 ${targetMeta.num}번 ${targetMeta.spot.name} 대안`
+        : `💡 ${p.group || p.tag || '오늘 전체 대안'}`;
+      const mapHref = resolveSpotMapUrl(p);
+      const html = `
+        <div style="min-width:175px;max-width:235px;display:flex;flex-direction:column;gap:4px;">
+          <div style="font-size:10px;font-weight:800;color:${badgeColor};line-height:1.3;">${esc(badgeTxt)}</div>
+          <div style="font-size:13px;font-weight:800;color:var(--text);line-height:1.3;">${esc(p.name)}</div>
+          ${p.localName ? `<div style="font-size:10.5px;color:var(--text-muted);line-height:1.25;">${esc(p.localName)}</div>` : ''}
+          ${p.note ? `<div style="font-size:11px;color:var(--text-sub);line-height:1.35;">${esc(p.note)}</div>` : ''}
+          <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:3px;">
+            ${mapHref ? `<a class="btn-chip xs" href="${esc(mapHref)}" target="_blank" rel="noopener" style="padding:4px 8px;">🗺️ 지도</a>` : ''}
+            <button class="btn-chip xs" style="padding:4px 8px;background:var(--warm-bg);color:var(--warm-text);border-color:var(--warm-border);" onclick="openTaxi('${esc(p.localName || p.name)}','${esc(p.address || '')}','${esc(p.name)}','${esc(mapHref)}')">현지어</button>
+            ${p.guide ? `<button class="btn-chip warm xs" style="padding:4px 8px;" onclick="openPlanBGuide('${esc(day.id)}', ${idx})">📖 가이드</button>` : ''}
+          </div>
+        </div>
+      `;
+      activeMapPopup = new maplibregl.Popup({ offset: 14, maxWidth: '255px' })
+        .setLngLat([p.lng, p.lat])
+        .setHTML(html)
+        .addTo(mapInstance);
+      activeMapPopup._kind = 'planb';
+      activeMapPopup.on('close', () => {
+        mapPlanBMarkers.forEach(item => {
+          item.el.classList.remove('active');
+          item.marker.getElement().style.zIndex = '4';
+        });
+      });
     }
     function renderPlanBMapPins(day) {
       clearPlanBMapPins();
       if (!state.showPlanBPins || !mapInstance) return;
+      const numbered = (day?.spots || []).filter(s => isNumberedSpot(s));
+      const spotNumMap = {};
+      numbered.forEach((s, i) => {
+        spotNumMap[s.id] = { num: i + 1, spot: s };
+        if (s.replacedSpotId) spotNumMap[s.replacedSpotId] = { num: i + 1, spot: s };
+      });
       (day.planB || []).forEach((p, idx) => {
         if (typeof p.lat !== 'number' || typeof p.lng !== 'number') return;
+        const targetMeta = p.forSpotId ? (spotNumMap[p.forSpotId] || null) : null;
         const el = document.createElement('div');
-        el.className = 'map-pin planb';
-        el.textContent = 'B';
-        el.title = `대안: ${p.name}`;
+        el.className = targetMeta ? 'map-pin planb numbered' : 'map-pin planb';
+        el.textContent = targetMeta ? `${targetMeta.num}B` : 'B';
+        el.title = targetMeta ? `${targetMeta.num}번 대안: ${p.name}` : `대안: ${p.name}`;
         el.addEventListener('click', (ev) => {
           ev.stopPropagation();
-          showToast(`💡 대안 후보: ${p.name}`);
-          if (p.guide) openPlanBGuide(day.id, idx);
+          openPlanBPinPopup(day, p, idx, targetMeta);
         });
-        const m = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([p.lng, p.lat]).addTo(mapInstance);
-        mapPlanBMarkers.push(m);
+        const marker = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([p.lng, p.lat]).addTo(mapInstance);
+        marker.getElement().style.zIndex = '4';
+        mapPlanBMarkers.push({ idx, marker, el });
       });
     }
 

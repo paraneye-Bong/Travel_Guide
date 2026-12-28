@@ -1868,6 +1868,32 @@
           }
         },
         {
+          "id": "yuanqing-oyster",
+          "time": "15:25",
+          "category": "간식",
+          "icon": "🦪",
+          "display": "slim",
+          "slimLabel": "🦪 굴국 / 오징어면",
+          "name": "위엔칭센커 디화점 (源慶鮮蚵)",
+          "localName": "源慶鮮蚵 台北迪化店",
+          "address": "台北市大同區迪化街一段28號",
+          "lat": 25.054446,
+          "lng": 121.50999,
+          "transit": "디화제 영락시장 맞은편 / 샤하이 성황묘 옆",
+          "note": "11:00~20:20 / 50년 굴국(90 TWD)·오징어 비빔국수(110 TWD) 로컬 노포 / 합석 기본",
+          "mapUrl": "https://maps.app.goo.gl/uJWovhvMbhKAiWbRA",
+          "guide": {
+            "subtitle": "디화제 영락시장 앞 생굴·한치 로컬 노포 - 추천 메뉴",
+            "sections": [
+              {
+                "title": "추천 메뉴 & 이용 팁",
+                "open": true,
+                "body": "• 대표 메뉴: 생굴국(鮮蚵湯) / 한치국(小卷湯) 90~130 TWD, 생굴·한치 비빔국수 110~150 TWD, 기본 계란비빔면 45 TWD.\n• 특제 향판장(源慶香瓣醬) 소스를 곁들여 먹는 게 별미이며, 한약재 조림 반찬(대창 조림 등 70~90 TWD)도 인기.\n• 매일 11:00~20:20 영업, 합석 기본. 바로 뒤에 닝샤 야시장이 있으므로 출출할 때 가볍게 나눠 맛보기 추천."
+              }
+            ]
+          }
+        },
+        {
           "id": "liangshanpo-108",
           "time": "15:45",
           "category": "쇼핑",
@@ -2243,15 +2269,6 @@
           "note": "숯불 대만 소시지(40 TWD / 생마늘 필수) + 옆집 금귤레몬주스 / 현금 / 월요일 휴무",
           "mapUrl": "https://maps.app.goo.gl/VAnsY48d8jpMZ6zS7",
           "group": "☀️ 오후 - 중정기념당 인근 간식"
-        },
-        {
-          "tag": "🦪 디화제 로컬 노포",
-          "name": "위엔칭센커 디화점",
-          "localName": "源慶鮮蚵",
-          "address": "台北市大同區迪化街一段28號",
-          "note": "50년 굴국(90 TWD)/작은 오징어 비빔국수(110 TWD) 노포 / 합석 기본",
-          "mapUrl": "https://maps.app.goo.gl/Hj6adi2vpjFCWRKHA?g_st=akt",
-          "group": "🌆 오후 - 디화제 로컬 추가"
         },
         {
           "forSpotId": "ningxia-nm",
@@ -2718,9 +2735,11 @@
           "localName": "COW RECORDS",
           "address": "台北市大安區安東街40巷7號",
           "note": "샘플러스 도보 연계 / 몽벨 등 일본 인디 아웃도어 의류/기능성 소품 편집샵",
-          "mapUrl": "https://maps.app.goo.gl/VTi58xbh9aPUDyKT7?g_st=akt",
+          "mapUrl": "https://maps.app.goo.gl/rpgvtMongHaGgEG9A",
           "group": "☔ 오후 - 동구 쇼핑 / 편집샵 코스 대체",
-          "groupTone": "rain"
+          "groupTone": "rain",
+          "lat": 25.044164,
+          "lng": 121.541855
         }
       ],
       "notice": "★여권 원본 필수 지참 (카발란 2,000 TWD 이상 택스리펀)\n시정부 버스터미널 이지카드 태그 탑승\n샹산 야경용 편한 운동화 / 모기기피제 챙기기"
