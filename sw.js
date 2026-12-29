@@ -1,4 +1,4 @@
-const CACHE_NAME = 'travel-guide-v2.4.0';
+const CACHE_NAME = 'travel-guide-v2.5.0';
 const AUDIO_CACHE_NAME = 'travel-guide-audio-v1';
 const CORE_ASSETS = [
   './',
