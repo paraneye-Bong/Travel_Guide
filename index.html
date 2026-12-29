@@ -129,6 +129,22 @@
       flex-shrink: 0;
     }
     .offline-pill.show { display: inline-flex; align-items: center; }
+    .pending-sync-pill {
+      display: none;
+      border: 1px solid var(--warm-border);
+      background: var(--warm-bg);
+      color: var(--warm-text);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      cursor: pointer;
+      flex-shrink: 0;
+      white-space: nowrap;
+      transition: transform 0.1s, opacity 0.15s;
+    }
+    .pending-sync-pill.show { display: inline-flex; align-items: center; gap: 3px; }
+    .pending-sync-pill:active { transform: scale(0.96); opacity: 0.85; }
     .header-actions {
       display: flex;
       align-items: center;
@@ -346,6 +362,7 @@
       grid-column: 1 / -1;
     }
     body[data-layout="tablet-portrait"] .sheet { max-width: 700px; }
+    body[data-layout="tablet-portrait"] #guide-overlay .sheet { min-height: 48dvh; }
     body[data-layout="tablet-portrait"] .dialog { max-width: 460px; }
     body[data-layout="tablet-portrait"] .exp-fab { right: 20px; }
 
@@ -1828,6 +1845,7 @@
         <div class="header-left">
           <span id="header-title" class="header-title" onclick="onHeaderTitleTap()">여행 안내</span>
           <span id="offline-pill" class="offline-pill">오프라인</span>
+          <button id="pending-sync-pill" type="button" class="pending-sync-pill" onclick="onPendingSyncPillClick()" title="오프라인 동기화 대기 항목 전송"></button>
           <button id="trip-switch-btn" class="btn-chip accent xs" style="display:none;" onclick="openTripSwitcher()">전환 ▾</button>
         </div>
         <nav id="header-seg-nav" class="seg-nav header-seg-nav" aria-label="주요 탭">
@@ -2848,6 +2866,169 @@
       localStorage.setItem(keyTrip(field), (typeof val === 'string' || typeof val === 'number') ? String(val) : JSON.stringify(val));
     }
 
+    // =========================================================================
+    // 오프라인 로컬 대기열 (Outbox — 텍스트 지출·환전 한정, 온라인 복구 시 선전송)
+    // =========================================================================
+    let _flushingOfflineQueue = false;
+    function loadOfflineQueue() {
+      if (!state.slug) return [];
+      try {
+        const arr = JSON.parse(localStorage.getItem(keyTrip('offlineQueue')) || '[]');
+        return Array.isArray(arr) ? arr : [];
+      } catch { return []; }
+    }
+    function saveOfflineQueue(list) {
+      if (!state.slug) return;
+      localStorage.setItem(keyTrip('offlineQueue'), JSON.stringify(Array.isArray(list) ? list : []));
+      syncOfflineBadge();
+    }
+    function getPendingOfflineIdSet(kind) {
+      const s = new Set();
+      loadOfflineQueue().forEach(q => { if (q && q.kind === kind && q.id) s.add(q.id); });
+      return s;
+    }
+    function isNetworkOfflineError(err) {
+      if (!navigator.onLine) return true;
+      const msg = String(err?.message || err || '');
+      return err?.name === 'TypeError' || /Failed to fetch|NetworkError|Load failed|오프라인 상태/i.test(msg);
+    }
+    function enqueueOfflineOp({ kind, op, id, payload = null, isNewOffline = false }) {
+      const queue = loadOfflineQueue();
+      const idx = queue.findIndex(q => q.kind === kind && q.id === id);
+      if (op === 'save') {
+        const prevIsNew = idx >= 0 ? Boolean(queue[idx].isNewOffline) : Boolean(isNewOffline);
+        const entry = {
+          qid: `q_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          kind, op: 'save', id,
+          payload: payload ? structuredClone(payload) : null,
+          isNewOffline: prevIsNew,
+          queuedAt: new Date().toISOString()
+        };
+        if (idx >= 0) queue[idx] = entry;
+        else queue.push(entry);
+      } else if (op === 'delete') {
+        if (idx >= 0 && queue[idx].op === 'save' && queue[idx].isNewOffline) {
+          // 오프라인에서 새로 만든 뒤 바로 삭제 → 서버 전송 불필요
+          queue.splice(idx, 1);
+        } else {
+          const entry = {
+            qid: `q_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            kind, op: 'delete', id, payload: null, isNewOffline: false,
+            queuedAt: new Date().toISOString()
+          };
+          if (idx >= 0) queue[idx] = entry;
+          else queue.push(entry);
+        }
+      }
+      saveOfflineQueue(queue);
+    }
+    function dequeueOfflineOp(kind, id) {
+      const queue = loadOfflineQueue();
+      const next = queue.filter(q => !(q.kind === kind && q.id === id));
+      if (next.length !== queue.length) saveOfflineQueue(next);
+    }
+    function applyOfflineQueueOverlay() {
+      const queue = loadOfflineQueue();
+      if (!queue.length || !state.slug) return;
+      const ts = loadTripState();
+      let expenses = [...ts.expenses];
+      let exchanges = [...ts.exchanges];
+      let expChanged = false, exChanged = false;
+      queue.forEach(q => {
+        if (q.kind === 'expense') {
+          expChanged = true;
+          if (q.op === 'save' && q.payload) {
+            const i = expenses.findIndex(e => e.id === q.id);
+            if (i >= 0) expenses[i] = { ...expenses[i], ...q.payload };
+            else expenses.unshift({ ...q.payload });
+          } else if (q.op === 'delete') {
+            expenses = expenses.filter(e => e.id !== q.id);
+          }
+        } else if (q.kind === 'exchange') {
+          exChanged = true;
+          if (q.op === 'save' && q.payload) {
+            const i = exchanges.findIndex(x => x.id === q.id);
+            if (i >= 0) exchanges[i] = { ...exchanges[i], ...q.payload };
+            else exchanges.push({ ...q.payload });
+          } else if (q.op === 'delete') {
+            exchanges = exchanges.filter(x => x.id !== q.id);
+          }
+        }
+      });
+      if (expChanged) saveTripField('expenses', expenses);
+      if (exChanged) saveTripField('exchanges', exchanges);
+    }
+    async function flushOfflineQueue({ silent = false } = {}) {
+      if (_flushingOfflineQueue || !isCloudMode() || !state.slug) {
+        return { sent: 0, remaining: loadOfflineQueue().length, failed: false };
+      }
+      const initial = loadOfflineQueue();
+      if (!initial.length) return { sent: 0, remaining: 0, failed: false };
+      if (!navigator.onLine) return { sent: 0, remaining: initial.length, failed: false };
+      const token = getAdminToken();
+      if (!state.isAdmin || !token) return { sent: 0, remaining: initial.length, failed: false };
+
+      _flushingOfflineQueue = true;
+      syncOfflineBadge();
+      let sent = 0;
+      let lastData = null;
+      let failed = false;
+      try {
+        while (true) {
+          const cur = loadOfflineQueue();
+          if (!cur.length) break;
+          if (!navigator.onLine) { failed = true; break; }
+          const item = cur[0];
+          let req = null;
+          if (item.kind === 'expense' && item.op === 'save') {
+            req = { action: 'saveExpense', tripId: state.slug, token, expense: item.payload };
+          } else if (item.kind === 'expense' && item.op === 'delete') {
+            req = { action: 'deleteExpense', tripId: state.slug, token, id: item.id };
+          } else if (item.kind === 'exchange' && item.op === 'save') {
+            req = { action: 'saveExchange', tripId: state.slug, token, exchange: item.payload };
+          } else if (item.kind === 'exchange' && item.op === 'delete') {
+            req = { action: 'deleteExchange', tripId: state.slug, token, id: item.id };
+          }
+          if (!req) {
+            cur.shift();
+            saveOfflineQueue(cur);
+            continue;
+          }
+          try {
+            const res = await callGas(req);
+            if (res && res.data) lastData = res.data;
+            cur.shift();
+            saveOfflineQueue(cur);
+            sent++;
+          } catch (err) {
+            failed = true;
+            if (!silent && !isNetworkOfflineError(err)) showToast(err.message || '대기 항목 전송 실패');
+            break;
+          }
+        }
+        if (lastData) applyCloudPayload(lastData);
+      } finally {
+        _flushingOfflineQueue = false;
+        syncOfflineBadge();
+      }
+      const remaining = loadOfflineQueue().length;
+      if (sent > 0 && remaining === 0) {
+        showToast(`☁️ 오프라인 대기 ${sent}건 자동 전송 완료`);
+      } else if (sent > 0 && remaining > 0) {
+        showToast(`☁️ ${sent}건 전송 완료 (남은 대기 ${remaining}건)`);
+      }
+      return { sent, remaining, failed };
+    }
+    function onPendingSyncPillClick() {
+      const cnt = loadOfflineQueue().length;
+      if (!cnt) { syncOfflineBadge(); return; }
+      if (!navigator.onLine) {
+        showToast(`오프라인 상태입니다 (${cnt}건 대기 — 온라인 복구 시 자동 전송)`);
+        return;
+      }
+      syncTripExpenses({ silent: false });
+    }
+
     async function callGas(payload, { timeoutMs = 0 } = {}) {
       if (!isCloudMode()) throw new Error('로컬 모드입니다.');
       if (!navigator.onLine) throw new Error('오프라인 상태입니다. 네트워크 연결 후 다시 시도해 주세요.');
@@ -3439,6 +3620,7 @@
         if (Array.isArray(data.deposits)) saveTripField('deposits', data.deposits);
         if (Array.isArray(data.exchanges)) saveTripField('exchanges', data.exchanges);
         if (Array.isArray(data.expenses)) saveTripField('expenses', data.expenses);
+        if (loadOfflineQueue().length > 0) applyOfflineQueueOverlay();
         if (Array.isArray(data.comments)) saveTripField('comments', data.comments);
         if (Array.isArray(data.scheduleOverrides)) saveScheduleOverrides(data.scheduleOverrides, { fromCloud: true });
         if (data.tripMeta || Array.isArray(data.scheduleOverrides)) {
@@ -3474,25 +3656,42 @@
 
     async function syncTripExpenses({ silent = false } = {}) {
       if (!isCloudMode() || !state.slug) return;
+      const pendingBefore = loadOfflineQueue().length;
       if (!navigator.onLine) {
         state.syncStatus = 'offline';
-        if (!silent) showToast('오프라인 상태 — 마지막 캐시를 표시합니다');
+        syncOfflineBadge();
+        if (!silent) showToast(pendingBefore > 0 ? `오프라인 상태 — 동기화 대기 ${pendingBefore}건 (온라인 시 자동 전송)` : '오프라인 상태 — 마지막 캐시를 표시합니다');
         if (state.tab === 'expenses' || state.tab === 'settlement') render();
         return;
       }
       state.syncStatus = 'loading';
       if (state.tab === 'expenses' || state.tab === 'settlement') render();
       try {
+        let flushedSent = 0;
+        if (pendingBefore > 0) {
+          const fl = await flushOfflineQueue({ silent });
+          flushedSent = fl.sent;
+          if (fl.remaining > 0) {
+            state.syncStatus = navigator.onLine ? 'error' : 'offline';
+            if (!silent && flushedSent === 0) showToast(`동기화 대기 ${fl.remaining}건 전송 보류 — 잠시 후 다시 시도해 주세요`);
+            render();
+            if (document.getElementById('settings-overlay')?.classList.contains('open')) renderSettingsBody();
+            return;
+          }
+        }
         const res = await callGas({ action: 'getTripExpenses', tripId: state.slug });
         applyCloudPayload(res.data);
         state.syncStatus = 'synced';
-        if (!silent) showToast('☁️ 동기화 완료');
+        syncOfflineBadge();
+        if (!silent && flushedSent === 0) showToast('☁️ 동기화 완료');
         render();
+        if (document.getElementById('settings-overlay')?.classList.contains('open')) renderSettingsBody();
         if (state.commentTargetId && document.getElementById('comment-overlay')?.classList.contains('open')) {
           renderCommentModalBody();
         }
       } catch (err) {
         state.syncStatus = navigator.onLine ? 'error' : 'offline';
+        syncOfflineBadge();
         if (!silent) showToast(err.message || '동기화에 실패했습니다');
         if (state.tab === 'expenses' || state.tab === 'settlement') render();
       }
@@ -3591,10 +3790,35 @@
       window._toastT = setTimeout(() => el.classList.remove('show'), 2300);
     }
     function syncOfflineBadge() {
-      document.getElementById('offline-pill').classList.toggle('show', !navigator.onLine);
+      const offEl = document.getElementById('offline-pill');
+      if (offEl) offEl.classList.toggle('show', !navigator.onLine);
+      const pendEl = document.getElementById('pending-sync-pill');
+      if (pendEl) {
+        const cnt = (tripData && isCloudMode()) ? loadOfflineQueue().length : 0;
+        pendEl.classList.toggle('show', cnt > 0);
+        if (cnt > 0) {
+          pendEl.textContent = _flushingOfflineQueue ? '🔄 전송중' : `⏳ ${cnt}건`;
+        }
+      }
     }
-    window.addEventListener('online', syncOfflineBadge);
-    window.addEventListener('offline', syncOfflineBadge);
+    window.addEventListener('online', () => {
+      syncOfflineBadge();
+      if (tripData && isCloudMode() && loadOfflineQueue().length > 0) {
+        syncTripExpenses({ silent: true });
+      }
+    });
+    window.addEventListener('offline', () => {
+      syncOfflineBadge();
+      if (state.tab === 'expenses' || state.tab === 'settlement') {
+        state.syncStatus = 'offline';
+        render();
+      }
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && navigator.onLine && tripData && isCloudMode() && loadOfflineQueue().length > 0) {
+        syncTripExpenses({ silent: true });
+      }
+    });
 
     // =========================================================================
     // 허브(/) 3단 자동 분류 (진행/예정 / 기획 중 - 일정 미정 / 다녀온 아카이브)
@@ -5372,6 +5596,7 @@
       let audioStepCounter = 0;
       const spot = spotId ? allSpots().find(s => s.id === spotId) : null;
       const hasAnyAudio = spot ? hasSpotAudio(spot) : false;
+      const expandAllText = !hasAnyAudio && getLayoutMode() === 'tablet-portrait';
       const isThisSpot = spotId && audioState.spotId === spotId;
       const activeStepIdx = isThisSpot ? audioState.stepIdx : 0;
 
@@ -5398,7 +5623,7 @@
           `;
         }
         return `
-          <details class="guide-acc" data-sec-idx="${i}" data-has-audio="0" ${sec.open ? 'open' : ''} style="${hasAnyAudio ? 'background:var(--surface-sub);' : ''}">
+          <details class="guide-acc" data-sec-idx="${i}" data-has-audio="0" ${(expandAllText || sec.open) ? 'open' : ''} style="${hasAnyAudio ? 'background:var(--surface-sub);' : ''}">
             <summary>
               <span style="display:flex;align-items:center;gap:6px;min-width:0;">
                 ${hasAnyAudio ? '<span style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px;background:var(--warm-bg);color:var(--warm-text);flex-shrink:0;">팁</span>' : ''}
@@ -5771,6 +5996,7 @@
 
     function onTimelineSpotTap(spotId) {
       state.selectedMapSpotId = spotId;
+      _carouselSyncLockUntil = Date.now() + 350;
       const day = tripData?.days.find(d => d.id === state.dayId);
       const mapActive = state.tab === 'schedule' && mapInstance && (
         (isSplitLayout() && state.rightPaneMode === 'map') ||
@@ -6243,25 +6469,45 @@
         </div>
       `;
       mountDayMap(day, activeSpot.id, 'day-map-mobile');
-      // 태블릿 세로 멀티 카드(2~2.5장)는 직접 탭/칩/핀으로 포커스 전환 (중앙 자동스크롤 비활성화)
-      if (mode === 'compact') bindMobileCarouselSync(day, flowSpots);
+      bindMobileCarouselSync(day, flowSpots);
     }
 
+    let _carouselSyncLockUntil = 0;
     function bindMobileCarouselSync(day, flowSpots) {
       const car = document.getElementById('map-carousel');
       if (!car) return;
       let timer = null;
       car.addEventListener('scroll', () => {
+        if (Date.now() < _carouselSyncLockUntil) return;
         clearTimeout(timer);
         timer = setTimeout(() => {
+          if (Date.now() < _carouselSyncLockUntil) return;
           const items = [...car.querySelectorAll('.map-carousel-item')];
           if (!items.length) return;
-          const center = car.scrollLeft + car.clientWidth / 2;
-          let bestIdx = 0, bestDist = Infinity;
-          items.forEach((el, idx) => {
-            const dist = Math.abs((el.offsetLeft + el.clientWidth / 2) - center);
-            if (dist < bestDist) { bestDist = dist; bestIdx = idx; }
-          });
+          let bestIdx = 0;
+          if (getLayoutMode() === 'tablet-portrait') {
+            const maxScroll = Math.max(0, car.scrollWidth - car.clientWidth);
+            if (car.scrollLeft <= 12) {
+              bestIdx = 0;
+            } else if (maxScroll > 0 && car.scrollLeft >= maxScroll - 12) {
+              bestIdx = items.length - 1;
+            } else {
+              const targetX = car.scrollLeft + 16;
+              let bestDist = Infinity;
+              items.forEach((el, idx) => {
+                const relLeft = el.offsetLeft - car.offsetLeft;
+                const dist = Math.abs(relLeft - targetX);
+                if (dist < bestDist) { bestDist = dist; bestIdx = idx; }
+              });
+            }
+          } else {
+            const center = car.scrollLeft + car.clientWidth / 2;
+            let bestDist = Infinity;
+            items.forEach((el, idx) => {
+              const dist = Math.abs((el.offsetLeft + el.clientWidth / 2) - center);
+              if (dist < bestDist) { bestDist = dist; bestIdx = idx; }
+            });
+          }
           const sp = flowSpots[bestIdx]?.spot;
           if (sp && sp.id !== state.selectedMapSpotId) {
             state.selectedMapSpotId = sp.id;
@@ -6277,8 +6523,9 @@
       state.selectedMapSpotId = spotId;
       updateMapSelection(day, spotId, idx, { panTo: true });
       if (scrollCarousel) {
+        _carouselSyncLockUntil = Date.now() + 500;
         const el = document.querySelector(`#map-carousel .map-carousel-item[data-carousel-spot="${CSS.escape(spotId)}"]`);
-        if (el) el.scrollIntoView({ behavior: 'smooth', inline: getLayoutMode() === 'tablet-portrait' ? 'nearest' : 'center', block: 'nearest' });
+        if (el) el.scrollIntoView({ behavior: 'smooth', inline: getLayoutMode() === 'tablet-portrait' ? 'start' : 'center', block: 'nearest' });
       }
     }
 
@@ -8280,10 +8527,14 @@
           </div>
         `;
       }).join('');
+      const pendingExIds = getPendingOfflineIdSet('exchange');
       const itemsHtml = exchanges.length ? [...exchanges].sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(x => `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--surface-sub);border:1px solid var(--border-soft);">
           <div>
-            <div style="font-size:12.5px;font-weight:700;">${formatDateKr(x.date) || esc(x.date)} / ${fmtAmt(x.foreign)} ${esc(x.currency)}</div>
+            <div style="font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+              <span>${formatDateKr(x.date) || esc(x.date)} / ${fmtAmt(x.foreign)} ${esc(x.currency)}</span>
+              ${pendingExIds.has(x.id) ? `<span style="font-size:10px;padding:0 5px;border-radius:4px;background:var(--warm-bg);color:var(--warm-text);border:1px solid var(--warm-border);font-weight:700;">⏳ 대기</span>` : ''}
+            </div>
             <div style="font-size:11px;color:var(--text-muted);">환율 ${(x.krw / x.foreign).toFixed(2)}원${x.memo ? ` / ${esc(x.memo)}` : ''}</div>
           </div>
           <b class="num" style="font-size:13px;">₩${fmtNum(x.krw)}</b>
@@ -8326,6 +8577,7 @@
       }
 
       const { members } = loadTripState();
+      const pendingExpIds = getPendingOfflineIdSet('expense');
       const byDate = {};
       filtered.forEach(e => { (byDate[e.date] = byDate[e.date] || []).push(e); });
       const dates = Object.keys(byDate).sort().reverse();
@@ -8368,6 +8620,7 @@
                         <span>${e.pay === '현금' ? '💵 현금' : '💳 카드'}</span>
                         ${payer !== '공금' ? `<span style="padding:0 5px;border-radius:4px;background:var(--warm-bg);color:var(--warm-text);font-weight:700;">${esc(payer)} 결제</span>` : ''}
                         ${isPartial ? `<span style="padding:0 5px;border-radius:4px;background:var(--accent-soft);color:var(--accent);font-weight:700;">${e.participants.length}명</span>` : ''}
+                        ${pendingExpIds.has(e.id) ? `<span style="padding:0 5px;border-radius:4px;background:var(--warm-bg);color:var(--warm-text);border:1px solid var(--warm-border);font-weight:700;">⏳ 대기</span>` : ''}
                         ${e.receiptFileId ? `<button type="button" onclick="event.stopPropagation();openReceiptViewer('${esc(e.receiptFileId)}','${esc(e.title)}','${esc(formatDateKr(e.date))}')" style="border:1px solid var(--accent-line);background:var(--accent-soft);color:var(--accent);font-size:10.5px;font-weight:700;padding:0 6px;border-radius:5px;cursor:pointer;">🧾 영수증</button>` : ''}
                       </div>
                       ${e.memo ? `<div style="font-size:11px;color:var(--text-sub);margin-top:4px;padding:4px 7px;border-radius:7px;background:var(--surface-sub);border:1px solid var(--border-soft);white-space:pre-line;line-height:1.4;word-break:break-word;">${esc(e.memo)}</div>` : ''}
@@ -8397,9 +8650,13 @@
       const poolDiff = st.totalPool - st.totalKrw;
       const poolPct = st.totalPool > 0 ? Math.round((st.totalKrw / st.totalPool) * 100) : 0;
 
+      const pendingCnt = isCloudMode() ? loadOfflineQueue().length : 0;
+      const syncStatusHtml = pendingCnt > 0
+        ? `<span style="font-size:10px;font-weight:700;color:var(--warm-text);margin-left:6px;">${_flushingOfflineQueue ? '🔄 전송 중' : `⏳ 대기 ${pendingCnt}건`}</span>`
+        : `<span style="font-size:10px;color:var(--text-muted);margin-left:6px;">${({ loading: '🔄 동기화 중', synced: '☁️ 실시간', offline: '📴 오프라인 캐시', error: '⚠️ 동기화 오류' }[state.syncStatus] || '☁️ 실시간')}</span>`;
       const syncBadgeHtml = !isCloudMode()
         ? `<span style="font-size:10px;color:var(--text-muted);margin-left:6px;">💾 로컬</span>`
-        : `<span style="font-size:10px;color:var(--text-muted);margin-left:6px;">${({ loading: '🔄 동기화 중', synced: '☁️ 실시간', offline: '📴 오프라인 캐시', error: '⚠️ 동기화 오류' }[state.syncStatus] || '☁️ 실시간')}</span><button onclick="syncTripExpenses()" style="border:none;background:transparent;color:var(--accent);font-size:12px;cursor:pointer;padding:0 4px;">↻</button>`;
+        : `${syncStatusHtml}<button onclick="syncTripExpenses()" style="border:none;background:transparent;color:${pendingCnt > 0 ? 'var(--warm-text)' : 'var(--accent)'};font-size:12px;cursor:pointer;padding:0 4px;" title="수동 동기화">↻</button>`;
 
       // 우측 지갑: 외화 현금 봉투 (다통화 지원)
       const cashEnvelopeLines = (tripData.currencies || []).map(c => {
@@ -9170,28 +9427,58 @@
       if (state.expReceiptBase64) { expenseObj.receiptBase64 = state.expReceiptBase64; expenseObj.receiptMime = 'image/jpeg'; }
       else if (state.expRemoveReceipt) expenseObj.removeReceipt = true;
 
+      const applyLocalExpenseSave = () => {
+        const { expenses } = loadTripState();
+        if (isEdit) {
+          const idx = expenses.findIndex(e => e.id === state.editingExpenseId);
+          if (idx >= 0) expenses[idx] = { ...expenses[idx], ...expenseObj };
+        } else { expenses.unshift(expenseObj); }
+        saveTripField('expenses', expenses);
+      };
+
       if (isCloudMode()) {
+        const hasReceiptChange = Boolean(state.expReceiptBase64 || state.expRemoveReceipt);
+        if (!navigator.onLine) {
+          if (hasReceiptChange) {
+            showToast('오프라인에서는 영수증 사진 없이 텍스트 지출만 임시 저장할 수 있습니다');
+            return;
+          }
+          applyLocalExpenseSave();
+          enqueueOfflineOp({ kind: 'expense', op: 'save', id: expenseObj.id, payload: expenseObj, isNewOffline: !isEdit });
+          state.syncStatus = 'offline';
+          showToast('📴 오프라인 임시 저장됨 (온라인 복구 시 자동 전송)');
+          closeModal('exp');
+          render();
+          return;
+        }
         const btn = document.getElementById('exp-save-btn');
         state.isBusy = true;
         setBtnLoading(btn, true, state.expReceiptBase64 ? '영수증 업로드 중...' : '저장 중...');
         try {
           const res = await callGas({ action: 'saveExpense', tripId: state.slug, token: getAdminToken(), expense: expenseObj });
+          dequeueOfflineOp('expense', expenseObj.id);
           applyCloudPayload(res.data);
           state.syncStatus = 'synced';
           showToast(isEdit ? '지출이 수정되었습니다' : '지출이 저장되었습니다');
           closeModal('exp');
           render();
-        } catch (err) { showToast(err.message || '저장 실패'); }
+        } catch (err) {
+          if (isNetworkOfflineError(err) && !hasReceiptChange) {
+            applyLocalExpenseSave();
+            enqueueOfflineOp({ kind: 'expense', op: 'save', id: expenseObj.id, payload: expenseObj, isNewOffline: !isEdit });
+            state.syncStatus = 'offline';
+            showToast('📴 네트워크 끊김 — 오프라인 임시 저장됨 (복구 시 자동 전송)');
+            closeModal('exp');
+            render();
+          } else {
+            showToast(err.message || '저장 실패');
+          }
+        }
         finally { state.isBusy = false; setBtnLoading(btn, false); }
         return;
       }
 
-      const { expenses } = loadTripState();
-      if (isEdit) {
-        const idx = expenses.findIndex(e => e.id === state.editingExpenseId);
-        if (idx >= 0) expenses[idx] = { ...expenses[idx], ...expenseObj };
-      } else { expenses.unshift(expenseObj); }
-      saveTripField('expenses', expenses);
+      applyLocalExpenseSave();
       showToast(isEdit ? '지출이 수정되었습니다' : '지출이 저장되었습니다');
       closeModal('exp');
       render();
@@ -9203,12 +9490,35 @@
       const amtTxt = item.currency === 'KRW' ? `₩${fmtNum(item.amount)}` : `${fmtAmt(item.amount)} ${item.currency}`;
       openConfirm('지출 항목을 삭제할까요?', `<b>${esc(item.title)}</b><br/>${formatDateKr(item.date) || esc(item.date)} / ${amtTxt}`, async () => {
         if (isCloudMode()) {
-          const res = await callGas({ action: 'deleteExpense', tripId: state.slug, token: getAdminToken(), id });
-          applyCloudPayload(res.data);
-          state.syncStatus = 'synced';
-        } else {
-          saveTripField('expenses', loadTripState().expenses.filter(e => e.id !== id));
+          if (!navigator.onLine) {
+            saveTripField('expenses', loadTripState().expenses.filter(e => e.id !== id));
+            enqueueOfflineOp({ kind: 'expense', op: 'delete', id });
+            state.syncStatus = 'offline';
+            showToast('📴 오프라인 삭제 예약됨 (온라인 복구 시 반영)');
+            render();
+            return;
+          }
+          try {
+            const res = await callGas({ action: 'deleteExpense', tripId: state.slug, token: getAdminToken(), id });
+            dequeueOfflineOp('expense', id);
+            applyCloudPayload(res.data);
+            state.syncStatus = 'synced';
+            showToast('지출이 삭제되었습니다');
+            render();
+          } catch (err) {
+            if (isNetworkOfflineError(err)) {
+              saveTripField('expenses', loadTripState().expenses.filter(e => e.id !== id));
+              enqueueOfflineOp({ kind: 'expense', op: 'delete', id });
+              state.syncStatus = 'offline';
+              showToast('📴 오프라인 삭제 예약됨 (온라인 복구 시 반영)');
+              render();
+              return;
+            }
+            showToast(err.message || '지출 삭제 실패');
+          }
+          return;
         }
+        saveTripField('expenses', loadTripState().expenses.filter(e => e.id !== id));
         showToast('지출이 삭제되었습니다');
         render();
       });
@@ -9307,6 +9617,7 @@
 
       if (state.settingsTab === 'exchange') {
         const editItem = state.editingExchangeId ? ts.exchanges.find(x => x.id === state.editingExchangeId) : null;
+        const pendingExIds = getPendingOfflineIdSet('exchange');
         body.innerHTML = (tripData.currencies || []).map(c => {
           const st = getCurrencyStats(c.code);
           return `
@@ -9337,7 +9648,10 @@
           ${ts.exchanges.map(x => `
             <div class="card exp-row editable" style="padding:10px 12px;" onclick="editExchange('${esc(x.id)}')">
               <div>
-                <div style="font-size:13px;font-weight:700;">${formatDateKr(x.date) || esc(x.date)} / ${fmtAmt(x.foreign)} ${esc(x.currency)}</div>
+                <div style="font-size:13px;font-weight:700;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                  <span>${formatDateKr(x.date) || esc(x.date)} / ${fmtAmt(x.foreign)} ${esc(x.currency)}</span>
+                  ${pendingExIds.has(x.id) ? `<span style="font-size:10px;padding:0 5px;border-radius:4px;background:var(--warm-bg);color:var(--warm-text);border:1px solid var(--warm-border);font-weight:700;">⏳ 대기</span>` : ''}
+                </div>
                 <div class="num" style="font-size:11px;color:var(--text-muted);margin-top:2px;">₩${fmtNum(x.krw)} (환율 ${(x.krw / x.foreign).toFixed(2)}원)${x.memo ? ' / ' + esc(x.memo) : ''}</div>
               </div>
               <button class="del-btn" onclick="event.stopPropagation();askDeleteExchange('${esc(x.id)}')">×</button>
@@ -9503,30 +9817,77 @@
       if (!date || !currency || krw <= 0 || foreign <= 0) { showToast('날짜, 통화, 원화, 현지화폐를 입력해 주세요'); return; }
       const isEdit = Boolean(state.editingExchangeId);
       const exObj = { id: state.editingExchangeId || ('ex' + Date.now()), date, currency, krw, foreign, memo };
+      const applyLocalExchangeSave = () => {
+        const { exchanges } = loadTripState();
+        if (isEdit) { const i = exchanges.findIndex(x => x.id === state.editingExchangeId); if (i >= 0) exchanges[i] = { ...exchanges[i], ...exObj }; }
+        else exchanges.push(exObj);
+        saveTripField('exchanges', exchanges);
+        state.editingExchangeId = null;
+      };
       if (isCloudMode()) {
+        if (!navigator.onLine) {
+          applyLocalExchangeSave();
+          enqueueOfflineOp({ kind: 'exchange', op: 'save', id: exObj.id, payload: exObj, isNewOffline: !isEdit });
+          state.syncStatus = 'offline';
+          showToast('📴 환전 오프라인 임시 저장됨 (온라인 복구 시 자동 전송)');
+          renderSettingsBody(); render();
+          return;
+        }
         const btn = document.getElementById('ex-save-btn');
         state.isBusy = true; setBtnLoading(btn, true, '저장 중...');
         try {
           const res = await callGas({ action: 'saveExchange', tripId: state.slug, token: getAdminToken(), exchange: exObj });
+          dequeueOfflineOp('exchange', exObj.id);
           applyCloudPayload(res.data); state.syncStatus = 'synced'; state.editingExchangeId = null;
           showToast('환전 반영 - 총평균환율 갱신'); renderSettingsBody(); render();
-        } catch (err) { showToast(err.message || '환전 저장 실패'); }
+        } catch (err) {
+          if (isNetworkOfflineError(err)) {
+            applyLocalExchangeSave();
+            enqueueOfflineOp({ kind: 'exchange', op: 'save', id: exObj.id, payload: exObj, isNewOffline: !isEdit });
+            state.syncStatus = 'offline';
+            showToast('📴 네트워크 끊김 — 환전 임시 저장됨 (복구 시 자동 전송)');
+            renderSettingsBody(); render();
+          } else {
+            showToast(err.message || '환전 저장 실패');
+          }
+        }
         finally { state.isBusy = false; setBtnLoading(btn, false); }
         return;
       }
-      const { exchanges } = loadTripState();
-      if (isEdit) { const i = exchanges.findIndex(x => x.id === state.editingExchangeId); if (i >= 0) exchanges[i] = { ...exchanges[i], ...exObj }; }
-      else exchanges.push(exObj);
-      saveTripField('exchanges', exchanges); state.editingExchangeId = null;
+      applyLocalExchangeSave();
       showToast('환전 반영 - 총평균환율 갱신'); renderSettingsBody(); render();
     }
     function askDeleteExchange(id) {
       const x = loadTripState().exchanges.find(i => i.id === id); if (!x) return;
       openConfirm('환전 내역을 삭제할까요?', `<b>${formatDateKr(x.date) || esc(x.date)} / ${fmtAmt(x.foreign)} ${esc(x.currency)}</b><br/>₩${fmtNum(x.krw)}`, async () => {
         if (isCloudMode()) {
-          const res = await callGas({ action: 'deleteExchange', tripId: state.slug, token: getAdminToken(), id });
-          applyCloudPayload(res.data); state.syncStatus = 'synced';
-        } else saveTripField('exchanges', loadTripState().exchanges.filter(i => i.id !== id));
+          if (!navigator.onLine) {
+            saveTripField('exchanges', loadTripState().exchanges.filter(i => i.id !== id));
+            enqueueOfflineOp({ kind: 'exchange', op: 'delete', id });
+            state.syncStatus = 'offline';
+            showToast('📴 환전 삭제 예약됨 (온라인 복구 시 반영)');
+            renderSettingsBody(); render();
+            return;
+          }
+          try {
+            const res = await callGas({ action: 'deleteExchange', tripId: state.slug, token: getAdminToken(), id });
+            dequeueOfflineOp('exchange', id);
+            applyCloudPayload(res.data); state.syncStatus = 'synced';
+            showToast('환전 내역 삭제됨'); renderSettingsBody(); render();
+          } catch (err) {
+            if (isNetworkOfflineError(err)) {
+              saveTripField('exchanges', loadTripState().exchanges.filter(i => i.id !== id));
+              enqueueOfflineOp({ kind: 'exchange', op: 'delete', id });
+              state.syncStatus = 'offline';
+              showToast('📴 환전 삭제 예약됨 (온라인 복구 시 반영)');
+              renderSettingsBody(); render();
+              return;
+            }
+            showToast(err.message || '환전 삭제 실패');
+          }
+          return;
+        }
+        saveTripField('exchanges', loadTripState().exchanges.filter(i => i.id !== id));
         showToast('환전 내역 삭제됨'); renderSettingsBody(); render();
       });
     }
@@ -9758,6 +10119,7 @@
       else if (state.tab === 'settlement') renderSettlement(pane);
       renderSecondaryPane();
       renderMiniAudioDock();
+      syncOfflineBadge();
       syncBottomClearance();
     }
 
